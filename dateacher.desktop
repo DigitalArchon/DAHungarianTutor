@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+# Template. Exec must be an absolute path unless dahungariantutor is on the session
+# PATH. AppImage managers (Gear Lever, AppImageLauncher) rewrite it.
+Type=Application
+Name=DAHungarianTutor
+GenericName=Hungarian Lessons
+Comment=Short Hungarian lessons that pop up through the day
+Exec=dahungariantutor
+Terminal=false
+Categories=Education;Languages;
+Keywords=hungarian;magyar;language;vocabulary;anki;flashcards;
+# What X11 (and XWayland) windows are matched to the entry by: their WM_CLASS class,
+# which Qt sets to the application name (gui/app.py). On Wayland the app id
+# (org.digitalarchon.DATeacher) does it, through the entry the app installs.
+StartupWMClass=DAHungarianTutor

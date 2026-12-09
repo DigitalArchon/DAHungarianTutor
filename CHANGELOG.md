@@ -1,0 +1,44 @@
+<!-- SPDX-FileCopyrightText: 2026 Digital Archon -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Changelog
+
+What each version of DAHungarianTutor brought, newest first.
+
+## 1.0.0b1 (first public beta)
+
+The first public version. It works and is well tested, but its Hungarian hasn't
+yet been checked by a native speaker: corrections are welcome in the
+[issues](https://github.com/DigitalArchon/DAHungarianTutor/issues).
+
+- **Lessons that come to you**: a short lesson pops up from the tray a few times
+  an hour. Typed answers are marked at once, and spaced repetition (FSRS) decides
+  what comes back. There are listening lessons, **Next** for a few in a row,
+  **I don't know**, **Explain** and **Ask a question**, and a recording of
+  yourself to compare.
+- **Its own deck**: the first steps and 4,000 words in the order a learner needs
+  them, each with its meaning, endings, notes and example sentences. 1,750 have a
+  native speaker's recording, and 562 have a picture. The **FSI course's** words
+  and basic sentences come built in, with their recordings.
+- **Grammar**: 14 grammar lessons in plain words, with questions as you go, and
+  grammar questions in your lessons from a 32-point syllabus, built from words
+  you already know.
+- **Alphabet practice**: all 44 letters with their sounds and examples, to browse
+  or to test yourself.
+- **Conversation practice**: a scripted café scene that works offline, and, with
+  an AI key, situations played by an AI character while a teacher corrects you.
+- **AI if you want it** (Anthropic, NanoGPT or OpenRouter): more grammar
+  exercises, each checked by a dictionary and, when your keys reach one, by a
+  second model; grading of free answers; explanations. Everything else works
+  without a key, offline.
+- **Speech**: native recordings first, then Piper offline (downloaded only if
+  you say yes), or voices through NanoGPT or Azure.
+- **Add-ons and Anki decks**: free decks and courses you own, imported from a
+  folder, each a deck of its own, keeping your Anki progress. For the add-ons it
+  knows, DAHungarianTutor says how many fixes it has for their cards and asks
+  whether to use them. A deck you imported can be removed again.
+- **Not getting in the way**: no lessons while you're away, during a film or a
+  game, or in Do Not Disturb; a pause; a global shortcut for a lesson on demand;
+  a size setting up to 200%.
+- **Backups**: export your profile, and restore it here or on another computer.
+- **The AppImage** builds reproducibly, carries the licences and notices of
+  everything in it, and says its version and commit (`--version`).

@@ -1,0 +1,463 @@
+Pictures in deck_pictures/: drawings from Noto Emoji by Google (https://github.com/googlefonts/noto-emoji, release v2.042), under the Apache License 2.0 (LICENSE in this folder), unchanged: the 128-pixel PNGs as published. Each was matched to its card through Unicode CLDR's Hungarian names for emoji, and chosen and checked by AI models. Each line: the file, the emoji and its English name.
+emoji_u0030_20e3.png: 0⃣ keycap: 0
+emoji_u0031_20e3.png: 1⃣ keycap: 1
+emoji_u0032_20e3.png: 2⃣ keycap: 2
+emoji_u0033_20e3.png: 3⃣ keycap: 3
+emoji_u0034_20e3.png: 4⃣ keycap: 4
+emoji_u0035_20e3.png: 5⃣ keycap: 5
+emoji_u0036_20e3.png: 6⃣ keycap: 6
+emoji_u0037_20e3.png: 7⃣ keycap: 7
+emoji_u0038_20e3.png: 8⃣ keycap: 8
+emoji_u0039_20e3.png: 9⃣ keycap: 9
+emoji_u231a.png: ⌚ watch
+emoji_u23f0.png: ⏰ alarm clock
+emoji_u25fe.png: ◾ black medium-small square
+emoji_u2600.png: ☀ sun
+emoji_u2601.png: ☁ cloud
+emoji_u2602.png: ☂ umbrella
+emoji_u260e.png: ☎ telephone
+emoji_u2615.png: ☕ hot beverage
+emoji_u261d.png: ☝ index pointing up
+emoji_u2639.png: ☹ frowning face
+emoji_u2696.png: ⚖ balance scale
+emoji_u26bd.png: ⚽ soccer ball
+emoji_u26be.png: ⚾ baseball
+emoji_u26c4.png: ⛄ snowman without snow
+emoji_u26ea.png: ⛪ church
+emoji_u26f0.png: ⛰ mountain
+emoji_u26f1.png: ⛱ umbrella on ground
+emoji_u26f3.png: ⛳ flag in hole
+emoji_u26f4.png: ⛴ ferry
+emoji_u26f7.png: ⛷ skier
+emoji_u26f9.png: ⛹ person bouncing ball
+emoji_u26fa.png: ⛺ tent
+emoji_u26fd.png: ⛽ fuel pump
+emoji_u2702.png: ✂ scissors
+emoji_u2708.png: ✈ airplane
+emoji_u2709.png: ✉ envelope
+emoji_u270d.png: ✍ writing hand
+emoji_u270f.png: ✏ pencil
+emoji_u271d.png: ✝ latin cross
+emoji_u2744.png: ❄ snowflake
+emoji_u2795.png: ➕ plus
+emoji_u2b50.png: ⭐ star
+emoji_u1f301.png: 🌁 foggy
+emoji_u1f302.png: 🌂 closed umbrella
+emoji_u1f303.png: 🌃 night with stars
+emoji_u1f305.png: 🌅 sunrise
+emoji_u1f309.png: 🌉 bridge at night
+emoji_u1f30a.png: 🌊 water wave
+emoji_u1f30b.png: 🌋 volcano
+emoji_u1f30d.png: 🌍 globe showing Europe-Africa
+emoji_u1f315.png: 🌕 full moon
+emoji_u1f327.png: 🌧 cloud with rain
+emoji_u1f328.png: 🌨 cloud with snow
+emoji_u1f32b.png: 🌫 fog
+emoji_u1f32c.png: 🌬 wind face
+emoji_u1f330.png: 🌰 chestnut
+emoji_u1f333.png: 🌳 deciduous tree
+emoji_u1f337.png: 🌷 tulip
+emoji_u1f339.png: 🌹 rose
+emoji_u1f33c.png: 🌼 blossom
+emoji_u1f33d.png: 🌽 ear of corn
+emoji_u1f341.png: 🍁 maple leaf
+emoji_u1f344.png: 🍄 mushroom
+emoji_u1f345.png: 🍅 tomato
+emoji_u1f346.png: 🍆 eggplant
+emoji_u1f347.png: 🍇 grapes
+emoji_u1f349.png: 🍉 watermelon
+emoji_u1f34a.png: 🍊 tangerine
+emoji_u1f34b.png: 🍋 lemon
+emoji_u1f34c.png: 🍌 banana
+emoji_u1f34d.png: 🍍 pineapple
+emoji_u1f34e.png: 🍎 red apple
+emoji_u1f350.png: 🍐 pear
+emoji_u1f351.png: 🍑 peach
+emoji_u1f352.png: 🍒 cherries
+emoji_u1f353.png: 🍓 strawberry
+emoji_u1f354.png: 🍔 hamburger
+emoji_u1f355.png: 🍕 pizza
+emoji_u1f35a.png: 🍚 cooked rice
+emoji_u1f35d.png: 🍝 spaghetti
+emoji_u1f35e.png: 🍞 bread
+emoji_u1f363.png: 🍣 sushi
+emoji_u1f368.png: 🍨 ice cream
+emoji_u1f369.png: 🍩 doughnut
+emoji_u1f36a.png: 🍪 cookie
+emoji_u1f36b.png: 🍫 chocolate bar
+emoji_u1f36c.png: 🍬 candy
+emoji_u1f36f.png: 🍯 honey pot
+emoji_u1f375.png: 🍵 teacup without handle
+emoji_u1f377.png: 🍷 wine glass
+emoji_u1f378.png: 🍸 cocktail glass
+emoji_u1f37a.png: 🍺 beer mug
+emoji_u1f37e.png: 🍾 bottle with popping cork
+emoji_u1f380.png: 🎀 ribbon
+emoji_u1f381.png: 🎁 wrapped gift
+emoji_u1f382.png: 🎂 birthday cake
+emoji_u1f384.png: 🎄 Christmas tree
+emoji_u1f386.png: 🎆 fireworks
+emoji_u1f388.png: 🎈 balloon
+emoji_u1f389.png: 🎉 party popper
+emoji_u1f392.png: 🎒 backpack
+emoji_u1f39e.png: 🎞 film frames
+emoji_u1f39f.png: 🎟 admission tickets
+emoji_u1f3a4.png: 🎤 microphone
+emoji_u1f3a9.png: 🎩 top hat
+emoji_u1f3aa.png: 🎪 circus tent
+emoji_u1f3ab.png: 🎫 ticket
+emoji_u1f3b6.png: 🎶 musical notes
+emoji_u1f3b8.png: 🎸 guitar
+emoji_u1f3b9.png: 🎹 musical keyboard
+emoji_u1f3bb.png: 🎻 violin
+emoji_u1f3be.png: 🎾 tennis
+emoji_u1f3c0.png: 🏀 basketball
+emoji_u1f3c3.png: 🏃 person running
+emoji_u1f3c5.png: 🏅 sports medal
+emoji_u1f3c6.png: 🏆 trophy
+emoji_u1f3c7.png: 🏇 horse racing
+emoji_u1f3c9.png: 🏉 rugby football
+emoji_u1f3ca.png: 🏊 person swimming
+emoji_u1f3cb.png: 🏋 person lifting weights
+emoji_u1f3cc.png: 🏌 person golfing
+emoji_u1f3cd.png: 🏍 motorcycle
+emoji_u1f3d0.png: 🏐 volleyball
+emoji_u1f3d2.png: 🏒 ice hockey
+emoji_u1f3d5.png: 🏕 camping
+emoji_u1f3d6.png: 🏖 beach with umbrella
+emoji_u1f3d9.png: 🏙 cityscape
+emoji_u1f3dc.png: 🏜 desert
+emoji_u1f3dd.png: 🏝 desert island
+emoji_u1f3df.png: 🏟 stadium
+emoji_u1f3e0.png: 🏠 house
+emoji_u1f3e4.png: 🏤 post office
+emoji_u1f3e5.png: 🏥 hospital
+emoji_u1f3e6.png: 🏦 bank
+emoji_u1f3e8.png: 🏨 hotel
+emoji_u1f3ea.png: 🏪 convenience store
+emoji_u1f3eb.png: 🏫 school
+emoji_u1f3ec.png: 🏬 department store
+emoji_u1f3ed.png: 🏭 factory
+emoji_u1f3f0.png: 🏰 castle
+emoji_u1f400.png: 🐀 rat
+emoji_u1f401.png: 🐁 mouse
+emoji_u1f404.png: 🐄 cow
+emoji_u1f405.png: 🐅 tiger
+emoji_u1f407.png: 🐇 rabbit
+emoji_u1f408.png: 🐈 cat
+emoji_u1f409.png: 🐉 dragon
+emoji_u1f40a.png: 🐊 crocodile
+emoji_u1f40b.png: 🐋 whale
+emoji_u1f40d.png: 🐍 snake
+emoji_u1f40e.png: 🐎 horse
+emoji_u1f410.png: 🐐 goat
+emoji_u1f412.png: 🐒 monkey
+emoji_u1f413.png: 🐓 rooster
+emoji_u1f414.png: 🐔 chicken
+emoji_u1f415.png: 🐕 dog
+emoji_u1f416.png: 🐖 pig
+emoji_u1f418.png: 🐘 elephant
+emoji_u1f41c.png: 🐜 ant
+emoji_u1f41d.png: 🐝 honeybee
+emoji_u1f41f.png: 🐟 fish
+emoji_u1f422.png: 🐢 turtle
+emoji_u1f426.png: 🐦 bird
+emoji_u1f427.png: 🐧 penguin
+emoji_u1f428.png: 🐨 koala
+emoji_u1f42a.png: 🐪 camel
+emoji_u1f42c.png: 🐬 dolphin
+emoji_u1f430.png: 🐰 rabbit face
+emoji_u1f438.png: 🐸 frog
+emoji_u1f43a.png: 🐺 wolf
+emoji_u1f43b.png: 🐻 bear
+emoji_u1f43b_200d_2744.png: 🐻‍❄ polar bear
+emoji_u1f43c.png: 🐼 panda
+emoji_u1f43f.png: 🐿 chipmunk
+emoji_u1f440.png: 👀 eyes
+emoji_u1f441.png: 👁 eye
+emoji_u1f442.png: 👂 ear
+emoji_u1f443.png: 👃 nose
+emoji_u1f444.png: 👄 mouth
+emoji_u1f44b.png: 👋 waving hand
+emoji_u1f44c.png: 👌 OK hand
+emoji_u1f44d.png: 👍 thumbs up
+emoji_u1f44e.png: 👎 thumbs down
+emoji_u1f44f.png: 👏 clapping hands
+emoji_u1f453.png: 👓 glasses
+emoji_u1f454.png: 👔 necktie
+emoji_u1f455.png: 👕 t-shirt
+emoji_u1f456.png: 👖 jeans
+emoji_u1f45c.png: 👜 handbag
+emoji_u1f45e.png: 👞 man’s shoe
+emoji_u1f45f.png: 👟 running shoe
+emoji_u1f461.png: 👡 woman’s sandal
+emoji_u1f462.png: 👢 woman’s boot
+emoji_u1f464.png: 👤 bust in silhouette
+emoji_u1f466.png: 👦 boy
+emoji_u1f467.png: 👧 girl
+emoji_u1f468.png: 👨 man
+emoji_u1f468_200d_1f393.png: 👨‍🎓 man student
+emoji_u1f469.png: 👩 woman
+emoji_u1f469_200d_2695.png: 👩‍⚕ woman health worker
+emoji_u1f469_200d_1f3eb.png: 👩‍🏫 woman teacher
+emoji_u1f46a.png: 👪 family
+emoji_u1f46e.png: 👮 police officer
+emoji_u1f471.png: 👱 person: blond hair
+emoji_u1f474.png: 👴 old man
+emoji_u1f475.png: 👵 old woman
+emoji_u1f476.png: 👶 baby
+emoji_u1f477.png: 👷 construction worker
+emoji_u1f478.png: 👸 princess
+emoji_u1f479.png: 👹 ogre
+emoji_u1f47b.png: 👻 ghost
+emoji_u1f47c.png: 👼 baby angel
+emoji_u1f482_200d_2642.png: 💂‍♂ man guard
+emoji_u1f483.png: 💃 woman dancing
+emoji_u1f485.png: 💅 nail polish
+emoji_u1f486.png: 💆 person getting massage
+emoji_u1f487.png: 💇 person getting haircut
+emoji_u1f48a.png: 💊 pill
+emoji_u1f48d.png: 💍 ring
+emoji_u1f48e.png: 💎 gem stone
+emoji_u1f48f.png: 💏 kiss
+emoji_u1f490.png: 💐 bouquet
+emoji_u1f492.png: 💒 wedding
+emoji_u1f4a3.png: 💣 bomb
+emoji_u1f4a5.png: 💥 collision
+emoji_u1f4a7.png: 💧 droplet
+emoji_u1f4aa.png: 💪 flexed biceps
+emoji_u1f4ad.png: 💭 thought balloon
+emoji_u1f4af.png: 💯 hundred points
+emoji_u1f4b0.png: 💰 money bag
+emoji_u1f4b4.png: 💴 yen banknote
+emoji_u1f4b5.png: 💵 dollar banknote
+emoji_u1f4b6.png: 💶 euro banknote
+emoji_u1f4b7.png: 💷 pound banknote
+emoji_u1f4ba.png: 💺 seat
+emoji_u1f4bb.png: 💻 laptop
+emoji_u1f4c4.png: 📄 page facing up
+emoji_u1f4c5.png: 📅 calendar
+emoji_u1f4cf.png: 📏 straight ruler
+emoji_u1f4d3.png: 📓 notebook
+emoji_u1f4d5.png: 📕 closed book
+emoji_u1f4dd.png: 📝 memo
+emoji_u1f4e6.png: 📦 package
+emoji_u1f4e7.png: 📧 e-mail
+emoji_u1f4eb.png: 📫 closed mailbox with raised flag
+emoji_u1f4f0.png: 📰 newspaper
+emoji_u1f4f1.png: 📱 mobile phone
+emoji_u1f4f7.png: 📷 camera
+emoji_u1f4f9.png: 📹 video camera
+emoji_u1f4fa.png: 📺 television
+emoji_u1f4fb.png: 📻 radio
+emoji_u1f50b.png: 🔋 battery
+emoji_u1f511.png: 🔑 key
+emoji_u1f512.png: 🔒 locked
+emoji_u1f514.png: 🔔 bell
+emoji_u1f525.png: 🔥 fire
+emoji_u1f528.png: 🔨 hammer
+emoji_u1f52a.png: 🔪 kitchen knife
+emoji_u1f56f.png: 🕯 candle
+emoji_u1f570.png: 🕰 mantelpiece clock
+emoji_u1f573.png: 🕳 hole
+emoji_u1f576.png: 🕶 sunglasses
+emoji_u1f577.png: 🕷 spider
+emoji_u1f58a.png: 🖊 pen
+emoji_u1f5a5.png: 🖥 desktop computer
+emoji_u1f5a8.png: 🖨 printer
+emoji_u1f5bc.png: 🖼 framed picture
+emoji_u1f5d2.png: 🗒 spiral notepad
+emoji_u1f5e3.png: 🗣 speaking head
+emoji_u1f5fa.png: 🗺 world map
+emoji_u1f5fc.png: 🗼 Tokyo tower
+emoji_u1f600.png: 😀 grinning face
+emoji_u1f602.png: 😂 face with tears of joy
+emoji_u1f608.png: 😈 smiling face with horns
+emoji_u1f60a.png: 😊 smiling face with smiling eyes
+emoji_u1f60b.png: 😋 face savoring food
+emoji_u1f60d.png: 😍 smiling face with heart-eyes
+emoji_u1f60e.png: 😎 smiling face with sunglasses
+emoji_u1f618.png: 😘 face blowing a kiss
+emoji_u1f61e.png: 😞 disappointed face
+emoji_u1f61f.png: 😟 worried face
+emoji_u1f620.png: 😠 angry face
+emoji_u1f621.png: 😡 enraged face
+emoji_u1f628.png: 😨 fearful face
+emoji_u1f62a.png: 😪 sleepy face
+emoji_u1f62d.png: 😭 loudly crying face
+emoji_u1f62e.png: 😮 face with open mouth
+emoji_u1f630.png: 😰 anxious face with sweat
+emoji_u1f634.png: 😴 sleeping face
+emoji_u1f642.png: 🙂 slightly smiling face
+emoji_u1f642_200d_2195.png: 🙂‍↕ head shaking vertically
+emoji_u1f645.png: 🙅 person gesturing NO
+emoji_u1f64d.png: 🙍 person frowning
+emoji_u1f64f.png: 🙏 folded hands
+emoji_u1f681.png: 🚁 helicopter
+emoji_u1f686.png: 🚆 train
+emoji_u1f687.png: 🚇 metro
+emoji_u1f689.png: 🚉 station
+emoji_u1f68a.png: 🚊 tram
+emoji_u1f68c.png: 🚌 bus
+emoji_u1f68f.png: 🚏 bus stop
+emoji_u1f691.png: 🚑 ambulance
+emoji_u1f695.png: 🚕 taxi
+emoji_u1f697.png: 🚗 automobile
+emoji_u1f69a.png: 🚚 delivery truck
+emoji_u1f69b.png: 🚛 articulated lorry
+emoji_u1f6a2.png: 🚢 ship
+emoji_u1f6a9.png: 🚩 triangular flag
+emoji_u1f6aa.png: 🚪 door
+emoji_u1f6ac.png: 🚬 cigarette
+emoji_u1f6b2.png: 🚲 bicycle
+emoji_u1f6b4.png: 🚴 person biking
+emoji_u1f6b6.png: 🚶 person walking
+emoji_u1f6b6_200d_2640.png: 🚶‍♀ woman walking
+emoji_u1f6bd.png: 🚽 toilet
+emoji_u1f6bf.png: 🚿 shower
+emoji_u1f6c0.png: 🛀 person taking bath
+emoji_u1f6c1.png: 🛁 bathtub
+emoji_u1f6cb.png: 🛋 couch and lamp
+emoji_u1f6cf.png: 🛏 bed
+emoji_u1f6d7.png: 🛗 elevator
+emoji_u1f6de.png: 🛞 wheel
+emoji_u1f6e3.png: 🛣 motorway
+emoji_u1f6e4.png: 🛤 railway track
+emoji_u1f7e0.png: 🟠 orange circle
+emoji_u1f7e5.png: 🟥 red square
+emoji_u1f7e6.png: 🟦 blue square
+emoji_u1f7e8.png: 🟨 yellow square
+emoji_u1f7e9.png: 🟩 green square
+emoji_u1f7ea.png: 🟪 purple square
+emoji_u1f7eb.png: 🟫 brown square
+emoji_u1f90f.png: 🤏 pinching hand
+emoji_u1f912.png: 🤒 face with thermometer
+emoji_u1f915.png: 🤕 face with head-bandage
+emoji_u1f916.png: 🤖 robot
+emoji_u1f91a.png: 🤚 raised back of hand
+emoji_u1f923.png: 🤣 rolling on the floor laughing
+emoji_u1f925.png: 🤥 lying face
+emoji_u1f92a.png: 🤪 zany face
+emoji_u1f930.png: 🤰 pregnant woman
+emoji_u1f933.png: 🤳 selfie
+emoji_u1f934.png: 🤴 prince
+emoji_u1f937_200d_2642.png: 🤷‍♂ man shrugging
+emoji_u1f938.png: 🤸 person cartwheeling
+emoji_u1f938_200d_2640.png: 🤸‍♀ woman cartwheeling
+emoji_u1f93a.png: 🤺 person fencing
+emoji_u1f93c.png: 🤼 people wrestling
+emoji_u1f93d.png: 🤽 person playing water polo
+emoji_u1f93e.png: 🤾 person playing handball
+emoji_u1f944.png: 🥄 spoon
+emoji_u1f947.png: 🥇 1st place medal
+emoji_u1f952.png: 🥒 cucumber
+emoji_u1f953.png: 🥓 bacon
+emoji_u1f954.png: 🥔 potato
+emoji_u1f955.png: 🥕 carrot
+emoji_u1f957.png: 🥗 green salad
+emoji_u1f95a.png: 🥚 egg
+emoji_u1f95b.png: 🥛 glass of milk
+emoji_u1f95c.png: 🥜 peanuts
+emoji_u1f95e.png: 🥞 pancakes
+emoji_u1f95f.png: 🥟 dumpling
+emoji_u1f963.png: 🥣 bowl with spoon
+emoji_u1f964.png: 🥤 cup with straw
+emoji_u1f966.png: 🥦 broccoli
+emoji_u1f967.png: 🥧 pie
+emoji_u1f968.png: 🥨 pretzel
+emoji_u1f969.png: 🥩 cut of meat
+emoji_u1f96a.png: 🥪 sandwich
+emoji_u1f96b.png: 🥫 canned food
+emoji_u1f96d.png: 🥭 mango
+emoji_u1f970.png: 🥰 smiling face with hearts
+emoji_u1f971.png: 🥱 yawning face
+emoji_u1f974.png: 🥴 woozy face
+emoji_u1f976.png: 🥶 cold face
+emoji_u1f980.png: 🦀 crab
+emoji_u1f981.png: 🦁 lion
+emoji_u1f983.png: 🦃 turkey
+emoji_u1f986.png: 🦆 duck
+emoji_u1f988.png: 🦈 shark
+emoji_u1f98a.png: 🦊 fox
+emoji_u1f98b.png: 🦋 butterfly
+emoji_u1f98c.png: 🦌 deer
+emoji_u1f992.png: 🦒 giraffe
+emoji_u1f993.png: 🦓 zebra
+emoji_u1f99c.png: 🦜 parrot
+emoji_u1f99f.png: 🦟 mosquito
+emoji_u1f9a0.png: 🦠 microbe
+emoji_u1f9b2.png: 🦲 bald
+emoji_u1f9b4.png: 🦴 bone
+emoji_u1f9b5.png: 🦵 leg
+emoji_u1f9b6.png: 🦶 foot
+emoji_u1f9b8.png: 🦸 superhero
+emoji_u1f9c0.png: 🧀 cheese wedge
+emoji_u1f9c2.png: 🧂 salt
+emoji_u1f9c3.png: 🧃 beverage box
+emoji_u1f9c4.png: 🧄 garlic
+emoji_u1f9c5.png: 🧅 onion
+emoji_u1f9c8.png: 🧈 butter
+emoji_u1f9ca.png: 🧊 ice
+emoji_u1f9cd.png: 🧍 person standing
+emoji_u1f9d1_200d_2695.png: 🧑‍⚕ health worker
+emoji_u1f9d1_200d_2696.png: 🧑‍⚖ judge
+emoji_u1f9d1_200d_2708.png: 🧑‍✈ pilot
+emoji_u1f9d1_200d_1f33e.png: 🧑‍🌾 farmer
+emoji_u1f9d1_200d_1f373.png: 🧑‍🍳 cook
+emoji_u1f9d1_200d_1f393.png: 🧑‍🎓 student
+emoji_u1f9d1_200d_1f3a4.png: 🧑‍🎤 singer
+emoji_u1f9d1_200d_1f3a8.png: 🧑‍🎨 artist
+emoji_u1f9d1_200d_1f3eb.png: 🧑‍🏫 teacher
+emoji_u1f9d1_200d_1f4bb.png: 🧑‍💻 technologist
+emoji_u1f9d1_200d_1f527.png: 🧑‍🔧 mechanic
+emoji_u1f9d1_200d_1f52c.png: 🧑‍🔬 scientist
+emoji_u1f9d1_200d_1f692.png: 🧑‍🚒 firefighter
+emoji_u1f9d1_200d_1f9af.png: 🧑‍🦯 person with white cane
+emoji_u1f9d2.png: 🧒 child
+emoji_u1f9d3.png: 🧓 older person
+emoji_u1f9d4.png: 🧔 person: beard
+emoji_u1f9d6.png: 🧖 person in steamy room
+emoji_u1f9d8.png: 🧘 person in lotus position
+emoji_u1f9e0.png: 🧠 brain
+emoji_u1f9e2.png: 🧢 billed cap
+emoji_u1f9e3.png: 🧣 scarf
+emoji_u1f9e4.png: 🧤 gloves
+emoji_u1f9e5.png: 🧥 coat
+emoji_u1f9e6.png: 🧦 socks
+emoji_u1f9e9.png: 🧩 puzzle piece
+emoji_u1f9f3.png: 🧳 luggage
+emoji_u1f9fa.png: 🧺 basket
+emoji_u1f9fc.png: 🧼 soap
+emoji_u1f9fe.png: 🧾 receipt
+emoji_u1fa71.png: 🩱 one-piece swimsuit
+emoji_u1fa90.png: 🪐 ringed planet
+emoji_u1fa91.png: 🪑 chair
+emoji_u1fa92.png: 🪒 razor
+emoji_u1fa96.png: 🪖 military helmet
+emoji_u1fa99.png: 🪙 coin
+emoji_u1fa9c.png: 🪜 ladder
+emoji_u1fa9e.png: 🪞 mirror
+emoji_u1fa9f.png: 🪟 window
+emoji_u1faa1.png: 🪡 sewing needle
+emoji_u1faa2.png: 🪢 knot
+emoji_u1faa3.png: 🪣 bucket
+emoji_u1faa4.png: 🪤 mouse trap
+emoji_u1faa5.png: 🪥 toothbrush
+emoji_u1faa8.png: 🪨 rock
+emoji_u1faa9.png: 🪩 mirror ball
+emoji_u1faaa.png: 🪪 identification card
+emoji_u1fab0.png: 🪰 fly
+emoji_u1fab2.png: 🪲 beetle
+emoji_u1fabd.png: 🪽 wing
+emoji_u1fabf.png: 🪿 goose
+emoji_u1fac0.png: 🫀 anatomical heart
+emoji_u1fac2.png: 🫂 people hugging
+emoji_u1fac5.png: 🫅 person with crown
+emoji_u1fad0.png: 🫐 blueberries
+emoji_u1fad1.png: 🫑 bell pepper
+emoji_u1fad6.png: 🫖 teapot
+emoji_u1fad8.png: 🫘 beans
+emoji_u1fada.png: 🫚 ginger root
+emoji_u1fadb.png: 🫛 pea pod
+emoji_u1faf5.png: 🫵 index pointing at the viewer
+emoji_u1faf8.png: 🫸 rightwards pushing hand

@@ -1,0 +1,56 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+# DAHungarianTutor AppImage entry point.
+#
+#   DAHungarianTutor.AppImage                 start the tray app (or open its word list)
+#   DAHungarianTutor.AppImage --lesson-now    show a lesson now: bind this to a key
+#   DAHungarianTutor.AppImage --version       its version and the commit it was built from
+set -e
+HERE="$(dirname "$(readlink -f "$0")")"
+PYTHON="$HERE/opt/python3.12/bin/python3.12"
+
+# X11 helper libraries many systems lack (libxcb-cursor above all, which Qt
+# 6.5+ needs before it will load the xcb plugin), built for an old glibc. Only
+# this folder: the Python base's own libraries are found through its RUNPATH
+# and must not stand in for the system's copies.
+export LD_LIBRARY_PATH="$HERE/usr/lib/x11${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# The host's Python settings must not leak into the bundled interpreter.
+unset PYTHONHOME PYTHONPATH
+
+# The bundled Python's OpenSSL was built elsewhere, so its compiled-in CA paths
+# don't exist here: point it at the host's trust store (kept current by the
+# package manager, and holding that machine's own trust decisions). Pictures
+# some Anki decks only link to are fetched over https with it.
+if [ -z "${SSL_CERT_FILE:-}" ]; then
+    for candidate in \
+        /etc/ssl/certs/ca-certificates.crt \
+        /etc/pki/tls/certs/ca-bundle.crt \
+        /etc/pki/tls/cert.pem \
+        /etc/ssl/ca-bundle.pem \
+        /var/lib/ca-certificates/ca-bundle.pem \
+        /etc/ca-certificates/extracted/tls-ca-bundle.pem \
+        /etc/ssl/cert.pem
+    do
+        if [ -r "$candidate" ]; then
+            export SSL_CERT_FILE="$candidate"
+            break
+        fi
+    done
+fi
+if [ -z "${SSL_CERT_DIR:-}" ]; then
+    for candidate in /etc/ssl/certs /etc/pki/tls/certs; do
+        if [ -d "$candidate" ]; then
+            export SSL_CERT_DIR="$candidate"
+            break
+        fi
+    done
+fi
+
+# Hunspell and the Hungarian dictionary carried inside (grammar/morph.py).
+export DATEACHER_HUNSPELL_LIB="$HERE/usr/lib/hunspell/libhunspell-1.7.so.0"
+export DATEACHER_HUNSPELL_DICT="$HERE/usr/share/hunspell/hu_HU"
+
+# -I: isolated. The folder the AppImage was started from, the user's own
+# site-packages and PYTHON* settings stay out of the module path.
+exec "$PYTHON" -I -m dateacher "$@"

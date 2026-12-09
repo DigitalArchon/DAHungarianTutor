@@ -1,0 +1,866 @@
+<!-- SPDX-FileCopyrightText: 2026 Digital Archon -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# DAHungarianTutor manual
+
+DAHungarianTutor sits in your system tray and gives you a short Hungarian lesson
+a few times an hour: a word to learn, a word to remember, a sentence to hear, a
+grammar question. You type the answer, it's marked at once, and spaced
+repetition (FSRS) decides what comes back and when. This manual covers
+everything it does. For a quick look, see the [README](../README.md).
+
+- [Installing](#installing)
+- [The first start](#the-first-start)
+- [Lessons](#lessons)
+- [The order new words come in](#the-order-new-words-come-in)
+- [The tray menu](#the-tray-menu)
+- [When lessons come, and when they wait](#when-lessons-come-and-when-they-wait)
+- [Grammar lessons](#grammar-lessons)
+- [Grammar exercises](#grammar-exercises)
+- [Alphabet practice](#alphabet-practice)
+- [Conversation practice](#conversation-practice)
+- [Your words](#your-words)
+- [Stats](#stats)
+- [Add-ons, your own decks and courses](#add-ons-your-own-decks-and-courses)
+- [Flagged items](#flagged-items)
+- [Speech](#speech)
+- [Settings](#settings)
+- [AI keys, models and what they cost](#ai-keys-models-and-what-they-cost)
+- [What leaves your computer](#what-leaves-your-computer)
+- [Back up, or move to another computer](#back-up-or-move-to-another-computer)
+- [Files and folders](#files-and-folders)
+- [Command line](#command-line)
+- [Known limitations](#known-limitations)
+- [Licences and credits](#licences-and-credits)
+
+DAHungarianTutor is a **public beta**: it works and is tested, but its
+Hungarian hasn't yet been checked by a native speaker. Corrections are welcome
+(see [Reporting problems](#reporting-problems)).
+
+## Installing
+
+You need:
+
+- a 64-bit PC (x86_64) running Linux with glibc 2.34 or newer (Ubuntu 22.04,
+  Debian 12, Fedora 35 or anything newer);
+- ideally, a desktop with a system tray. KDE Plasma, Cinnamon, Xfce and most
+  others have one; GNOME needs the AppIndicator extension (Ubuntu's GNOME has
+  it). Without a tray, a small DAHungarianTutor window carries the same menu
+  instead (closing it quits).
+
+Nothing else: Python, Qt and everything the app uses are inside the AppImage.
+
+1. Download `DAHungarianTutor-<version>-x86_64.AppImage` and its `.sha256` file
+   from the [releases](https://github.com/DigitalArchon/DAHungarianTutor/releases).
+   Keep the AppImage wherever you like, for example in `~/Applications`; it
+   runs from there.
+2. Check the download (you can skip this, but it tells you the file arrived
+   whole and is the one published). In a terminal, in the folder that holds
+   both files, `sha256sum -c DAHungarianTutor-<version>-x86_64.AppImage.sha256`
+   must say `OK`. The AppImage is built reproducibly, so you can also build the
+   same commit yourself and get the same bytes ([docs/building.md](building.md)).
+3. Make it executable. Downloaded files usually aren't allowed to run as
+   programs until you say so, once. In your file manager, right-click the
+   AppImage, choose **Properties**, and turn on running it as a program:
+
+   | Desktop | Where |
+   |---|---|
+   | GNOME (Files) | *Executable as Program* (on older versions: *Permissions* tab, *Allow executing file as program*) |
+   | KDE Plasma (Dolphin) | *Permissions* tab, *Is executable* |
+   | Cinnamon (Nemo), MATE (Caja) | *Permissions* tab, *Allow executing file as program* |
+   | Xfce (Thunar) | *Permissions* tab, *Allow this file to run as a program* |
+
+   If your desktop already made it executable, there's nothing to do. In a
+   terminal, the same is `chmod +x DAHungarianTutor-<version>-x86_64.AppImage`.
+4. Start it: double-click it (if your file manager asks whether to run or open
+   the file, choose *Run*), or run `./DAHungarianTutor-<version>-x86_64.AppImage`
+   in a terminal. It goes to the tray, and the first lesson comes by itself.
+
+An AppImage manager such as Gear Lever or AppImageLauncher can also add it to
+your applications menu; it isn't needed.
+
+**If it doesn't start** when you double-click it, run it in a terminal to see
+why. An AppImage mounts itself with FUSE: if the message says FUSE is missing,
+install your distribution's `fuse3` package (or `fuse`), or run it unpacked
+with `--appimage-extract-and-run`.
+
+**To update,** download the new AppImage, make it executable in the same way,
+quit the old one (tray menu, **Quit**) and start the new one. Your progress and
+settings stay where they are, and **Start at login** follows the AppImage you
+started last. Delete the old file when you like.
+
+**Start at login** (Settings › Lesson window) starts it with your desktop, and
+follows the AppImage when you replace it with a newer one.
+
+**To remove it,** first untick **Start at login** and clear the shortcut in
+Settings (or delete `~/.config/autostart/org.digitalarchon.DATeacher.desktop`,
+`~/.local/share/applications/org.digitalarchon.DATeacher.desktop` (they keep
+the app's first name, DATeacher) and, on
+Cinnamon, the "DAHungarianTutor" custom shortcut). Then delete the AppImage, and
+its data and settings if you like ([Files and folders](#files-and-folders)).
+
+To run it from the source instead, see [docs/building.md](building.md).
+
+## The first start
+
+- DAHungarianTutor's own deck and the FSI course are installed. There's nothing
+  to import.
+- It asks whether to download **Piper**, the offline voice that reads words and
+  sentences that have no recording ([Speech](#speech)). Nothing is downloaded
+  without a yes.
+- Without an AI key, everything about vocabulary works, and so does grammar,
+  from each point's own checked examples (about a hundred exercises), the
+  grammar lessons, the alphabet and the scripted café scene. With a key, the AI
+  writes more grammar exercises, grades free answers, explains cards and plays
+  conversations ([AI keys](#ai-keys-models-and-what-they-cost)). The first start
+  says this once.
+
+## Lessons
+
+![A new word: the lesson window shows kávé, a picture of a cup of coffee, its meaning and how its accented letters sound, with a box to type it in](screenshots/lesson-new.png)
+
+Lessons pop up in a corner of the screen at random gaps (12 to 60 minutes by
+default) during your active hours (09:00 to 01:00 by default). Each takes a few
+seconds:
+
+- **A new word** is shown once with its meaning, and you type it. A sound you
+  haven't met yet is underlined and explained in English terms (*sz* sounds like
+  the *s* in *see*), and one that's easily mixed up with a sound you know plays
+  beside it (Ctrl+Space plays *sok*, then *Szia!*).
+- **The first steps** open with a first exchange (greet, ask for a coffee, take
+  it, say thank you, yes and no, I don't understand). The survival phrases are
+  then asked from English, first with a frame (*Egy ___ kérek.*), then whole.
+- **After that, words are asked both ways**, Hungarian to English and English to
+  Hungarian. Some lessons are **listening**: you hear a word or a sentence and
+  type it.
+- **Listen and answer**: you hear something said to you (*Köszönöm.*) and choose
+  the reply that fits, from two you've met (*Szívesen.*). A reply of your own
+  counts too: your own name for *Anna* at once, anything else when the AI grader
+  agrees it fits.
+- **Grammar** waits until you know some real words (nouns, verbs, adjectives) and
+  until you've answered the point before it correctly. Each point starts with its
+  own examples (*a házban*, *a kertben*). Early on, situations ask which you'd
+  say to whom (*Szia!* or *Jó napot!* to a shopkeeper).
+
+![The same word asked from English: coffee, with kávé typed in and marked Correct, and buttons for Got it, Next, More, Explain, Ask, Seems wrong and Mark Known](screenshots/lesson-answered.png)
+
+How answers are marked:
+
+- A mistake in the accents only (`kor` for `kör`) is never counted as fully
+  correct, not even when you first copy a new word.
+- English answers count with or without contractions (*you're* or *you are*).
+- A dictation is marked without its punctuation (you can't hear a comma).
+- Where two words mean much the same, each card's English says which one it
+  wants (*Hi! / Bye! (informal, to several people)* is *Sziasztok!*), and its note
+  says when each is used. If you type the other word anyway (*szia* on the card
+  for *Helló!*), it isn't counted as a miss: the card says so and asks again.
+- Something in brackets is a hint. You never need to type it in an English
+  answer.
+- A right answer counts as slow only when it's well past the time it takes to
+  type it, timed from your first key to Enter. While a word is new, a slow or
+  hinted right answer still moves it on.
+- After each answer the full sentence plays.
+- A lesson that pops up by itself ignores keys for half a second, so whatever
+  you were typing elsewhere doesn't land in it.
+
+### Keys
+
+Everything works from the keyboard:
+
+| While answering | After answering |
+|---|---|
+| **Enter** submit | **Enter / Esc** got it |
+| **Tab** hint (one more letter each time) | **N** next lesson |
+| **Esc** snooze (also while the grader is asked) | **M** more (examples, endings, other meanings) |
+| **Ctrl+Space** play again (the same speaker) | **E** explain (again: hide or show it) |
+| **Ctrl+Shift+Space** the next speaker | **Q** ask a question about the card |
+| **Ctrl+D** I don't know | **F** this seems wrong (then type a note, if you like) |
+| **Alt+vowel** a Hungarian letter | **K** mark Known (K again undoes it) |
+
+### The buttons
+
+- **á é í ó ö ő ú ü ű**: Alt and the vowel types its accented form, and pressing
+  it again gives the next (Alt+O gives ó, then ö, then ő). The buttons under the
+  answer box do the same with the mouse (Shift-click for a capital). An English
+  keyboard is enough.
+- **Speakers** (the button with two people, beside Play) lists every voice for
+  the card: its recordings, the computer voices made for it, and those that can
+  be made (made when you choose them, and kept). Play then repeats the one you
+  chose; Ctrl+Shift+Space moves to the next.
+- **🎤** (Ctrl+R) records you saying it and plays you back, to compare with the
+  recording. The recording stays in memory on this computer.
+- **I don't know** (Ctrl+D, or `?` and Enter) shows the answer and counts the
+  card as missed, so it comes back soon. With an AI key it also asks the AI to
+  explain it: what it means and when it's used, how the Hungarian is built, a few
+  examples, and what it's easily confused with. **Explain** (E) does the same
+  after any answer. An explanation is kept until its card is corrected; examples
+  the Hungarian dictionary rejects are left out. Each explanation is a paid call.
+- **Ask** (Q), after answering: a short chat with the AI about the card, for when
+  the answer and the explanation don't help. It's told the card, what you typed
+  and what you were shown. Nothing of the chat is kept.
+- **Next** (N) gives another lesson straight away. It catches you up first
+  (lessons you missed or snoozed, then reviews that are due; the key line says
+  how many), then goes on with new words and sentences, within the day's limits
+  (Settings › Learning). The next lesson still pops up by itself at the usual gap
+  after the last one.
+- **Seems wrong** (F) flags the card for you to look at later
+  ([Flagged items](#flagged-items)).
+- **Mark Known** (K): you'll never forget this word, so it isn't asked again.
+- When the grader doesn't answer in time, **Yes / No** (Y / X) let you mark your
+  own answer. Without a key for the grader, a miss is simply a miss, with the
+  right answer shown.
+- The **✕** in the corner always closes the lesson. If it isn't answered yet, it
+  comes back later, as with Esc.
+- Any text can be selected with the mouse and copied: a card, an explanation, an
+  AI's reply. In a list (a conversation, a story), Ctrl+C or Copy in its menu
+  copies the rows selected. A long explanation scrolls with the arrow keys, Page
+  Up/Down, Home and End.
+
+## The order new words come in
+
+1. **First steps** before anything else: greetings, please and thank you, yes
+   and no, "I don't understand", introductions, question words, numbers and a
+   few survival phrases, in teaching order.
+2. **Then by level**, A1 to C1: how soon a learner needs each word in daily
+   life, so *kávé* comes before *köztársaság*, though the news prints the second
+   more often.
+3. **Within a level, common words first**, counting every form of a word for it
+   (*megyek*, *ment* and *menni* all count for *megy*). A phrase comes a little
+   after its rarest word, so you've met its words first.
+4. **A course whose decks are numbered lessons** (MagyarOK's "A1+: 5. Lecke")
+   guides the order: its words keep their lesson's place.
+
+The order is worked out again by itself after an import or when new words
+arrive. A **useful phrase** comes in the first lesson after the morning, to try
+on someone (the tray menu gives another whenever you like).
+
+## The tray menu
+
+<img src="screenshots/tray-menu.png" alt="The tray menu: Lesson now, Pause, Learn a useful phrase, Words, Stats, Alphabet practice, Grammar lessons, Conversation practice, Flagged items, Add-ons, Import decks and courses, Profile backup, Settings, About, a status line and Quit" width="375">
+
+Left-click the tray icon for a lesson now. Right-click it for the menu:
+
+| Item | What it does |
+|---|---|
+| **Lesson now** | a lesson straight away (also on a global shortcut, Ctrl+Alt+H by default) |
+| **Pause** | pause reminders for 1 hour, 3 hours, until tomorrow, or **Indefinitely**. An indefinite pause lasts across restarts until you choose **Resume now** |
+| **Learn a useful phrase** | a phrase to try on someone: another each time, none you've marked Known. In the menu while there is a phrase you haven't marked Known |
+| **Words…** | the word list ([Your words](#your-words)) |
+| **Stats…** | your streak, accuracy, the week ahead, each grammar point ([Stats](#stats)) |
+| **Stories and dialogues…** | the courses you imported, to read and listen to. In the menu once you've imported one |
+| **Alphabet practice…** | the 44 letters ([Alphabet practice](#alphabet-practice)) |
+| **Grammar lessons…** | the grammar course ([Grammar lessons](#grammar-lessons)) |
+| **Conversation practice…** | a role-play ([Conversation practice](#conversation-practice)) |
+| **Flagged items…** | words and exercises flagged as wrong, for you to decide on |
+| **Add-ons…** | the decks and courses DAHungarianTutor knows, and importing them |
+| **Import decks and courses…** | any other Anki deck, or a course's zip |
+| **Profile backup** | export or restore your whole profile |
+| **Settings…** | Schedule, Learning, Lesson window, AI, Audio, Add-ons |
+| **About DAHungarianTutor…** | the version, the licence, and who made the deck's sentences and recordings |
+| **Quit** | |
+
+A line above Quit says what's going on: when the next lesson comes, how many are
+due, whether it's paused or waiting for you to come back, and how many lessons
+are held back. When something holds grammar back (no AI key, no second model to
+check exercises, AI calls that kept failing), another line says what, and opens
+Settings › AI. Every item has an Alt key.
+
+## When lessons come, and when they wait
+
+Before a lesson pops up, DAHungarianTutor checks what you're doing:
+
+| You're… | The lesson… |
+|---|---|
+| away (idle for 5 minutes) or the screen is locked | waits until you're back |
+| in Do Not Disturb (Plasma also turns this on for fullscreen windows) | is held back quietly; the tray icon shows how many |
+| fullscreen, or watching something that blocks the screensaver | arrives as a notification with **Answer now** and **Snooze**. Left unanswered for 45 minutes, it becomes the window once nothing is fullscreen (if your active hours end first, or the desktop doesn't confirm the notification within 10 seconds, it's snoozed instead) |
+| using a study window (grammar lessons, alphabet, conversation practice, a story, a question about a card) | waits while you use it, and for 10 minutes after you switch to another window. A recording or a story still playing counts too. A study window left open and untouched (minimised, or on another workspace) no longer holds lessons back |
+| anything else | pops up in its corner |
+
+Snoozed and held-back lessons come first: the next lesson is taken from them,
+and the tray icon shows a yellow badge that turns red as they grow. Past 10, the
+oldest is dropped quietly. The screen lock is detected on KDE, GNOME and
+Cinnamon.
+
+**Pause** stops the lessons that pop up by themselves; **Lesson now** and the
+shortcut still work while paused.
+
+**The Lesson now shortcut** is **Ctrl+Alt+H** by default (Settings › Lesson
+window). On KDE Plasma it goes through the desktop's shortcuts portal (Plasma
+asks you to confirm once); on Cinnamon it's one of Cinnamon's own custom
+shortcuts, which runs `DAHungarianTutor.AppImage --lesson-now`. On KDE Plasma a
+small KWin script also keeps the lesson window in its corner, out of the
+taskbar and Alt+Tab, while DAHungarianTutor runs.
+
+## Grammar lessons
+
+![A grammar lesson's page: the 14 lessons listed on the left, lesson 4 open on its first page, In: -ban / -ben, with its explanation and three example sentences, and a button Try a few questions](screenshots/grammar-page.png)
+
+The grammar questions that pop up are short. When they don't make sense yet,
+**Grammar lessons…** in the tray menu teaches the grammar behind them, in 14
+lessons of a few points each:
+
+1. endings, and the vowels they match;
+2. verbs: who does it, and "to be";
+3. more than one, and the thing you act on;
+4. in, into, out of;
+5. on a surface, and at someone's;
+6. to someone, and with someone;
+7. verbs with "the" (*látok* and *látom*);
+8. mine, yours, ours, and whose;
+9. with me, next to you;
+10. the past, and little words on verbs;
+11. the polite "you";
+12. will, want, must and may;
+13. commands, and "would";
+14. bigger, best, and describing with verbs.
+
+Each lesson is a few pages in plain words, with examples. When the pages on a
+point are done, a couple of questions on it come straight away, while it's
+fresh; the remaining questions follow the last page. The lessons work offline.
+
+![A question in the grammar lesson: A ___ vagyok., with the instruction to put ház (house) in the blank with the ending for 'in', and a box to type the answer](screenshots/grammar-question.png)
+
+- A lesson you've done brings its points into your usual lessons, which then
+  review them.
+- Once you've done one lesson, new grammar comes only from lessons you've done.
+  When everything from them is learned, you're told, once, which lesson is next.
+  (If you never open Grammar lessons, new points come by themselves.)
+- **K** on a grammar question marks its point Known, so it isn't asked again.
+  Settings › Learning says whether a point also counts as learned once you've
+  remembered it as long as a word must be (the default), or only when you mark
+  it Known.
+- A lesson you've done can be read and practised again at any time, and a point
+  marked Known can be unmarked there.
+
+The lessons were written for the app and checked by a second AI model; they
+haven't been checked by a Hungarian speaker yet.
+
+## Grammar exercises
+
+![A grammar question in the lesson window, A ___ vagyok., answered házban and marked Correct](screenshots/lesson-grammar-answered.png)
+
+The grammar questions in your lessons follow a 30-point syllabus
+([syllabus.yaml](../src/dateacher/resources/syllabus.yaml)), drafted by Claude
+and reviewed point by point by two other models
+([docs/syllabus-review](syllabus-review/README.md)). It hasn't been verified by
+a Hungarian speaker yet. To change it, copy it to `~/.config/dateacher/`.
+
+Without an AI key, the questions are each point's own examples, checked by hand
+against the syllabus. With a key, the AI writes more, *from* the syllabus (it
+never invents rules): fill in an ending (*___ lakom. (Budapest)* gives
+*Budapesten*), fill in a verb form, translate, or change a sentence (to the
+formal "you", or another tense). Every exercise says exactly what to do ("Put
+Győr (a city) in the blank with the ending for 'in' (-ban or -ben)"; the whole
+sentence typed counts too), and its hint and explanation are in plain words. A
+wrong ending is told what it means ("*Házba* means 'into'; for 'in', it's
+*házban*").
+
+Before you ever see an exercise the AI wrote:
+
+1. **The writer** builds it from words you know, in any form, and the tenses and
+   endings you've learned so far. A word you know is one marked Known, or one
+   you've remembered as long as Settings › Learning says (7 days at first). It
+   starts once you know 5 words (the commonest, like *van*, *megy* and *jön*,
+   are always free). A new grammar point opens only once you've met ten words
+   for each point already open, so a beginner meets words first.
+2. **Automatic checks**: the blank filled with the answer must rebuild the
+   sentence, and every word must be built on a word you know. Only a gap
+   exercise may have a new word, and only the word in brackets, shown with its
+   English. The check is made again whenever the words you know change.
+3. **Hunspell**, with the Magyar Ispell dictionary, checks every word's spelling,
+   and that the exercise really practises the form being taught.
+4. **A second model from another maker** (the checker) checks that it's
+   grammatical and natural, that its hint and explanation are right, and that
+   the answers are complete. With only one maker's key there is no checker:
+   exercises go out after the checks above, and Settings › AI and the tray menu
+   say they aren't cross-checked.
+
+An exercise the checker finds wrong (or can't check) is thrown away before you
+see it, and a new one is written. Flagged items says how many, and **Show
+them** lists each with what the checker found.
+
+**The grader** marks answers that match nothing stored, within 5 seconds (if it
+doesn't answer in time, you mark yourself). It grades as a Hungarian listener
+would:
+
+- **right** (green);
+- **understandable** (yellow): a Hungarian would get your meaning in a real
+  conversation despite a slip of grammar, spelling or accents. It shows the
+  better wording and your sentence put right;
+- **wrong** (red): the meaning is different, or would confuse them.
+
+A yellow answer comes back sooner than a right one but much later than a wrong
+one. In a gap or a form drill, the form being practised has to be right. An
+exercise you get wrong comes back the next time its point is due, to try the
+same sentence again (twice at most). A form you miss twice (*ló*, *lovat*)
+becomes a drill of its own.
+
+## Alphabet practice
+
+![Alphabet practice in a test round: the letter H with its sound shown (breathe out gently, as at the start of hat), the example hal (fish), and the buttons Not yet and I knew it](screenshots/alphabet-test.png)
+
+**Alphabet practice…** has the 44 letters of the Hungarian alphabet, with how
+each sounds, its name and an example word, all spoken (offline: no download, no
+AI).
+
+- **Browse**: choose a letter on the left, then **Show sound** for how to say it,
+  **Hear letter name** and **Hear example**. Alt+Left and Alt+Right go to the
+  previous and next letter.
+- **Test yourself**: the letters come one at a time, shuffled. Say the letter,
+  then **Show sound** (its name plays, so you can check), then **I knew it** or
+  **Not yet**. A letter you didn't know yet comes back three cards later. The
+  round ends with how many you knew the first time and which to go over again;
+  **Go over these letters again** practises just those.
+
+Letters come up only here, never in the lessons that pop up, and a test round
+isn't saved.
+
+## Conversation practice
+
+![Choosing a conversation: Ordering a coffee (scripted, no AI needed), At a restaurant, Booking a hotel room by phone, Ordering at a café, Shopping at the market, Asking the way, and a box to describe your own](screenshots/conversation-choose.png)
+
+**Conversation practice…** lets you talk a situation through in Hungarian:
+choose one (a restaurant, booking a hotel by phone, a café, the market, asking
+the way, the doctor, a train ticket, meeting someone new) or describe your own.
+
+**The scripted scene** at the top of the list needs no AI and works offline:
+ordering one coffee or two from a barista. Choose or type each reply. A slip the
+barista would still understand (*Kettő* for *Kettőt*) is corrected; *Még egyszer,
+kérem*, *Lassabban, kérem* and *Nem értem* work at any point. At the end it says
+what you did and suggests another number next time. With a Piper voice its
+lines are spoken; without one, you read them.
+
+![The scripted café scene: the barista greets you, you order a coffee, the barista asks one or two, you answer Kettő, köszönöm, which is corrected to Kettőt with a short note why, and the barista hands over two coffees](screenshots/conversation.png)
+
+The other situations need AI keys:
+
+- **A character** plays the scene with you in Hungarian, at your level: short
+  sentences built mostly from your words. Piper speaks the lines; phone scenes
+  sound like a phone line. **Repeat** and **Slower** replay the last line.
+- **A teacher** steps in, in English: corrects a mistake as you go (or at the end,
+  if you prefer), answers questions you ask in English, and with **Help**
+  suggests what you could say.
+- **You speak** (🎤 Speak Hungarian, Ctrl+R) or type. **🎤 Ask the teacher**
+  (Ctrl+T) is for a question in English. Your recording goes to the transcriber
+  and no one else; **▶ Me** plays it back. The transcriber hears what you meant,
+  so it doesn't judge your pronunciation.
+- **At the end**: the corrections, and the new words, which one click adds to
+  your lessons (one the Hungarian dictionary doesn't know is offered unticked).
+
+Each turn is one call to the conversation model (a reply takes three to seven
+seconds). **Cancel** (or Esc) stops waiting at once. Keys: F1 Help, Ctrl+Space
+Repeat, Ctrl+Shift+Space Slower, Ctrl+M ▶ Me, Ctrl+1/2/3 the suggested replies.
+
+## Your words
+
+![The word list, searched for kér: words such as zsebkendő, kerékpár and Mennyibe kerül? with their English, type and status, and on the right zsebkendő's details: its parts, other accepted answers, its endings and two examples](screenshots/words.png)
+
+**Words…** opens every word you have, searchable in Hungarian or English, with or
+without accents. Each word belongs to one deck, shown in the **Deck** column:
+DAHungarianTutor's own, or a deck you imported.
+
+- **Sort** by clicking a column's heading, and click again for the other way.
+  Words sort by their letters, as in a dictionary: *ágy* comes among the a's.
+- **Known**: tick it for words you'll never forget, and they're never asked
+  again. **Mark selected Known** does many at once.
+- **The detail pane** shows a word's meaning, its parts and literal sense, the
+  other answers that count, its endings, examples, which deck each part came
+  from, and why.
+- **Edit…** corrects a word: its Hungarian, the English shown, the answers that
+  count, and a note for you. **Undo correction** gives the deck's version back.
+  A correction is that deck's card's own (the same word in another deck isn't
+  changed), and it is kept apart from the imported data, so it survives every
+  re-import.
+- A word you flagged is held back until you decide on it in Flagged items; one
+  deleted there can be brought back here (**Bring back**).
+- **All decks** chooses one deck's words. **Remove this deck…** takes a deck you
+  imported out of your word list again, with its words' history, Known marks
+  and corrections, after saying how many you've studied. A copy of the word list
+  is put in `backups/` first, and you can import the deck again later.
+  DAHungarianTutor's own deck can't be removed.
+
+**DAHungarianTutor's own deck** has 4,090 cards: the first steps, and nearly
+4,000 words a learner needs first (A1 and A2, then the commonest of B1). Each card has
+the meaning to show (where two words mean much the same, each says which is
+which), the answers that count, the key forms, a note where it helps (*hétfő*,
+Monday, is *hét* (week) + *fő* (head)) and two examples, real Tatoeba sentences
+where one fits. 1,750 words have a native speaker's recording from Wikimedia
+Commons, and 562 a picture from Google's Noto Emoji where one plainly shows the
+word. It is a deck of its own: the same word in a deck you import is that deck's
+card, apart from ours. Your own corrections win over everything. A new version of
+the deck installs itself and keeps your progress.
+
+**The FSI course**: the words and basic sentences of the FSI *Hungarian Basic
+Course* (Volume I), with their recordings, as part of DAHungarianTutor's own
+deck. The course is from the 1960s: items that are dated in today's Hungarian
+are left out, its translations are corrected, and many items have notes and
+examples of their own. Its published Anki deck isn't imported again: it would
+only give you its words twice. Found in your add-ons folder, it is left alone,
+and the import says so; a copy you changed yourself can still be added as a deck
+of its own with **Import decks and courses…**.
+
+## Stats
+
+![Stats: a 13-day streak, 53 reviews today, 83% right in the last 7 days, words learning and known, grammar points started, answers by skill, and a chart of reviews due in the next 7 days](screenshots/stats.png)
+
+**Stats…** shows your streak, today's reviews, accuracy over the last week, how
+many words you're learning and know, how many grammar points you've started,
+the reviews due in the next 7 days, and each grammar point's reviews and
+accuracy. The week is also counted skill by skill (understood what was said: 4
+of 5; typed what you heard: 2 of 5), so a small number of answers reads as what
+it is. **New words met in exercises** lists the words the AI's exercises
+introduced, to add to your words or send to Anki.
+
+## Add-ons, your own decks and courses
+
+![Settings, Add-ons: what add-ons are, the folder to import them from, and the list of add-ons with what each gives, whether it's paid or free, where to get it, and whether it was found](screenshots/addons.png)
+
+**Add-ons** are decks and courses other people publish: recordings by native
+speakers, more words, pictures, stories and conversations. Most are free
+downloads (Anki decks on AnkiWeb and elsewhere); two are courses to buy from
+Catch Budapest. **Add-ons…** (tray menu, or Settings › Add-ons) lists every one
+DAHungarianTutor knows, what each gives, where to get it, and whether you have
+it.
+
+Put the ones you have in one folder (folders inside it are fine) and import
+that folder. DAHungarianTutor recognises each add-on by what's inside the file,
+whatever it's called, and leaves any other file alone. Each add-on is a deck of
+its own. DAHungarianTutor has fixes for many add-ons' cards (wrong or unclear
+meanings, translated surnames, misspelt headwords, examples and notes): before it
+imports, it says which add-ons it found and how many fixes it has for each, and
+asks. Leave an add-on ticked to use the fixes (recommended), or untick it to
+import it exactly as its publisher made it. Importing the folder again imports
+only what's new or changed.
+
+Only add-ons that add something are listed: each was measured for what it gives
+the words you'll actually study. **The Hungarian Dictionary**, for example,
+gives only its native recordings: to the same word in each of your decks, ours
+too. It adds no cards. When your words change, importing the folder again gives
+the new ones their recordings.
+
+**MagyarOK 1's useful expressions** (the English PDF of the textbook's *hasznos
+kifejezések*, which comes with one of MagyarOK's subscriptions,
+[mnyi.eu](https://mnyi.eu/en)) is read from your copy: about 300 everyday
+expressions become phrase cards that come with their chapter's words.
+DAHungarianTutor's fixes make a card of each thing to learn, correct the English
+where it's wrong, and add notes. They hold none of the book's text.
+
+**Other Anki decks** (**Import decks and courses…**) come from a running Anki
+(with the AnkiConnect add-on) or an exported `.colpkg` or `.apkg` file; Anki
+doesn't need to be installed for a file. If it is an add-on DAHungarianTutor
+knows, it asks about its fixes first, as above.
+
+Each deck you import is a deck of its own, as in Anki: the same word in two decks
+is two cards, each with its own deck's meaning, examples and recordings. A card
+waits while you're still learning the same word from another deck (until you
+mark it Known or remember it as long as Settings › Learning counts as known), so
+the same word never comes as new twice in a row. Within one deck, notes for the
+same word become one card, with the best of each:
+
+- **The meaning** most decks agree on; every other deck's meaning is still
+  accepted as an answer.
+- **Recordings and pictures**: all of them, people's recordings before computer
+  voices. Pictures a deck only links to are downloaded after the import, and
+  while you study when a card whose picture isn't here yet comes up, over https
+  and only from the public internet (never this computer or its network). If
+  their server stops answering, it stops asking after a dozen tries; the next
+  import fetches what's left. **Allow web pictures during imports and lessons**
+  in the import window (or `--no-pictures`) turns this off.
+- **Examples, endings and part of speech**, pooled from every deck.
+- **Dictionary-style decks** (Wiktionary definitions): the senses, line by line.
+- **Words spelt alike** (*vár*: castle, and to wait) stay apart when the decks
+  show it clearly.
+- **Which side is Hungarian** is found card by card, and **your Anki progress**
+  comes along: each card's review history is replayed through FSRS.
+
+Importing a deck again updates its cards; a word you've studied, marked Known or
+corrected is never removed by an import. Before each import the word list is
+checked and copied aside (the last three copies are kept, in `backups/`).
+
+**Courses you own** (Catch Budapest's *Hungarian Short Stories* and *Smart
+Hungarian Audio Course* zips, as downloaded, and their *Most Essential Hungarian
+Verbs* PDF) are read from your files and never shipped with DAHungarianTutor:
+
+- their Anki decks are imported like any other;
+- each text's sentences come with their translation and word-by-word line, and
+  the recordings are matched sentence by sentence, so one sentence can be played
+  on its own;
+- a text opens once you know 75% of its words. Its sentences then come in
+  reading order, a few new ones a day: read and listened to first, then "say it
+  in English" (the grader judges your wording) or dictation. Conversations are
+  played slowly at first, then faster as you get them;
+- comprehension questions follow a finished chapter, and gap exercises come from
+  the book's own notes (written by people, not AI);
+- **Stories and dialogues…** plays a whole text at the speed you choose. Click a
+  sentence (or Enter or Space on it) to hear just that one, and 🎤 to record
+  yourself. As in the ebook's own reader, the parts of words the book explains
+  are coloured: click one for its note in a small box under the word, and the \*
+  after a sentence for it word by word and in English. Esc or a second click
+  closes the box.
+
+## Flagged items
+
+**Flagged items…** collects anything doubtful, for you to decide on: a word or
+exercise you flagged with **Seems wrong** (F), a word the Hungarian dictionary
+rejects, and exercises the checker turned down. For each one you can approve,
+edit or delete it. Deleting a word asks first.
+
+You can also export the list as Markdown or CSV for a Hungarian speaker to mark,
+then import their marks, all in one go.
+
+## Speech
+
+**Piper** reads aloud, on your computer and offline, whatever has no recording:
+words, sentences, conversations. It's downloaded the first time you say yes
+(about 25 MB, and 63 MB per voice, each file pinned by its checksum), with the
+voices chosen in Settings › Audio: Imre by default, the clearest of the three
+(Anna and Berta mispronounce more). The download shows its progress and can be
+cancelled; "Not now" leaves the download button in Settings › Audio. Speech is
+made ahead of time for the words due soon, so a lesson never waits for it.
+Abbreviations are said in full (*pl.* as *például*).
+
+Sound goes to your system's default output, and follows it when you switch (to
+headphones, say), even in the middle of a sound.
+
+Piper and its voices are not part of DAHungarianTutor. They come from their own
+publishers, under their own licences:
+
+- **Piper** is rhasspy's [piper](https://github.com/rhasspy/piper), release
+  2023.11.14-2, under the MIT License. Its Linux release includes
+  [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GNU GPL, version 3 or
+  later) and ONNX Runtime (MIT).
+- **The voices** (Anna, Berta and Imre) are from rhasspy's
+  [piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/hu/hu_HU),
+  version 1.0.0. Their model cards give their Hungarian recordings as CC0
+  ([NabuCasa's voice datasets](https://github.com/NabuCasa/voice-datasets)), and
+  each was fine-tuned from Piper's English "lessac" voice, whose training data
+  (the Blizzard 2013 Lessac recordings) is licensed for non-commercial research
+  only. Check that this fits your use.
+
+Two optional engines sound more natural (Settings › Audio › Speech), and send
+the text to be spoken to their provider: **NanoGPT** (Microsoft's MAI-Voice
+Hungarian voices through your NanoGPT key, about a tenth of a cent a sentence)
+and **Azure** (Azure's neural voices, with an Azure Speech key). Every sentence
+is spoken once and kept, whichever engine says it.
+
+## Settings
+
+![Settings, Schedule: shortest and longest gap between lessons, active hours, snooze length, how long to wait while you're away, when a notification becomes the window, and how many snoozed lessons to keep](screenshots/settings.png)
+
+**Settings…** has six tabs:
+
+- **Schedule**: the shortest and longest gap between lessons, your active hours
+  (an end earlier than the start runs past midnight; the same time twice means
+  all day), how long a snooze lasts, how long to wait while you're away, when an
+  unanswered notification becomes the window, and how many snoozed lessons to
+  keep.
+- **Learning**: new words a day, the target recall (how sure you want to be of
+  remembering, which sets how often reviews come), grammar's share of reviews,
+  when new grammar points open (accuracy, and words met per point), extra
+  grammar practice, stories' share and new sentences a day, when a word counts as
+  known, when a grammar point counts as learned, the useful phrase in the
+  morning, and the Anki deck that **Send to Anki** uses.
+- **Lesson window**: its colours (Dark or High contrast), its **Size**, which
+  corner it pops up in, whether the Hungarian plays after each answer, the
+  **Lesson now** shortcut, and **Start DAHungarianTutor when I log in**.
+  **Size** makes everything bigger, from Normal (100%) to Largest (200%) in steps
+  of 10%: text, buttons, menus, tick boxes and the windows themselves, which grow
+  to fit. It
+  helps on a large screen used without the desktop's own scaling (a 32" 4K
+  monitor, say), where the accents on á, ő and ű are only a few pixels tall. A
+  new size is used once DAHungarianTutor restarts; it offers to do that when you
+  save.
+- **AI**: your keys and the model for each role
+  ([AI keys](#ai-keys-models-and-what-they-cost)).
+- **Audio**: the speech engine and its voices, the Piper download, how many
+  lessons are listening lessons, and the Azure region and key.
+- **Add-ons**: the add-ons folder and the list
+  ([Add-ons](#add-ons-your-own-decks-and-courses)).
+
+## AI keys, models and what they cost
+
+![Settings, AI: a box for each provider's key with Test and Remove, what each role uses and which key it needs, and the model chosen for each role](screenshots/settings-ai.png)
+
+Keys live in your desktop's keyring (Settings › AI), never in a file. A locked
+keyring is only asked to unlock for something you did (Save, Test, an answer to
+grade, Explain, a conversation), never by work in the background. The providers
+are Anthropic, NanoGPT and OpenRouter. Settings › AI lists each role, the key it
+needs and whether it's there, with **Test** and **Remove** for each key, and the
+calls and tokens used so far, per model.
+
+| Role | Default | Used for |
+|---|---|---|
+| Writes exercises | Claude Opus 5.5 (Anthropic) | grammar exercises |
+| Double-checks them | Gemini 3.1 Pro (NanoGPT) | checking each exercise before you see it |
+| Grades free answers | Claude Opus 5.5 (Anthropic) | answers that match nothing stored |
+| Explains cards | the grader's | I don't know, Explain, Ask |
+| Plays conversations | Claude Sonnet 5.5 (Anthropic) | conversation practice |
+| Hears you in them | Whisper (NanoGPT) | your speech in conversation practice, about $0.0005 a minute |
+
+**One key is enough.** A role still on its default, whose provider has no key,
+uses the same model through a provider that has one: with only a NanoGPT key,
+Claude writes and Gemini checks, both through NanoGPT. The checker must be
+another maker's model, so with only an Anthropic key exercises aren't
+cross-checked (the tray menu and Settings say so); speech in conversations needs
+a NanoGPT key (for Whisper).
+
+Each call costs money on your account with that provider; the buttons that make
+one say so. Without a key, free-text answers are matched exactly, and the
+vocabulary works fully. **Grader checks** can limit the grader to translations.
+
+## What leaves your computer
+
+Your word list, progress, corrections and recordings stay on your computer.
+DAHungarianTutor sends no usage statistics and doesn't check for updates. It
+reaches the network only for these, over https (AnkiConnect on your own
+computer or network aside). [Security and privacy](security-and-privacy.md)
+gives the details: every request, what it carries, the keys, and what is
+stored where.
+
+- **The AI providers whose keys you add** (Anthropic, NanoGPT, OpenRouter), for
+  the features that use them:
+  - the writer gets the grammar point, which grammar you have learned, up to
+    300 of the words you know (with their English), your last three wrong
+    answers on that point, and the sentences already written for it; the
+    checker gets each exercise it checks;
+  - the grader gets the exercise or card and your answer, when it matches
+    nothing stored (dictation answers, where you type what you hear, are never
+    sent);
+  - Explain and I don't know send the card: the word, its meanings and
+    examples; Ask also sends what you typed, what you were shown, and your
+    questions;
+  - conversation practice sends the situation, your level, the words you know,
+    and what you type or say (as text); the transcriber gets your recording
+    and, for Hungarian, the Hungarian said so far (it helps with names);
+  - `dahungariantutor ai-test` and `dahungariantutor bake-off` call the models
+    you name.
+- **The speech provider you choose instead of Piper** (NanoGPT or Azure): the
+  words and sentences to be spoken, sent ahead of time in the background (the
+  words due within a day, the next new words, new exercises), so a lesson never
+  waits.
+- **Downloads**: Piper and its voices from GitHub and Hugging Face, once you say
+  yes; and pictures that a deck you import only links to, from wherever the deck
+  points (you can turn these off).
+- **Anki**: AnkiConnect, if you import from a running Anki or send words to it,
+  on your own computer.
+
+Each provider keeps what it gets under its own terms. A request that carries a
+key never follows a redirect to another address, and `ANTHROPIC_BASE_URL`,
+`ANTHROPIC_CUSTOM_HEADERS` and the like in your environment are ignored. A
+proxy your environment names (`HTTPS_PROXY`) is used.
+
+## Back up, or move to another computer
+
+Choose **Profile backup › Export backup…** in the tray menu and save the
+`.dahungariantutor` file somewhere you can reach from the other computer. You can
+keep studying while the export runs; finish any import you want included
+first.
+
+On the other computer, open DAHungarianTutor and choose **Profile backup ›
+Restore backup…**, select your file, and confirm replacing the current profile
+(export that one first if you want to keep its progress too). DAHungarianTutor
+checks the backup before switching to it, then offers to reopen. Older
+`.dateacher` backups open too.
+
+The backup holds your review history and due dates, Known marks, corrections,
+imported Anki words and their media, course texts and questions, course
+recordings and sentence timings, cached speech and pictures, settings, your own
+syllabus, Piper's voices and the AI usage counts. You don't need the original
+course files or decks to restore it. The backup is **not encrypted**. API keys
+stay in each computer's keyring. On a new computer, install the Piper engine from
+Settings › Audio if you use it.
+
+**Cancel** (or closing the window) stops an export or a restore within a few
+seconds; nothing half-written is kept, and a restore cancelled before it
+finished leaves your profile as it was. A restore's last step is to switch to
+the restored profile: cancelled after that, it says so (“Profile restored”),
+and the restored profile is the one that opens.
+
+The first restore on a computer leaves the profile it replaced where it was, in
+case you want it back: everything directly in `~/.local/share/dateacher/`
+except the `profiles/` folder and the `.active-profile` file, and the whole of
+`~/.config/dateacher/`. Once you're sure, close DAHungarianTutor and delete
+those. **Never delete `~/.local/share/dateacher/` itself, its `profiles/`
+folder or its `.active-profile` file**: they hold the restored profile you're
+using. Later restores remove the profile they replace themselves.
+
+## Files and folders
+
+- **Data** lives under `~/.local/share/dateacher/`: your progress and imported
+  lessons in an SQLite database, recordings and pictures in `media/`, and the
+  copies made before each import in `backups/`.
+- **Settings** are in `~/.config/dateacher/config.toml`, with your own
+  `syllabus.yaml` if you made one. After a restore, the active profile and its
+  settings live together under the data folder's `profiles/`.
+
+(The folders keep the app's first name, `dateacher`, so that an update finds your
+progress.)
+
+## Command line
+
+| Command | What it does |
+|---|---|
+| `DAHungarianTutor.AppImage` | starts the tray app, or opens the word list if it's running |
+| `DAHungarianTutor.AppImage --lesson-now` | shows a lesson in the running app (or starts it); if the running app doesn't answer within 10 seconds, it says so and exits with status 1 |
+| `DAHungarianTutor.AppImage --version` | the version, and the commit it was built from |
+| `… import-folder FOLDER` | imports an add-ons folder, as Settings › Add-ons does |
+| `… export-corrections FILE` | writes all your corrections to a file |
+| `… apply-corrections FILE --yes` | brings corrections into another profile, even before its decks are imported: they apply as the words arrive |
+| `… export-profile FILE` | a profile backup (add `--replace` to overwrite a file) |
+| `… restore-profile FILE` | restores one (close the app first; add `--replace` to replace an existing profile) |
+| `… ai-test` | tries every AI role's model with one short request |
+| `… bake-off` | compares models as writers and graders, on a sheet with the model names hidden, for a Hungarian speaker to mark |
+
+From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`).
+
+## Known limitations
+
+- **Wayland outside KDE**: the desktop places windows itself, so the lesson
+  window may not appear in the corner you chose.
+- **Idle on KDE Wayland**: Plasma doesn't share idle time with apps on Wayland,
+  so there "away" means the screen is locked.
+- **AI calls that fail wait, then stop for the day.** A failed call is tried
+  again after a wait that grows from 5 minutes to an hour; after six failures in
+  a row, grammar pauses until tomorrow (or until you save Settings), and the tray
+  menu says so. The checker holds exercises back while it can't be reached (for
+  example, when your NanoGPT balance runs out).
+- **Two .apkg files with a media file of the same name** (both ship `1.mp3`):
+  imported one after the other, words from the second can get the first one's
+  recording. A `.colpkg` (the whole collection) or AnkiConnect doesn't have this
+  problem.
+- **Grammar comes slowly at first.** Exercises use only words you've met, and a
+  new grammar point waits for ten words met per point open, so someone starting
+  from nothing meets words for the first few days. The grammar lessons are the
+  quicker way in. Settings › Learning changes both.
+- **A home folder on a network share that stops answering stops the windows.**
+  The word list is read and written on the same thread that runs the windows. On
+  a local disk that takes a few milliseconds, but if your home folder is on a
+  network share whose server has gone, the windows and the tray menu stop
+  answering. After 10 seconds DAHungarianTutor asks, in a window of its own,
+  whether to wait or quit; when the share answers again, the question goes away
+  by itself. If the share isn't answering when DAHungarianTutor starts, it says
+  so and doesn't start. On some shares (NFS mounted "hard", the usual way) the
+  system doesn't let a program end while it waits for the share, even from a
+  system monitor: then Quit takes effect, and DAHungarianTutor's windows go,
+  once the share answers. Everything else that can wait (downloads, AI calls,
+  desktop checks, imports, Piper) runs apart from the windows with a time limit,
+  and quitting never waits for it.
+
+## Licences and credits
+
+DAHungarianTutor is free software under the GNU General Public License, version
+3 or later ([LICENSE](../LICENSE)). The data it ships from others keeps its own
+licence: the deck's meanings (Wiktionary's contributors) and example sentences
+(Tatoeba's contributors), the native speakers' recordings (Wikimedia Commons),
+the pictures (Google's Noto Emoji), the word tables (wordfreq) and the FSI course
+(public domain). [docs/credits.md](credits.md) credits them and says which file
+is under which licence. The AppImage also carries Qt, FFmpeg, Python and its
+libraries, Hunspell and other components, each under its own licence, listed in
+`THIRD-PARTY-NOTICES.md` inside it.
+
+## Reporting problems
+
+A wrong answer, a card that's wrong, an import that goes wrong: open an issue at
+<https://github.com/DigitalArchon/DAHungarianTutor/issues>. Issues are public, so
+leave your keys and anything private out. A security problem goes privately
+instead: see [SECURITY.md](../SECURITY.md).

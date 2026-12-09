@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+# letter, letter name, example word, meaning, sound guide, example recording (tab-separated)
+a	a	alma	apple	Relax your jaw and round your lips for a short vowel, close to the British o in hot.	wikt-e264b5acae357cfd.mp3
+á	á	ágy	bed	Open your mouth wide for a long ah, as in father.	wikt-aee6289a0d9f5243.mp3
+b	bé	bor	wine	Start with both lips together, as in bell.	wikt-35b8f78602fc2168.mp3
+c	cé	cipő	shoe	Say the ts at the end of cats as one sound. It can start a Hungarian word.	wikt-4212aee0550d942e.mp3
+cs	csé	család	family	The two characters make one sound, like ch in chin.	wikt-b3bf80f7e8e5753f.mp3
+d	dé	doboz	box	Touch the tip of your tongue to your upper teeth, as for d in door.	wikt-e661cafb98b63853.mp3
+dz	dzé	edz	to train	Join d and z in one sound. Listen at the end of the word.	wikt-4caaad4d9f669717.mp3
+dzs	dzsé	dzsessz	jazz	All three characters together sound like the j in jump.	wikt-24f0d127d599d5a1.mp3
+e	e	ember	person	A short vowel close to the e in bed. Keep your lips relaxed.	wikt-b688ac9f556030fc.mp3
+é	é	édes	sweet	Hold a steady vowel close to the start of English day. Keep your tongue still.	wikt-6554967debf08c6b.mp3
+f	ef	fa	tree	Touch your top teeth to your lower lip and blow, as in fan.	wikt-5f45952e4b7491aa.mp3
+g	gé	gomb	button	Use the hard g of go, including before e or i.	wikt-7c95530197bff2dd.mp3
+gy	gyé	gyár	factory	Start as if saying d and bring the middle of your tongue up to the roof of your mouth. Release it in one sound.	wikt-a2b7bc6a173d3b22.mp3
+h	há	hal	fish	Breathe out gently, as at the start of hat.	wikt-ec54011b4815f9e4.mp3
+i	i	itt	here	A short, clear ee sound. Keep it brief.	wikt-78ee4393e0a502f0.mp3
+í	í	ír	to write	Hold the Hungarian i sound longer, with your lips spread.	wikt-f3765cbe6e3cf094.mp3
+j	jé	jég	ice	Glide into the next vowel, like the y in you.	wikt-4d7fcdf56eccde0c.mp3
+k	ká	kék	blue	Use the k in skate, with very little puff of air.	wikt-4da2de0fb75a4056.mp3
+l	el	ló	horse	Touch your tongue tip behind your upper teeth, like the l in leaf.	wikt-ba9e47f94e62dcaf.mp3
+ly	ely	hely	place	In everyday Hungarian this sounds the same as j. Listen for the y sound at the end.	wikt-509ed0f50312bcd3.mp3
+m	em	munka	work	Close your lips and hum as you do at the start of moon.	wikt-273931a2094d401e.mp3
+n	en	nap	day	Say n as in nose, with your tongue touching just behind your upper teeth.	wikt-5e656b410f6107f8.mp3
+ny	eny	nyár	summer	Press the middle of your tongue upwards. The result is close to the middle of canyon.	wikt-836eec9d8b6bb29d.mp3
+o	o	ott	there	Round your lips for a short, steady o. Keep their shape as you say it.	wikt-de5e62b640f491c3.mp3
+ó	ó	óra	clock	Hold the rounded o sound longer. Keep it steady from beginning to end.	wikt-b5f95b315c640f9e.mp3
+ö	ö	öt	five	Start with e as in bed, then round your lips and raise your tongue a little.	wikt-fca6b35e7ce02e27.mp3
+ő	ő	ősz	autumn	Keep the mouth shape for ö and hold the sound longer.	wikt-aebadd7c5c603ed6.mp3
+p	pé	piros	red	Press both lips together for the p in spin, with little puff of air.	wikt-fcee599ee1984d10.mp3
+q	kú	Aquincum	an ancient town in Budapest	Q appears in borrowed words and names. In Aquincum, qu sounds like Hungarian kv.	q-example.wav
+r	er	ruha	clothing	Tap or briefly roll the tip of your tongue behind your upper teeth.	wikt-2fbbaee6c08e94ab.mp3
+s	es	sör	beer	Use the sh sound in shoe. Listen to the start of the word.	wikt-57d364c8afbd0106.mp3
+sz	esz	szék	chair	Together these characters make a plain s sound, as in seat.	wikt-cbc877ce95782fa7.mp3
+t	té	tó	lake	Touch your tongue to your upper teeth for a crisp t, with little puff of air.	wikt-df05ee50a454ac1a.mp3
+ty	tyé	tyúk	hen	Raise the middle of your tongue as you say t. Release it as one soft sound.	wikt-a23d963c4751728f.mp3
+u	u	utca	street	A short oo sound made with rounded lips.	wikt-f6fd6347007f5627.mp3
+ú	ú	út	road	Hold the oo sound of Hungarian u longer.	wikt-c0988ddf613f1113.mp3
+ü	ü	ül	to sit	Keep your tongue in position for ee and round your lips tightly.	wikt-8306a29a542bcc31.mp3
+ű	ű	fű	grass	Hold the rounded ü sound longer. Listen at the end of the word.	wikt-d9f4c1b66dae49aa.mp3
+v	vé	víz	water	Rest your top teeth on your lower lip and let your voice buzz, as in van.	wikt-cf2f54e97b9712ad.mp3
+w	dupla vé	Wéber	a family name	W appears in names and borrowed words. In this Hungarian family name it sounds like v.	w-example.wav
+x	iksz	extra	extra	Listen for k followed by sz, like the x in taxi. This letter occurs in borrowed words.	wikt-41c0bda44d7532ba.mp3
+y	ipszilon	Ady	a family name	On its own, y occurs in names and borrowed words. At the end of Ady it sounds like Hungarian i.	y-example.wav
+z	zé	zene	music	Use the buzzing z sound at the start of zoo.	wikt-ea4372361b678792.mp3
+zs	zsé	zseb	pocket	Say the sound in the middle of vision. In Hungarian it can start a word.	wikt-e5b24cfd9ca5d386.mp3

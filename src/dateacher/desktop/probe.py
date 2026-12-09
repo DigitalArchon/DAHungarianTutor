@@ -1,0 +1,143 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""What the user is doing right now, and what that means for a lesson.
+
+  locked, or idle for a while  -> wait until they're back
+  Do Not Disturb               -> queue it silently (the tray shows the count)
+  fullscreen, or something     -> a notification instead of the window
+  blocking the screensaver
+  (a video, most games)
+  otherwise                    -> show the lesson window
+
+The D-Bus questions run on a worker thread (probe_dbus); the X11 ones on
+the GUI thread (x11.py). Anything that can't be found out is None, and None
+never stops a lesson.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from dataclasses import dataclass, field
+
+from .. import proc
+from . import dbus, kwin
+
+log = logging.getLogger(__name__)
+SUBPROCESS_TIMEOUT = 2.0
+CINNAMON_SS = ("org.cinnamon.ScreenSaver", "/org/cinnamon/ScreenSaver",
+               "org.cinnamon.ScreenSaver")
+MUFFIN_IDLE = ("org.cinnamon.Muffin.IdleMonitor", "/org/cinnamon/Muffin/IdleMonitor/Core",
+               "org.cinnamon.Muffin.IdleMonitor")
+
+
+@dataclass
+class Activity:
+    fullscreen: bool | None = None
+    inhibited: bool | None = None
+    dnd: bool | None = None
+    idle_ms: int | None = None
+    locked: bool | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+def desktop_kind() -> str:
+    names = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    for kind in ("kde", "cinnamon", "gnome"):
+        if kind in names:
+            return kind
+    if "x-cinnamon" in names:
+        return "cinnamon"
+    return "other"
+
+
+def decide(a: Activity, idle_pause_minutes: int) -> str:
+    """show | notify | wait | queue"""
+    if a.locked or (a.idle_ms is not None and a.idle_ms >= idle_pause_minutes * 60_000):
+        return "wait"
+    if a.dnd:
+        return "queue"
+    if a.fullscreen or a.inhibited:
+        return "notify"
+    return "show"
+
+
+def _try(a: Activity, what: str, fn):
+    try:
+        return fn()
+    except (OSError, TimeoutError, ValueError, IndexError, dbus.DBusError,
+            proc.TimedOut) as exc:
+        a.notes.append(f"{what}: {exc}")
+        return None
+
+
+def _gsetting(schema: str, key: str) -> str:
+    done = proc.run(["gsettings", "get", schema, key], timeout=SUBPROCESS_TIMEOUT)
+    if done.returncode != 0:
+        raise OSError(f"gsettings get {schema} {key} failed")
+    return done.stdout.decode(errors="replace").strip()
+
+
+def probe_dbus(kind: str, wayland: bool, corner: str = "bottom-right",
+               kwin_fullscreen=None) -> Activity:
+    """Ask the desktop over D-Bus. Runs on a worker thread; every call has a timeout."""
+    a = Activity()
+    try:
+        conn = dbus.connect()
+    except (OSError, ValueError, TimeoutError) as exc:
+        a.notes.append(f"no session bus: {exc}")
+        return a
+    try:
+        ss = ("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver",
+              "org.freedesktop.ScreenSaver")
+        if kind == "cinnamon" and _try(a, "cinnamon screensaver",
+                                       lambda: dbus.has_owner(conn, CINNAMON_SS[0])):
+            # Cinnamon answers the freedesktop GetActive with "not implemented".
+            a.locked = _try(a, "locked", lambda: bool(dbus.call(
+                conn, *CINNAMON_SS, "GetActive")[0]))
+        else:
+            a.locked = _try(a, "locked", lambda: bool(dbus.call(conn, *ss, "GetActive")[0]))
+        if kind == "kde":
+            a.inhibited = _try(a, "inhibit", lambda: bool(dbus.call(
+                conn, "org.freedesktop.PowerManagement.Inhibit",
+                "/org/freedesktop/PowerManagement/Inhibit",
+                "org.freedesktop.PowerManagement.Inhibit", "HasInhibit")[0]))
+            if not a.inhibited:
+                # Plasma's own record: 4 = the screen may not dim or blank (video players).
+                a.inhibited = _try(a, "policy", lambda: bool(dbus.call(
+                    conn, "org.kde.Solid.PowerManagement",
+                    "/org/kde/Solid/PowerManagement/PolicyAgent",
+                    "org.kde.Solid.PowerManagement.PolicyAgent", "HasInhibition", "u",
+                    (4,))[0])) or a.inhibited
+            a.dnd = _try(a, "dnd", lambda: bool(dbus.get_property(
+                conn, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications", "Inhibited")))
+            if not wayland:
+                a.idle_ms = _try(a, "idle", lambda: int(dbus.call(
+                    conn, *ss, "GetSessionIdleTime")[0]))
+            elif kwin_fullscreen is not None:
+                # The KWin helper reports changes; make sure it's (still) loaded.
+                if not _try(a, "kwin", lambda: kwin.loaded(conn)):
+                    _try(a, "kwin load", lambda: kwin.load(conn, corner))
+                a.fullscreen = kwin_fullscreen()
+        else:
+            a.inhibited = _try(a, "inhibit", lambda: bool(dbus.call(
+                conn, "org.gnome.SessionManager", "/org/gnome/SessionManager",
+                "org.gnome.SessionManager", "IsInhibited", "u", (8,))[0]))  # 8 = idle
+            if kind == "cinnamon":
+                a.dnd = _try(a, "dnd", lambda: _gsetting(
+                    "org.cinnamon.desktop.notifications", "display-notifications") == "false")
+                if wayland and _try(a, "idle monitor",
+                                    lambda: dbus.has_owner(conn, MUFFIN_IDLE[0])):
+                    # On X11 the idle time comes from X (x11.py); under Wayland, Muffin's.
+                    a.idle_ms = _try(a, "idle", lambda: int(dbus.call(
+                        conn, *MUFFIN_IDLE, "GetIdletime")[0]))
+            elif kind == "gnome":
+                a.dnd = _try(a, "dnd", lambda: _gsetting(
+                    "org.gnome.desktop.notifications", "show-banners") == "false")
+                a.idle_ms = _try(a, "idle", lambda: int(dbus.call(
+                    conn, "org.gnome.Mutter.IdleMonitor", "/org/gnome/Mutter/IdleMonitor/Core",
+                    "org.gnome.Mutter.IdleMonitor", "GetIdletime")[0]))
+    finally:
+        conn.close()
+    return a

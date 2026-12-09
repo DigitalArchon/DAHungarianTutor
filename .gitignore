@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build output
+build/
+dist/
+*.AppImage
+*.zsync
+
+# Personal data never belongs in the repo: Anki collections and exports, a
+# learner profile's database, courses and books (zips, PDFs: paid material
+# stays in reference/, below), and keys
+*.colpkg
+*.apkg
+*.anki2
+*.anki21
+*.anki21b
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.zip
+*.pdf
+.env
+.env.*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Claude Code local settings
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/
+
+# Reference material kept beside the code, never published: the add-on files (paid
+# courses and decks), transfer builds, voice samples, review sheets
+/reference/
+
+# Written into the build's own copy of the source by packaging/appimage/build.sh
+src/dateacher/resources/commit.txt
+
+# The AI reviewers' raw answers (tools/review_syllabus.py): read, judged and summed
+# up in docs/syllabus-review/README.md, not kept
+/docs/syllabus-review/*.json
+/docs/syllabus-review/round*/

@@ -1,0 +1,312 @@
+{"phrasebook": "MagyarOK 1: useful expressions", "licence": "GPL-3.0-or-later", "about": "DAHungarianTutor's fixes for the rows of the phrasebook: each row by a hash of its Hungarian, each card's Hungarian by its words' positions in the row, an English that shares the book's words by their positions in its English, and DAHungarianTutor's own English and notes (none of the book's text; the app makes the cards from your copy)."}
+{"row": "b3629e13b71d3ccd", "cards": [{"forms": [[0], [2]], "en": "Sorry!", "note": "Bocsánat and Elnézést (excuse me) are interchangeable: both say sorry and get someone's attention."}]}
+{"row": "a469ba0ee6308c7f", "cards": [{"forms": [[0], [2]], "en": "Excuse me!", "note": "Elnézést and Bocsánat (sorry) are interchangeable: both say sorry and get someone's attention."}]}
+{"row": "c04a981f551da301", "cards": [{"forms": [[0, 1, 2]], "en": "Excuse me, I don't understand."}]}
+{"row": "24ec997a034011f8", "cards": [{"forms": [[0, 1]], "note": "Literally 'I don't even have an idea': fogalom (idea, notion) + -m (my)."}]}
+{"row": "da36431c6fee22ae", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Literally 'How do they say it in Hungarian, that chair?' Put any word in place of chair."}]}
+{"row": "91f46e2e78f2195c", "cards": [{"forms": [[0, 1]], "note": "Kérdez (ask) + -het- (can, may) + -ek (I)."}]}
+{"row": "c9ec0b7a41a7d658", "cards": [{"forms": [[0]]}]}
+{"row": "d52e502d54ca544e", "cards": [{"forms": [[0, 1]], "note": "Literally 'from abroad': külföld (abroad) + -i (from)."}]}
+{"row": "6e252ba37d20e9ff", "cards": [{"forms": [[0, 1, 2]], "note": "Legyen szíves is a polite 'please', literally 'be kind', used with Ön (formal you)."}]}
+{"row": "e3867ab25f651aac", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Literally 'What does it mean, that Bocsánat?' Bocsánat means 'sorry'; put any word in its place."}]}
+{"row": "d665926afd454113", "cards": [{"forms": [[0, 1]], "note": "Informal, said to someone you call te (informal you). Often said in surprise, like 'Really? You don't say!'. It can also mean you didn't catch what someone said."}]}
+{"row": "21684f0110ef0b7b", "cards": [{"forms": [[0, 1, 2]], "note": "Magyarul means 'in Hungarian'."}]}
+{"row": "7ecdb41a8e79f9ea", "cards": [{"forms": [[0, 1]]}]}
+{"row": "790a62d9610d1640", "cards": [{"forms": [[0, 1, 2]], "en": "Unfortunately, I don't understand."}]}
+{"row": "1d76aeef05c659c9", "cards": [{"forms": [[0]], "note": "The usual reply to Köszönöm (thank you). It also means 'gladly'."}]}
+{"row": "4b4247ea32f5d3f7", "cards": [{"forms": [[0]], "note": "Very common: also 'Pardon?' when you didn't hear, 'Come in!', or 'Hello' when you pick up the phone."}]}
+{"row": "362a73c3d8818aa3", "cards": [{"forms": [[0, 1]], "note": "Literally 'Is everything bright?' Világos means 'light, bright' and 'clear'."}]}
+{"row": "fd5b5c6f1447641b", "cards": [{"forms": [[0, 1, 2]], "note": "Éves means 'years old', from év (year)."}]}
+{"row": "9ab26584b53b13be", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Lakcím (home address) + -em (my). Hungarian names put the family name first: Kossuth Lajos."}]}
+{"row": "87b71042f1015fde", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Telefonszám (phone number) + -om (my)."}]}
+{"row": "954f0a33a882ad32", "cards": [{"forms": [[0, 1, 2, 3], [0, 1, 3]], "note": "Anya (mother) + nyelv (language) + -em (my)."}]}
+{"row": "b5796357344c8c03", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Azért ... mert: literally 'for that reason ... because'. Férj (husband) + -em (my)."}]}
+{"row": "93340e1e3c456823", "cards": [{"forms": [[0, 1]], "note": "Adding -i to a place name means 'from there': Berlin becomes berlini."}]}
+{"row": "d6c8b325d25c462f", "cards": [{"forms": [[0, 1]], "note": "-en means 'in' here; it is used with Budapest and most Hungarian towns."}]}
+{"row": "cdacc2cd8a14588f", "cards": [{"forms": [[0]], "en": "Hello! (respectful greeting, from a child or young person to an older one)", "note": "Literally 'I kiss (your hand)'. Said when meeting and when leaving."}]}
+{"row": "d7284c9098cc04c5", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "olyan … mint means 'as … as'."}]}
+{"row": "e5f9b3e43cb9a80b", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'A little I can in Russian.' The -ul ending means 'in (a language)'."}]}
+{"row": "80db2035c19f3f14", "cards": [{"forms": [[0, 1, 2, 5], [0, 1, 4, 5]], "note": "tudok means 'I can', beszélek means 'I speak'; both work here. Elég means 'quite, enough'."}]}
+{"row": "21beab8de04fd0cc", "cards": [{"forms": [[0, 1]], "note": "Ön is the polite 'you', for strangers and older people."}]}
+{"row": "6a6ec4dd3a7446fa", "cards": [{"forms": [[0, 1]], "note": "te is the informal 'you', for friends, family and children."}]}
+{"row": "c32b4c6108f3f43b", "cards": [{"forms": [[0, 1, 2]], "hint": "(informal)", "note": "Literally 'How many years-old are you?' éves comes from év (year)."}, {"forms": [[3, 4, 5], [0, 1]], "hint": "(formal)", "note": "Polite form with Ön; the verb 'is' is left out."}]}
+{"row": "648630c2625e25da", "cards": [{"forms": [[0, 1, 2]], "en": "What's the time?", "note": "Literally 'How much is the time?'"}]}
+{"row": "d0345301c6aa2e26", "cards": [{"forms": [[0, 1]], "hint": "(informal)", "note": "Said to someone you call te (informal you)."}, {"forms": [[0, 3]], "hint": "(formal)", "note": "Said to someone you call Ön (formal you); also means 'Where does he/she live?'"}]}
+{"row": "e0f755de51de438a", "cards": [{"forms": [[0, 1, 2]], "hint": "(full, polite)", "note": "Literally 'I wish (you) a good night!'"}, {"forms": [[0, 4]], "hint": "(short)", "note": "Shorter, more casual form."}]}
+{"row": "94ee185c041479ff", "cards": [{"forms": [[0, 1, 2]], "hint": "(full, polite)", "note": "Literally 'I wish (you) a good evening!'"}, {"forms": [[0, 1]], "hint": "(short)", "note": "Shorter form, still fine with most people."}]}
+{"row": "aeba2f88a53257a1", "cards": [{"forms": [[0, 1, 2]], "en": "Hello! / Good day! (full, polite)", "note": "Literally 'I wish (you) a good day!' The standard polite greeting from late morning until evening."}, {"forms": [[0, 1]], "en": "Hello! / Good day! (short)", "note": "Shorter form of the daytime greeting."}]}
+{"row": "f681627d8bbfa56d", "cards": [{"forms": [[0, 1, 2]], "hint": "(full, polite)", "note": "Literally 'I wish (you) a good morning!' Used in the early morning, until about 9–10 a.m."}, {"forms": [[0, 1]], "hint": "(short)", "note": "Shorter form."}]}
+{"row": "5b59ef1e54d52f6f", "cards": [{"forms": [[0, 1]], "en": "My respects! (old-fashioned greeting)", "note": "Literally 'I kiss your hand.' Traditionally said by men to women, or by children to older adults."}]}
+{"row": "a05a9ccbc96b1cbf", "cards": [{"forms": [[0, 1]], "note": "Hungarian uses no word for 'an' with jobs."}]}
+{"row": "2223418170c5f7b5", "cards": [{"forms": [[0]]}]}
+{"row": "00273e8c406bb887", "cards": [{"forms": [[0, 1]], "hint": "(informal)", "note": "The -i ending on a place name means 'from (there)'."}, {"forms": [[2, 3]], "hint": "(formal)", "note": "Polite form; the verb 'is' is left out."}]}
+{"row": "d5ff9aa5f8e28bbc", "cards": [{"forms": [[0, 1, 4], [0, 3, 4]], "note": "Tanulsz is said to te (informal you), tanul to Ön (formal you). Magyarul means 'in Hungarian'."}]}
+{"row": "3f2d3817b81adc0f", "cards": [{"forms": [[3, 4, 5], [0, 1]], "hint": "(formal)", "note": "Ön = you (polite). No verb is needed: 'is' is left out in Hungarian here."}]}
+{"row": "c7b12d88cef78bf6", "cards": [{"forms": [[0, 1, 2], [0, 1, 4]], "note": "Beszélsz is said to te (informal you), beszél to Ön (formal you). Nyelven = nyelv (language) + -en (in, on)."}]}
+{"row": "81d39765dc025c54", "cards": [{"forms": [[0, 1, 2]]}]}
+{"row": "8d142b986d350609", "cards": [{"forms": [[0, 1]], "note": "Literally 'I am very glad.' Said when introduced to someone."}]}
+{"row": "011dc55a6ae702c2", "cards": [{"forms": [[0, 1]], "note": "Literally 'no trouble'. A common reply when someone apologises."}]}
+{"row": "6ce614e4e9bcebfb", "cards": [{"forms": [[0, 1]], "note": "The -en ending on Szeged means 'in'."}]}
+{"row": "3c87be9c9e7971aa", "cards": [{"forms": [[0, 1]], "note": "The -i ending on a place name means 'from (there)'."}]}
+{"row": "99ead90f9a9681b7", "cards": [{"forms": [[0, 1, 2]], "en": "Do you think Éva is Hungarian? (informal)", "note": "Szerinted = szerint (according to) + -ed (your): literally 'according to you'. Used with te."}, {"forms": [[3, 4, 5, 6]], "en": "Do you think Éva is Hungarian? (formal)", "note": "Literally 'according to you, is Éva Hungarian?' Polite (Ön) form."}]}
+{"row": "ddc9b349ed42128c", "cards": [{"forms": [[0, 1]], "note": "Literally 'according to me, yes'. Szerintem = szerint (according to) + -em (my)."}]}
+{"row": "3b53e34f87fab3dc", "cards": [{"forms": [[0, 1]], "note": "Literally 'according to me, no'."}]}
+{"row": "814339089b123d17", "cards": [{"forms": [[0, 1]], "note": "is = also, too. Use it to agree with a positive opinion."}]}
+{"row": "1764f58916414063", "cards": [{"forms": [[0, 1]], "note": "sem = 'not … either', the negative partner of is (also). Use it to agree with a negative opinion.", "en_parts": [[0, 1], "think", [3, 4]], "en_check": "9c76fe3f"}]}
+{"row": "ff30b467d8627ed4", "cards": [{"forms": [[1], [0]], "en": "Hi! / Bye! (to one person, informal)", "note": "Both are said when meeting and when leaving. Szia is the most common; Szervusz sounds a little more old-fashioned."}]}
+{"row": "88ce879f2d9a8513", "cards": [{"forms": [[1], [0]], "en": "Hi! / Bye! (to several people, informal)", "note": "Plural of Szia and Szervusz (hi/bye), used for a group of friends. Said when meeting and when leaving."}]}
+{"row": "66ba7f41f775f7a0", "cards": [{"forms": [[0, 1, 2, 3]], "hint": "(informal)", "note": "Hungarian puts the family name first: Kis is the surname. Te vagy = you are (informal)."}, {"forms": [[4, 5, 6]], "hint": "(formal)", "note": "Polite (Ön) form; no word for 'are' is needed here."}]}
+{"row": "a07e4fba6a551644", "cards": [{"forms": [[0]]}]}
+{"row": "905a7d706e6d905d", "cards": [{"forms": [[0]], "en": "Goodbye! (formal)", "note": "Literally 'until seeing (you) again'. Polite; used e.g. in shops and offices."}, {"forms": [[1]], "en": "Bye!", "note": "Short, more casual form of Viszontlátásra (goodbye)."}]}
+{"row": "5b67bc735c5557d9", "cards": [{"forms": [[0, 1, 2, 3]], "note": "főnököm = főnök (boss) + -öm (my). elég = quite, fairly (also 'enough')."}]}
+{"row": "446ac4cfbccc5b52", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8]], "note": "Literally 'that is the trouble, that too expensive is this chair'. túl = too."}]}
+{"row": "311ac38c6eec93f8", "cards": [{"forms": [[0, 1, 2, 3]], "note": "irodámban = iroda (office) + -m (my) + -ban (in). nincs = there isn't."}]}
+{"row": "3e0d2ea893fe32ec", "cards": [{"forms": [[0, 1, 2, 3]], "note": "van = there is. kávéfőző = kávé (coffee) + főző (maker)."}]}
+{"row": "effdccf5afb4950b", "cards": [{"forms": [[0, 1, 2], [4, 5, 6]], "en": "I'll be right there.", "note": "Azonnal = immediately, ott = there, vagyok = I am. Máris means the same here."}]}
+{"row": "765d8687eb7d0342", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Egy kicsit = a little (literally 'one little bit')."}]}
+{"row": "ed90a858f04433ff", "cards": [{"forms": [[0, 1]], "note": "kávézunk comes from kávé (coffee) as a verb: literally 'we coffee together'."}]}
+{"row": "35d572eb107c4bb4", "cards": [{"forms": [[0, 1, 2, 3, 4], [0, 1, 6, 7, 8]], "note": "Te széked is informal, Ön széke formal. Széked = szék (chair) + -ed (your); Ön takes the 'his/her' ending -e.", "en_parts": [[0, 3], "your chair?"], "en_check": "2ce1e5d7"}]}
+{"row": "57085355b6cdb183", "cards": [{"forms": [[0, 1]], "en": "Me too.", "note": "is = also. Reply to a positive statement."}, {"forms": [[0, 3]], "en": "Me neither.", "note": "sem = 'not … either'. Reply to a negative statement."}, {"forms": [[0, 1, 6, 7]], "en": "I'm fine as well.", "note": "jól vagyok = I'm well (literally 'I am well', not 'good')."}]}
+{"row": "e11c49be648f55a1", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "sem replaces nem (not) here and adds 'either'. túl = too, so it is literally 'I'm not too well either'."}]}
+{"row": "acf930fb4cd8c139", "cards": [{"forms": [[0, 1]]}]}
+{"row": "95882048ac381423", "cards": [{"forms": [[0, 1, 2]], "en": "Have a good day at work!", "note": "Literally 'I wish (you) good work'. munkát = munka (work) + -t (object ending)."}]}
+{"row": "19608822e2f30881", "cards": [{"forms": [[0, 1]], "note": "Hungarian says 'well' (jól), not 'good' (jó), here."}]}
+{"row": "31bc507b9cce11ef", "cards": [{"forms": [[0, 1, 2, 3, 4]], "en": "I'll write or call later.", "note": "Később = later. vagy = or here (it can also mean 'you are')."}]}
+{"row": "0085d24e71662db6", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "az a = that (literally 'that the'), used before a noun."}]}
+{"row": "9263f18f6152ec94", "cards": [{"forms": [[0, 1, 2], [4, 5, 6]], "note": "Máris = right away (literally 'already'); ott = there, vagyok = I am. Azonnal (immediately) works the same way."}]}
+{"row": "a8a55770240ac70b", "cards": [{"forms": [[0]], "note": "A modest answer to 'How are you?', like 'I'm getting by.'"}]}
+{"row": "6a1d7a411e5a9c68", "cards": [{"forms": [[0, 1, 2, 3, 4]]}]}
+{"row": "dc05def75626ca26", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Said to te (informal you). Munkahely = munka (work) + hely (place); -ed means 'your'."}]}
+{"row": "709e060fa6f7580f", "cards": [{"forms": [[0, 1, 2, 3], [0, 1, 2, 6]], "en": "What is your boss like?", "note": "Literally 'What kind of person is your boss?' Főnököd is said to te (informal you), főnöke to Ön (formal you)."}]}
+{"row": "4d218d831f07051b", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'Everything is in order.'"}]}
+{"row": "1857a67f86572793", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Literally 'I'm going now because the boss is waiting.'"}]}
+{"row": "08303fb8c2797de7", "cards": [{"forms": [[0, 1, 2]]}]}
+{"row": "065a6c02e72a83f4", "cards": [{"forms": [[0, 1, 2, 3]], "en": "The (phone) line is really bad.", "note": "Said on the phone when you can't hear the other person well."}]}
+{"row": "6f7243d45c80d356", "cards": [{"forms": [[0, 1]], "note": "Literally 'Not a problem.' A reply to an apology."}]}
+{"row": "ed2330d62f81b93c", "cards": [{"forms": [[0, 1, 2, 3]], "en": "Not everything can be perfect.", "note": "Lehet means 'can be, is possible'."}]}
+{"row": "4df816c3506de331", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "Literally 'This chair doesn't please (me)': the thing liked is the subject."}]}
+{"row": "9c154779a56fc50a", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "Tudok + a verb ending in -ni means 'I can (do)'."}]}
+{"row": "341ab6b2def7c35c", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'I'm not too well.'"}]}
+{"row": "984d9891c706c0bd", "cards": [{"forms": [[0, 1]], "note": "Nincs replaces 'nem van' (is not), which Hungarian never says."}]}
+{"row": "0ea6d2e810faf53e", "cards": [{"forms": [[0, 1]]}]}
+{"row": "9f22380346d12326", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Barátom means 'my friend' but can also mean 'my boyfriend'."}]}
+{"row": "b14bc4a840fddec3", "cards": [{"forms": [[0, 1, 2]], "en": "I'm glad you're calling.", "note": "Informal (te), said on the phone."}]}
+{"row": "3b77a927193aa2ea", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Literally 'I'm glad that the work pleases (you).'"}]}
+{"row": "2dc4e65d4c6adc26", "cards": [{"forms": [[0]]}]}
+{"row": "7a517ebc02522cca", "cards": [{"forms": [[0], [2]], "note": "Persze is casual and very common; természetesen, literally 'naturally', means the same but sounds more formal."}]}
+{"row": "a379616f934535ab", "cards": [{"forms": [[0, 1]]}]}
+{"row": "aaceee0f8ade034f", "cards": [{"forms": [[0]], "en": "All right.", "note": "Literally 'in order'."}, {"forms": [[1]], "en": "Good.", "note": "Also used as 'OK' to agree."}]}
+{"row": "28cb5a5fe3c31740", "cards": [{"forms": [[0, 1, 2, 3, 4]]}]}
+{"row": "52d56eb772a28e28", "cards": [{"forms": [[0, 1, 2, 3]], "en": "Unfortunately, I'm not feeling well.", "note": "Literally 'Unfortunately, I am not well.' Sajnos = unfortunately."}]}
+{"row": "a8f907a668bcccc5", "cards": [{"forms": [[0]], "en": "Will you help me? (informal)", "note": "Literally 'Do you help?' The te form of segít (helps), used with friends and family."}]}
+{"row": "8b0255d638532c27", "cards": [{"forms": [[0]], "note": "The opposite of sajnos (unfortunately)."}]}
+{"row": "88fa86c09e830869", "cards": [{"forms": [[0, 1]], "note": "Szívesen = gladly, willingly. It can also mean 'You (formal) will gladly help.'"}]}
+{"row": "bcdd4ef77dc77a4d", "cards": [{"forms": [[0]], "en": "Naturally. / Of course.", "note": "A longer, slightly more formal word than persze (sure)."}, {"forms": [[2]], "en": "Sure.", "note": "Short and everyday; means the same as természetesen (of course)."}]}
+{"row": "def80ca4fa45eceb", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Literally 'This lamp pleases (me), because (it is) nicely colourful.' Tetszik = it pleases; mert = because.", "en_parts": [[0, 4], "it's", 7, "and", 8], "en_check": "1a4ed06b"}]}
+{"row": "618ef6919891c1dd", "cards": [{"forms": [[0, 1]], "hint": "(informal)", "note": "Te form. Tudsz = you can; segíteni = to help."}, {"forms": [[2, 3]], "hint": "(formal)", "note": "Ön form, polite. Tud = (you) can; segíteni = to help."}]}
+{"row": "2e0f1ec9dfba3730", "cards": [{"forms": [[0, 1]], "note": "Zárva (closed) is also seen on shop signs; its opposite is nyitva (open)."}]}
+{"row": "b1861a52ffd2e987", "cards": [{"forms": [[0, 1, 4, 5, 6, 7]], "note": "Literally 'On the left side is the castle.' Bal = left, oldalon = on the side.", "en_parts": [[0, 4], "left."], "en_check": "95ccec54"}, {"forms": [[0, 3, 4, 5, 6, 7]], "note": "Literally 'On the right side is the castle.' Jobb = right, oldalon = on the side.", "en_parts": [[0, 4], "right."], "en_check": "da25c5c1"}]}
+{"row": "99be82aa7515a023", "cards": [{"forms": [[0, 1, 6]], "note": "Bolt = shop; -ba = into (a place).", "en_parts": [[0, 3], "shop."], "en_check": "64fdb9d0"}, {"forms": [[3, 6]], "en": "I'm going to Pécs.", "note": "-re = to; used with Pécs and many Hungarian towns."}, {"forms": [[5, 6]], "en": "I'm going to Alíz's.", "note": "-hoz = to (a person, or their place)."}]}
+{"row": "53f07f693944ff8e", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Sarkon = on the corner, from sarok (corner)."}]}
+{"row": "6f945bd856a674dc", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Literally 'The museum is ten minutes with the number two tram.' Villamos = tram; -sal = with, by."}]}
+{"row": "31eef596ce241eaa", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Városomban = város (city) + -om (my) + -ban (in). Nem lehet = it isn't possible."}]}
+{"row": "10fb1a69b0b9012b", "cards": [{"forms": [[0, 1, 2], [0, 1, 4]], "note": "Közlekedem = I get around, travel; járok = I go (regularly). Általában = usually."}]}
+{"row": "3e5188fe8c994bcc", "cards": [{"forms": [[0, 1, 2, 3]], "en": "I get around the city by car.", "note": "Literally 'By car I travel in the city.'"}]}
+{"row": "a813fbec08df6ce8", "cards": [{"forms": [[0, 1]], "note": "Autóval = autó (car) + -val (with). Ön form; it can also mean 'Is he/she here by car?'", "en_parts": [[0, 4], "(formal)"], "en_check": "ff058726"}]}
+{"row": "d643018a26e98492", "cards": [{"forms": [[0, 1, 2, 6], [0, 1, 4, 5, 6]], "note": "-kor = at (a time). Előadás = performance; kezdődik = starts."}]}
+{"row": "4a62d5b111038fec", "cards": [{"forms": [[0, 1, 7]], "note": "Iskola = school; -ból = out of.", "en_parts": [[0, 2], "school."], "en_check": "cad04628"}, {"forms": [[3, 4, 7]], "en": "I'm coming from the market.", "note": "Piac = market; -ról = from (off)."}, {"forms": [[6, 7]], "en": "I'm coming from Péter's.", "note": "-től = from (a person, or their place)."}]}
+{"row": "8dbf8ad5debaeb24", "cards": [{"forms": [[0, 3]], "en": "You turn left.", "note": "Ön form, used when giving directions politely; it can also mean 'He/she turns'. balra = to the left."}, {"forms": [[2, 3]], "en": "You turn right.", "note": "Ön form, used when giving directions politely; it can also mean 'He/she turns'. jobbra = to the right."}], "reverse": true}
+{"row": "de26a05a01d53d60", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Literally 'By bike the church is a quarter hour.' Negyed = quarter."}]}
+{"row": "85bd609e7cbca4fb", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Egész nap = the whole day; csak = just, only; pihenek = I rest."}]}
+{"row": "8bd9da49afa3a961", "cards": [{"forms": [[0, 1, 5]], "note": "Nagyváros = big city (nagy = big, város = city); -ban = in.", "en_parts": [[0, 3], "big city."], "en_check": "bfbd896a"}, {"forms": [[0, 4, 5]], "note": "Falu = village; -ban = in.", "en_parts": [[0, 3], 8], "en_check": "0bb0d7e3"}]}
+{"row": "1c0fc4360da68a88", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'One hour is.' It answers Hány óra van? (asking the time)."}]}
+{"row": "85f784ac87b376ab", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Ön form for directions. -tól … -ig = from … to/as far as."}]}
+{"row": "15a5bab25a608bce", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Megy is the polite (Ön) form of 'you go', also 'he/she goes'. Métert is méter (metre) with the object ending -t."}]}
+{"row": "360369b3e455494a", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "A közelben: literally 'in the vicinity'. Van at the start makes it 'is there…?'."}]}
+{"row": "c2e243f999e306a1", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'It is half one': Hungarian counts towards the next hour, so this means halfway to one o'clock, i.e. 12:30."}]}
+{"row": "ad50c8e4bcec3bc4", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Gyalog: on foot. Járok (from jár) means to go regularly or habitually."}]}
+{"row": "f5565fd91cff7132", "cards": [{"forms": [[0, 1]], "note": "Literally 'On foot a quarter-hour.' No verb is needed.", "en_parts": ["It's a quarter of", [6, 9]], "en_check": "e1f28aa3"}, {"forms": [[0, 3]], "note": "Literally 'On foot a half-hour.' No verb is needed.", "en_parts": ["It's", [5, 9]], "en_check": "38e35be7"}]}
+{"row": "13110f2a06a19d1c", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'How many hours is it?'"}]}
+{"row": "8e55a7867f702e70", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'three-quarters one': three quarters of the way to one o'clock, i.e. 12:45."}]}
+{"row": "40ab4b7a1d71ac88", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Városomban = város (city) + -om (my) + -ban (in).", "en_parts": ["It's", [2, 8], "it's clean."], "en_check": "ea90ba32"}, {"forms": [[0, 1, 2, 3, 4, 7]], "note": "Csendes = quiet.", "en_parts": ["It's", [2, 8], "it's quiet."], "en_check": "21d5cadc"}, {"forms": [[0, 1, 2, 3, 4, 9]], "note": "Biztonságos = safe.", "en_parts": ["It's", [2, 8], "it's", 15], "en_check": "74200f38"}]}
+{"row": "7198fed05e334704", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Lehet: 'it is possible'. Biciklivel: by bike (-vel 'with'). Közlekedni: to get around, travel.", "en_parts": [[0, 8], "get around by bike."], "en_check": "cdbf6463"}]}
+{"row": "97fe7ab4f92f8842", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "Vannak: 'there are', the plural of van.", "en_parts": [[0, 8], [12, 13], "events."], "en_check": "07942a64"}]}
+{"row": "063a508a229802aa", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Orfű is a village near Pécs. Some place names take -n for 'in' instead of -ban/-ben.", "en_parts": ["It's", [2, 8], "area is", 12], "en_check": "00e7b47a"}]}
+{"row": "6ec5eda92e938deb", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8]], "note": "The endings -mal/-mel and -val/-vel mean 'with'. Étteremmel = étterem (restaurant) + -mel; strandokkal = strandok (beaches) + -kal.", "en_parts": [[0, 5], "lots of good", [7, 10]], "en_check": "3c32c4ae"}]}
+{"row": "5f0d6b6273766e7a", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "Nem olyan jó: literally 'not so good'.", "en_parts": ["It's", [2, 10], "it's dirty."], "en_check": "0c03b9fb"}, {"forms": [[0, 1, 2, 3, 4, 5, 6, 9]], "note": "Zajos = noisy.", "en_parts": ["It's", [2, 10], "it's noisy."], "en_check": "fc344e58"}, {"forms": [[0, 1, 2, 3, 4, 5, 6, 11]], "note": "Veszélyes = dangerous.", "en_parts": ["It's", [2, 10], "it's", 17], "en_check": "30f94f36"}]}
+{"row": "3242accc6babda05", "cards": [{"forms": [[0, 1, 2]], "note": "Hétvége = hét (week) + vége (its end)."}]}
+{"row": "a693f9b54515ef5a", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Literally 'It is two hours twenty-five minutes'. Két is used instead of kettő (two) before a noun."}]}
+{"row": "2e4d278818cb28fe", "cards": [{"forms": [[0, 1]], "en": "It's near."}, {"forms": [[2, 3]], "en": "It's not far.", "note": "Nincs replaces nem van (is not)."}]}
+{"row": "4aea48267369730c", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Nincsenek: 'there are not', the plural of nincs (there isn't)."}]}
+{"row": "c663cc00a7869a59", "cards": [{"forms": [[0, 1, 2]], "note": "Megyünk = we go; együtt = together. Moziba = mozi (cinema) + -ba (to, into)."}]}
+{"row": "20fb3303a23f2b9e", "cards": [{"forms": [[0, 1, 2, 3]]}]}
+{"row": "19296e65f60bf7a7", "cards": [{"forms": [[0, 1, 2, 3]]}]}
+{"row": "0842b08c0d93593b", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'What kind of day is it today?'", "en_parts": [[0, 2], "it today?"], "en_check": "c42e1e4a"}]}
+{"row": "4c090680d11b8ab7", "cards": [{"forms": [[0, 1, 4], [0, 3, 4]], "note": "Use csinálsz with someone you call te (informal) and csinál with someone you call Ön (polite). Hétfőn: on Monday."}]}
+{"row": "b7af0d3bb0d8ba94", "cards": [{"forms": [[0, 1, 2]]}]}
+{"row": "ba6d50303b44e48f", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'quarter one': a quarter of the way to one o'clock, i.e. 12:15."}]}
+{"row": "4ba4bfee26f7fe71", "cards": [{"forms": [[0, 1, 2]], "note": "Hungarian uses a double negative: literally 'I'm not doing nothing'. Semmit is semmi (nothing) with the object ending -t."}]}
+{"row": "a61d3bb48be21f1d", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], "note": "idevalósi: 'local, from here', built from ide (here) + való (from).", "en_parts": [[0, 3], [5, 6], "is,", 7, "I'm", [10, 12]], "en_check": "c6b4d1f6"}]}
+{"row": "50febd44875278d9", "cards": [{"forms": [[0, 1, 2, 3]], "note": "moziba: 'to the cinema' (mozi + -ba, 'into'). Pénteken: 'on Friday'."}]}
+{"row": "18cba251360b0293", "cards": [{"forms": [[0, 1, 2]], "note": "nincs means 'there isn't'. Siófok, a town on Lake Balaton, takes -on for 'in'."}]}
+{"row": "3812f051bc64e5c0", "cards": [{"forms": [[0, 1, 2, 3], [1, 2, 3]], "note": "lesz: literally 'will be'. Said by a cashier or waiter when you pay."}]}
+{"row": "7bbc06ab88688d86", "cards": [{"forms": [[0, 1, 2, 3]], "en": "Hungarian dishes are spicy.", "note": "ételek ('dishes') is plural, so the describing word is plural too (-ek/-ak)."}, {"forms": [[0, 1, 2, 5]], "en": "Hungarian dishes are fatty.", "note": "ételek ('dishes') is plural, so the describing word is plural too (-ek/-ak)."}, {"forms": [[0, 1, 2, 7]], "en": "Hungarian dishes are delicious.", "note": "ételek ('dishes') is plural, so the describing word is plural too (-ek/-ak)."}], "reverse": true}
+{"row": "60a4d8c053a92416", "cards": [{"forms": [[0, 1, 2, 3]], "note": "negyvenes: 'the size forty one', from negyven (forty) + -es."}]}
+{"row": "6612cd0aafa70439", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "személyre: 'for (a number of) people', from személy (person) + -re (for). After a number like két (two), Hungarian keeps the noun singular.", "en_parts": ["I'd", [2, 7], "two."], "en_check": "c785aca0"}]}
+{"row": "8997bdec7c450885", "cards": [{"forms": [[0, 1, 2, 3, 4]], "en": "Where I come from, dinner is the main meal.", "note": "Nálunk: literally 'at us', meaning at our home or in our country. Főétkezés: fő (main) + étkezés (meal)."}]}
+{"row": "759716cbd3062782", "cards": [{"forms": [[0, 3, 4, 5, 6, 7]], "en": "I'd like two kilos of these potatoes.", "note": "Ebből: 'from this'. krumpliból: 'of the potatoes', literally 'from the potato'."}, {"forms": [[2, 3, 4, 5, 6, 7]], "en": "I'd like two kilos of those potatoes.", "note": "Abból: 'from that'. krumpliból: 'of the potatoes', literally 'from the potato'."}], "reverse": true}
+{"row": "c09b68a8140910a8", "cards": [{"forms": [[0, 1]], "note": "ebédelni: 'to have lunch', from ebéd (lunch)."}]}
+{"row": "987291d5c296e1e8", "cards": [{"forms": [[0, 1]], "en": "I eat healthily.", "note": "Literally 'I nourish myself healthily'."}]}
+{"row": "8b2fa4dabf125148", "cards": [{"forms": [[0, 1, 2, 3]], "note": "vacsorára: 'for dinner'."}]}
+{"row": "bec2a6323fec4d6d", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'Does this table suit (you)?' Said by a waiter showing you a table."}]}
+{"row": "5a7f092d75eaf5c6", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Fél egy means 12:30: 'half (on the way to) one'. Egyre: 'for one'.", "en_parts": [[0, 8], "twelve."], "en_check": "e02c9f6f"}]}
+{"row": "7e8879e62e4dc970", "cards": [{"forms": [[0, 1]], "note": "Said to a waiter when you want the bill."}]}
+{"row": "0b7f5c568cb10fe7", "cards": [{"forms": [[0, 1]], "note": "gyümölcsleves: gyümölcs (fruit) + leves (soup), a Hungarian soup usually served cold."}]}
+{"row": "8949ef874f812e19", "cards": [{"forms": [[0, 1]], "note": "Literally 'For how many o'clock?' Asked when you book a table."}]}
+{"row": "10c6a1f47d1a4bb1", "cards": [{"forms": [[0, 1, 2, 3]], "note": "deka: 10 grams, the usual unit for buying cheese or ham in Hungary."}]}
+{"row": "97fbd85f56bdd72e", "cards": [{"forms": [[0, 1, 2]], "en": "I'll bring you a menu.", "note": "Said by a waiter. étlap: 'menu', from étel (food) + lap (sheet)."}]}
+{"row": "5b96db309c0f5f5c", "cards": [{"forms": [[0, 1]], "note": "Literally 'Good appetite!' Said before eating."}]}
+{"row": "8e71f8a60845aa9e", "cards": [{"forms": [[0, 1, 2]], "note": "A polite question using the formal 'you' (Ön), asked by a shop assistant at the till."}]}
+{"row": "5bee3efcd3ae3d52", "cards": [{"forms": [[0, 1]], "note": "Literally 'I pay with cash'."}]}
+{"row": "e5f292f8285ee8ec", "cards": [{"forms": [[0, 1, 2]], "note": "Said to a shop assistant who offers help."}]}
+{"row": "6903d66955254fb1", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'I don't want anything else'."}]}
+{"row": "7f9587a1eca158df", "cards": [{"forms": [[0, 1, 2, 3]], "note": "nálam: 'on me, with me'. Answer when offered a bag."}]}
+{"row": "055dc404cad560b8", "cards": [{"forms": [[0, 1]], "note": "Literally 'Still something?' Shop assistants ask this."}]}
+{"row": "18959665a5788558", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'Is the size suitable?'"}]}
+{"row": "b08416d3b91b27c0", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'I eat warm food for lunch.' ebédre = for lunch (ebéd 'lunch' + -re)."}]}
+{"row": "b2a7108171dae8db", "cards": [{"forms": [[0, 1, 2, 3]], "note": "English says 'grapes', but Hungarian treats szőlő as one thing and uses the singular. Mennyibe kerül? means 'How much is it?'"}]}
+{"row": "d8686b05354ddb01", "cards": [{"forms": [[0, 1]], "note": "Literally 'How much do I pay?'"}]}
+{"row": "81f19e8dfd7e8958", "cards": [{"forms": [[0, 1]], "note": "Very polite, to several people. Literally 'What do you command?' To one person a waiter says Mit parancsol? (What would you like?)."}]}
+{"row": "ee59dd20a9ac42b7", "cards": [{"forms": [[0, 1, 2]], "note": "reggelire = for breakfast (reggeli 'breakfast' + -re)."}]}
+{"row": "1dd3a6906c0a82ec", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "ruha can mean 'dress' or 'clothes'."}]}
+{"row": "be6ad7982d11a8d9", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Literally 'This T-shirt stands very well (on you).'"}]}
+{"row": "492b6d90e71ec338", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'You are very kind.' Informal (te) form."}]}
+{"row": "2ff27d1614b7c420", "cards": [{"forms": [[0, 1, 2, 3, 4]], "en": "I like your sweater.", "note": "Literally 'To me your sweater is pleasing.' Nekem and te stress 'me' and 'yours', as in comparing with someone else's choice."}]}
+{"row": "2058c36c2cafb970", "cards": [{"forms": [[0, 1]], "note": "Seen on shop doors. Written as one word today: nyitva (open) + tartás (keeping).", "hu": "Nyitvatartás"}]}
+{"row": "0d4755621f0c5b44", "cards": [{"forms": [[0, 1, 2, 3]], "note": "próbafülke = próba 'trying' + fülke 'booth'."}]}
+{"row": "a19798ddd6154183", "cards": [{"forms": [[0, 1, 2]], "en": "Change from 5000, please.", "note": "Said when paying with a 5000-forint note. Literally 'From five thousand I ask back.'"}]}
+{"row": "3b788c726084b529", "cards": [{"forms": [[0, 1, 2, 3, 4]]}]}
+{"row": "6fe3be040be57380", "cards": [{"forms": [[0, 1, 2, 3]], "note": "szabad = free."}]}
+{"row": "e79b178e7e0b55d7", "cards": [{"forms": [[0, 1, 2]], "note": "blokk = receipt."}]}
+{"row": "2974b25700aabe92", "cards": [{"forms": [[0, 1, 4]], "en": "Can I pay by card?", "note": "Bankkártya = bank card; -val means 'with'."}, {"forms": [[0, 3, 4]], "en": "Can I pay in cash?", "note": "Készpénz = cash; -zel means 'with' (-val/-vel changes to match the word)."}]}
+{"row": "43521610e48caa4d", "cards": [{"forms": [[0, 1]], "note": "Shop assistants ask this. Literally 'Can I help?'"}]}
+{"row": "87ffe036bad4618f", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Literally 'Is there size 38 of these trousers?' Nadrág is singular in Hungarian. 38-as is read harmincnyolcas."}]}
+{"row": "ed50085b27741ee1", "cards": [{"forms": [[0]], "note": "Literally 'Until hearing (you) again.' Face to face you say Viszontlátásra (until seeing again)."}]}
+{"row": "a41df447184fd4a7", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "barátnőmnek = for my girlfriend (barátnő 'girlfriend / female friend' + -m 'my' + -nek 'for')."}]}
+{"row": "b35f88c7768fa4ae", "cards": [{"forms": [[0, 1, 2, 3]], "note": "fél tíz = half past nine, literally 'half ten'."}]}
+{"row": "a22bce8e973734c4", "cards": [{"forms": [[0, 1, 2, 3]], "note": "nyáron = in summer (nyár 'summer'). szabadságra = on holiday."}]}
+{"row": "9f71c6c50d033219", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Literally 'That is the truth, that I hate to clean.' utálok = I hate; takarítani = to clean."}]}
+{"row": "a87a2c5a2059a475", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "-ban/-ben means 'in': Bulgáriában = in Bulgaria. nagyon szép = very beautiful."}]}
+{"row": "77107f919999b1db", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'only sometimes I go to cinema'. moziba = to the cinema (-ba = into).", "en_parts": [0, "only", [2, 4], "cinema now and then."], "en_check": "5986ba3a"}]}
+{"row": "8da70d9e63ba8518", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8], [0, 3, 4, 5, 6, 7, 8]], "note": "teljes árú = full-price. kérek szépen = literally 'I ask nicely', i.e. please. Intercityre: -re = for/onto."}]}
+{"row": "66d253db2b760cb1", "cards": [{"forms": [[0, 1, 2], [0, 1, 2], [1, 2]], "note": "Elég = quite (literally 'enough'); gyakran = often; futok = I run."}]}
+{"row": "9abd4558f57be49b", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'the rain is falling'."}]}
+{"row": "e1c9f859b0f79ce7", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'the snow is falling'."}]}
+{"row": "30bf227b7f7fdb7b", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Este = in the evening. Színházba = színház (theatre) + -ba (to). Akarok (I want) + menni (to go), like English."}]}
+{"row": "f58c8ac71ec29aac", "cards": [{"forms": [[0, 1, 2]]}]}
+{"row": "69342d82f036c2c5", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "lehet + verb = one can...; tájakon = in landscapes; kirándulni = to go hiking/on trips."}]}
+{"row": "1eaab77d7626905e", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Ha = if/when; szabadságon = on leave/holiday; általában = usually."}]}
+{"row": "80053a874027ef3a", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'For a haircut I'd like to ask for an appointment.' haj = hair, vágás = cutting.", "en": "I'd like a haircut appointment, please."}]}
+{"row": "4867ae89402cb010", "cards": [{"forms": [[0, 1]], "en": "It's cold."}, {"forms": [[3, 4]], "en": "It's hot.", "note": "Meleg can also mean 'warm'."}]}
+{"row": "16ebfd2ffedb9c71", "cards": [{"forms": [[0, 1, 2, 3]], "en": "I get twenty days off.", "note": "Literally 'twenty day leave I get'. After a number the noun stays singular: húsz nap."}]}
+{"row": "62bc7eee3d36b1dc", "drop": true}
+{"row": "2b69b90299601a4a", "cards": [{"forms": [[0, 1]], "note": "ráérek = I'm free, I have time (from ráér, to have time)."}]}
+{"row": "d63e066b29f99034", "cards": [{"forms": [[0, 1]], "note": "Imádok = I adore; úszni = to swim."}]}
+{"row": "29ac0a5777ef5ce6", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "állandó = permanent; kiállításra = for the exhibition (-ra = for/onto)."}]}
+{"row": "ab28d587959f1856", "cards": [{"forms": [[0, 1]], "note": "Külföld = abroad (literally 'outside land'); -re = to; utazom = I travel."}]}
+{"row": "202b5c82330fd424", "cards": [{"forms": [[0, 1]], "en": "How often?", "note": "Literally 'How frequently?'"}, {"forms": [[2]], "en": "How many times?", "note": "Hány (how many) + -szor (times)."}]}
+{"row": "758c6048b4780436", "cards": [{"forms": [[0, 1, 6]], "note": "Minden = every; héten = in the week.", "en_parts": [[0, 4], "every", 12], "en_check": "4b341272"}, {"forms": [[3, 4, 5, 6]], "note": "Literally 'in one week three times I run'. három = three + -szor = times.", "en_parts": [[0, 4], [9, 12]], "en_check": "8fa71563"}]}
+{"row": "301a7ceaba7ddf02", "cards": [{"forms": [[0, 1]], "note": "Mindennap = minden (every) + nap (day)."}]}
+{"row": "7ebfc40d0eac24ab", "cards": [{"forms": [[0, 1, 2, 3]], "en": "It's minus two degrees.", "note": "fok = degree. Literally 'minus two degree is'."}]}
+{"row": "fc3b333033bae5c6", "cards": [{"forms": [[0, 1, 2, 3], [1, 2, 3]], "note": "Piacra = to the market (-ra = to/onto)."}]}
+{"row": "8523d1f014dc72d9", "cards": [{"forms": [[0, 1, 2]], "en": "Sometimes I travel to Budapest.", "note": "Budapestre: -re = to. Budapest takes -ra/-re for 'to', and so do some other Hungarian towns, but many take -ba/-be (Debrecenbe = to Debrecen)."}]}
+{"row": "a77cebf866aa4ddf", "cards": [{"forms": [[0, 1, 2]], "note": "After szeretek (I like), Hungarian uses the infinitive, ending in -ni: takarítani means 'to clean'."}]}
+{"row": "ceef9ccc71f79fed", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'Isn't there your mood to go into the theatre?' Nincs = there isn't, kedved = your mood. Informal (te). A friendly way to invite someone.", "en_parts": [[0, 1], "fancy", [4, 7]], "en_check": "d324bc32"}]}
+{"row": "76b6a841961957e0", "cards": [{"forms": [[0, 1, 2]], "note": "Öt (five) + csillag (star) + -os = five-star. Szállodában = in a hotel (-ban = in)."}]}
+{"row": "407aea0dad809dc0", "cards": [{"forms": [[0, 1]], "note": "Ráér = to have time, to be free. Informal (te). Péntek (Friday) + -en = on Friday."}]}
+{"row": "469794acb44f6227", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'I regularly go to the swimming pool.' Járok is used for going somewhere habitually."}]}
+{"row": "204205a424c217d5", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], "note": "From ráér (to have time): after nem (not) the prefix rá moves behind the verb. Egész nap = all day."}]}
+{"row": "735b9a6296c21e9b", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Tudok + infinitive = I can. Táncolni = to dance."}]}
+{"row": "e04cabf2cf2604fd", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Hungarian uses a double negative: soha (never) + nem (not). Konditerem = gym; -be = into."}]}
+{"row": "92331e6a31cfe244", "cards": [{"forms": [[0, 1, 2]], "note": "Double negative: soha (never) + nem (not).", "en_parts": [[0, 3]], "en_check": "33ae45a1"}, {"forms": [[3, 4, 5]], "en": "I'm always doing something.", "note": "Valamit = something, with the object ending -t."}]}
+{"row": "3114f3ced8d7a5ea", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "After sok (many) the noun stays singular: szálloda (hotel), not szállodák. Tenger (sea) + part (shore) = seaside.", "en_parts": [[0, 1], "lots of family-friendly", [5, 7], "coast."], "en_check": "8ef3c36d"}]}
+{"row": "7a4643a7338fd0a7", "cards": [{"forms": [[0, 1, 2]], "note": "Süt also means 'to bake'; nap means both 'sun' and 'day'."}]}
+{"row": "ba933b9ffee217d5", "cards": [{"forms": [[0, 3]], "en": "I like doing sport.", "note": "Szeretek = I like, followed by a verb ending in -ni (to ...)."}, {"forms": [[2, 3]], "en": "I love doing sport.", "note": "Imádok = I love (stronger than szeretek, 'I like')."}, {"forms": [[0, 4]], "en": "I like running.", "note": "Futni = to run."}, {"forms": [[0, 6]], "en": "I like playing golf.", "note": "Golfozni = to play golf, a verb made from golf."}]}
+{"row": "8517dccd08552e9e", "cards": [{"forms": [[0, 3, 8]], "en": "I like going to museums.", "note": "Járni = to go regularly; -ba = to (into)."}, {"forms": [[0, 5, 8]], "note": "Színház = theatre; -ba = to (into).", "en_parts": [[0, 1], [5, 7], "theatre."], "en_check": "dcbf6316"}, {"forms": [[0, 7, 8]], "en": "I like going to concerts.", "note": "Koncert takes -re (to) instead of -ba (into)."}, {"forms": [[2, 5, 8]], "note": "Imádok = I love (stronger than szeretek, 'I like').", "en_parts": [[3, 7], "theatre."], "en_check": "7bc2a4e9"}]}
+{"row": "13d0d6310f0ef1b3", "cards": [{"forms": [[0, 3]], "en": "I like playing music.", "note": "Zenélni comes from zene (music)."}, {"forms": [[2, 3]], "note": "Imádok = I love (stronger than szeretek, 'I like').", "en_parts": [[3, 5], "music."], "en_check": "4ec32059"}, {"forms": [[0, 4]], "en": "I enjoy playing the saxophone.", "note": "Szaxofonozni comes from szaxofon (saxophone): no separate word for 'play'."}, {"forms": [[0, 6]], "en": "I like playing the guitar.", "note": "Gitározni comes from gitár (guitar): no separate word for 'play'."}]}
+{"row": "b6abe36cfe46747c", "cards": [{"forms": [[0, 1, 2]], "note": "Tavaly = last year. Voltam = I was (past of vagyok, 'I am')."}]}
+{"row": "6d2e2b81fcb89cc5", "cards": [{"forms": [[0, 1, 2]], "note": "The adjective takes the plural -k too: tiszta (clean) → tiszták. No word for 'are' is needed."}]}
+{"row": "456b01401a845123", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Fél nyolc = 7:30: literally 'half of eight', meaning half way to eight (not 8:30 as 'half eight' means in British English). Még = still, here 'left'."}]}
+{"row": "5d21fd1fc5ed64c7", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8]], "note": "Nem olyan … mint = not as … as. Könnyű = easy."}]}
+{"row": "669b523f99500d03", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Angol nyelvű = English-language. Előadás = lecture (also 'show'); -ok plural, -at object ending."}]}
+{"row": "179ac170346acd82", "cards": [{"forms": [[0, 1]], "en": "I'm an assistant."}, {"forms": [[2, 3]], "en": "I phone clients.", "note": "Ügyfél = client; plural ügyfelek + -nek = to clients. Telefonál takes -nak/-nek."}]}
+{"row": "55f75d1239a4591b", "cards": [{"forms": [[0, 1]], "note": "Autó (car) + kereskedő (dealer, trader).", "en_parts": [[0, 3]], "en_check": "45f1408e"}, {"forms": [[2, 3]], "en": "I sell cars.", "note": "Autókat = cars, plural with the object ending -t."}]}
+{"row": "80d43c93291a3c62", "cards": [{"forms": [[0, 1, 2, 3]], "note": "-ról/-ről = about. Szakdolgozat = thesis; -om = my, -at = object."}]}
+{"row": "bba1730f0f24cdf4", "cards": [{"forms": [[0, 1, 2]], "note": "Be- = in, jövök = I come. Utca (street) + -ról = from (off) the street."}]}
+{"row": "43804f205e886dc4", "cards": [{"forms": [[0, 1, 2]], "note": "Be- = in, megyek = I go. Iroda (office) + -ba = into."}]}
+{"row": "1d3e801c5936a61e", "cards": [{"forms": [[0, 3, 4], [2, 3, 4]], "en": "I get into the car.", "note": "Beülök literally 'I sit in'; beszállok 'I board, get in'. Both are used for getting into a car."}]}
+{"row": "4f95d757b603c319", "cards": [{"forms": [[0, 1]], "en": "I'm a mum (I look after the family).", "note": "Családanya: család (family) + anya (mother); used for a stay-at-home mother."}, {"forms": [[2, 3]], "en": "I bring up children.", "note": "Gyereket is singular (child), but here it means children in general."}]}
+{"row": "73b139e33c3702d8", "cards": [{"forms": [[0, 1]], "en": "I'm a student at university.", "note": "Egyetemista: egyetem (university) + -ista (-ist)."}, {"forms": [[2, 3, 4, 5]], "en": "I attend lectures and seminars.", "note": "Járok means 'I go regularly'; -ra/-re means 'to'."}, {"forms": [[6, 7]], "en": "I'm writing a thesis.", "note": "Szakdolgozat: szak (major, subject) + dolgozat (paper); the thesis at the end of a degree."}]}
+{"row": "785005d4bb27e2e1", "cards": [{"forms": [[0, 1]], "en": "I work as an architect."}, {"forms": [[2, 3]], "en": "I design houses (as a job).", "note": "Házakat: ház (house) + -ak (plural) + -at (object ending)."}]}
+{"row": "7d9a498cce53389c", "cards": [{"forms": [[0, 1, 2]], "note": "Fel- (up) + jövök (I come); -ről means 'from' (off a surface)."}]}
+{"row": "b55cb999f552c135", "cards": [{"forms": [[0, 1, 2], [0]], "en": "I stand up (from the chair).", "note": "Fel- (up) + kelek (I rise)."}]}
+{"row": "bfaa0a15aebea575", "cards": [{"forms": [[0, 1, 2], [0]], "en": "I get up (out of bed).", "note": "Said in the morning; -ból means 'out of'."}]}
+{"row": "1a809911c4873568", "cards": [{"forms": [[0, 1, 2]], "en": "I go upstairs (to an upper floor).", "note": "Fel- (up) + megyek (I go); emelet is any floor above the ground floor."}]}
+{"row": "cada8a39bdad3ee8", "cards": [{"forms": [[0, 1, 2]], "en": "What I do is important.", "note": "Amit means 'what, that which'."}]}
+{"row": "c2c696d93cdc6e62", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'White bread is missing (to me)': the thing you miss is the subject.", "en_parts": [[0, 2], "bread."], "en_check": "900d3aff"}, {"forms": [[0, 1, 6]], "en": "I miss my friend.", "note": "Literally 'My friend is missing (to me)'. Barátom = barát (friend) + -om (my)."}]}
+{"row": "a56d4cfeac806b84", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "en": "It feels good that my work is useful.", "note": "Hasznos means 'useful'; munkám: munka (work) + -m (my)."}]}
+{"row": "2fb99aa95ce35d93", "cards": [{"forms": [[0, 1, 2]], "note": "Ki- (out) + jövök (I come); -ból means 'out of'."}]}
+{"row": "a052e113ec49724e", "cards": [{"forms": [[0, 1, 2]], "note": "Ki- (out) + megyek (I go); -ra means 'onto, to'."}]}
+{"row": "b75754ba141985cd", "cards": [{"forms": [[0, 1, 2]], "note": "Kiszáll is used for getting out of any vehicle; ki- means 'out'."}]}
+{"row": "457b7bb549cf1042", "cards": [{"forms": [[0, 1, 2], [0]], "note": "Literally 'I lie down (into the bed)'; le- means 'down'."}]}
+{"row": "be808b30efbe30c3", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Le- (down) + jövök (I come); -ről means 'from'."}]}
+{"row": "6b0b1a8395c73a4d", "cards": [{"forms": [[0, 1, 2]], "note": "Le- (down) + megyek (I go); -re means 'onto, to'."}]}
+{"row": "df2368822dce5050", "cards": [{"forms": [[0, 1, 2], [0]], "note": "Le- (down) + ülök (I sit); -re means 'onto'."}]}
+{"row": "dbcebbe32b824afd", "cards": [{"forms": [[0, 3]], "note": "Literally 'at a private teacher's'; -nál means 'at someone's'.", "en_parts": [0, "learn", [3, 5], "teacher."], "en_check": "d3f62723"}, {"forms": [[2, 3]], "en": "I learn in a group.", "note": "Csoport = group; -ban = in."}]}
+{"row": "63f3e273a8a68748", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "Már means 'already'; sok mindent: 'many things'.", "en_parts": [0, "already", [1, 4], "someone speaks", 9], "en_check": "0c0c26c0"}]}
+{"row": "21d4f774552a7db4", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Még nem means 'not yet'; ismerem: 'I know (am familiar with)' it."}]}
+{"row": "94ef0b0f93429596", "cards": [{"forms": [[0, 1]], "note": "Te form, for friends and family. Also 'What are you doing?'", "en_parts": [[4, 7], "(informal)"], "en_check": "b983ec26"}, {"forms": [[0, 3]], "note": "Ön form, polite. Can also mean 'What is he/she doing?'", "en_parts": [[4, 7], "(formal)"], "en_check": "2386eb73"}]}
+{"row": "580fcc59cd5639bc", "cards": [{"forms": [[0, 1]], "en": "I'm out of work.", "note": "Munkanélküli: munka (work) + nélküli (without)."}, {"forms": [[2, 3]], "en": "I'm job-hunting.", "note": "Keresek means 'I look for'."}]}
+{"row": "03d4bf09d5d412b1", "cards": [{"forms": [[0, 1]], "en": "I work as a doctor."}, {"forms": [[2, 3, 4]], "en": "I heal sick people.", "note": "Beteg means 'ill, sick'; embereket: ember (person) + plural + object ending."}]}
+{"row": "65770d61b2cbe748", "cards": [{"forms": [[0, 1, 2]], "note": "Word for word: 'scholarship-with I-am Tokyo-in'; -jal means 'with'."}]}
+{"row": "1c9ac524b44d5882", "cards": [{"forms": [[0, 1]], "en": "I work as a waiter.", "note": "A woman usually says 'Pincérnő vagyok.' (pincérnő = waitress)."}, {"forms": [[2, 3, 4]], "en": "I work at a restaurant.", "note": "Étteremben: étterem (restaurant) + -ben (in)."}]}
+{"row": "87a8a681e61c65b1", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Emberekkel = ember (person) + -ek (plural) + -kel (with). Nekik means 'to them' or 'for them'."}]}
+{"row": "e5bb850e8c107f7d", "cards": [{"forms": [[0, 1, 2]], "en": "I get plenty of time off work.", "note": "Szabadság means paid leave or holiday from work. It also means 'freedom'."}]}
+{"row": "3d2ac9470f916d66", "cards": [{"forms": [[0, 1]], "note": "Keres also means 'to look for'. With money it means 'to earn'.", "en_parts": [[0, 2], "lot (of money)."], "en_check": "f4f7fa9b"}, {"forms": [[3, 4, 5]], "en": "I earn fairly little.", "note": "Elég means 'quite' here. On its own it means 'enough'."}]}
+{"row": "077f1f9e04b2086d", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Óta means 'since'. It comes after the word, not before. Hungarian uses the present tense here, not 'have been'."}]}
+{"row": "8847e22c3b9e47ad", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Órát tart: literally 'hold a lesson'. Óra means both 'lesson' and 'hour'."}]}
+{"row": "4ab375f309c72f1c", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Vezet means 'to lead, to run'. It also means 'to drive'.", "en_parts": [[0, 1], "entrepreneur.", [3, 6]], "en_check": "261ca752"}]}
+{"row": "efbc0553e7b6e80c", "drop": true}
+{"row": "daa41f9826ed5ae4", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]], "note": "Házunkban = ház (house) + -unk (our) + -ban (in). Dolgozószoba: literally 'working room'."}]}
+{"row": "da82446ae6d0663c", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], "note": "The -m ending means 'my'. Külföldön means 'abroad', literally 'on foreign land'."}]}
+{"row": "9ce03f6a42eaff92", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "The ending -nál means 'at someone's place'.", "en_parts": [[0, 9], "at", 11, "grandmother's."], "en_check": "9ae949eb"}]}
+{"row": "306db1aa69675736", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Szerettem means 'I liked/loved'. It is the past tense of szeret (to love)."}]}
+{"row": "e2997c848abd0cd8", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Lefeküdni = le (down) + feküdni (to lie). Together it means 'to go to bed'.", "en_parts": [[0, 4], "didn't want", [7, 10], "in the evening."], "en_check": "5137af16"}]}
+{"row": "d053e253803b57d1", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "Még nem means 'not yet'. Tudtam here means 'I could, I was able to'."}]}
+{"row": "bccc28147ebf487a", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "Is means 'too, also'. It comes right after the word it refers to. Engem means 'me'."}]}
+{"row": "05dfa97b0b3cfb97", "cards": [{"forms": [[0, 1]], "en": "I'm pregnant.", "note": "Literally 'I'm waiting for a baby'."}, {"forms": [[2, 3]], "en": "I'm going to have a child.", "note": "Literally 'my child will be'. Lesz means 'will be'."}]}
+{"row": "2681e917bde33973", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Kaptam means 'I got', the past tense of kap (to get). Ajándékba means 'as a present'."}]}
+{"row": "d59a3c3db9c2e7ea", "cards": [{"forms": [[0, 1]], "note": "Informal (te). Körbe means 'around'. The ending -lek means 'I … you'."}]}
+{"row": "70d9f9e49e301187", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Kereslek: literally 'I'll look for you'. It means 'I'll contact you' (informal). Közbejön: literally 'comes in between'."}]}
+{"row": "fe9301869a5e8431", "cards": [{"forms": [[0, 1, 2, 5, 6]], "note": "Elsején = on the first (day). Születésnapom: születésnap (birthday) + -om (my).", "en_parts": [[0, 2], [5, 9]], "en_check": "0126e0d7"}, {"forms": [[0, 1, 4, 5, 6]], "note": "Volt = was (past of van, 'is').", "en_parts": [[0, 1], [4, 9]], "en_check": "6444e156"}]}
+{"row": "718d214f9683fb19", "cards": [{"forms": [[0, 1, 2]], "note": "Lakunk means 'we live'. The ending -on/-en here means 'in'."}]}
+{"row": "309fc2ab45b39166", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Literally 'Good for you that you have a balcony'. Nektek and the ending -etek are both plural 'you'.", "en_parts": ["You're", [3, 6], "balcony! (to several people)"], "en_check": "82daca1d"}]}
+{"row": "426ed683950be74e", "cards": [{"forms": [[0, 1]], "en": "I'm a student who lives in a dormitory.", "note": "Kollégista: a student living in a kollégium (student dormitory)."}, {"forms": [[3, 4]], "note": "Kollégium (dormitory) + -ban (in). Lakom means 'I live (somewhere)'."}]}
+{"row": "e009cbd010ca0939", "cards": [{"forms": [[0, 1, 2, 3, 4]], "note": "Köszönjük means 'we thank'. Leszünk means 'we will be'.", "en_parts": ["Thanks", [4, 5], "invitation, we'll", [8, 9]], "en_check": "a2270360"}]}
+{"row": "0a0771695501a287", "cards": [{"forms": [[0, 1]]}]}
+{"row": "25a42106dc683cb7", "cards": [{"forms": [[0, 1, 2, 3, 4]], "en": "What a spacious flat this is!", "note": "Milyen means 'what kind'. Starting an exclamation, it means 'how' or 'what a'."}]}
+{"row": "7064ecb0b36fcdc7", "cards": [{"forms": [[0, 1, 2]], "note": "barátomat = barát (friend) + -om (my) + -at (object ending). meghív = invite; -tam marks 'I did' in the past."}]}
+{"row": "cc30bfd40e7760f6", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'I organised a big party.' rendez = organise, buli = party (informal)."}]}
+{"row": "5b1d5d70d7e5e0dd", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "néz ki = look (appear); literally 'looks out'. Hungarian says 'this the table': ez az asztal."}]}
+{"row": "25c3a7a00036043a", "cards": [{"forms": [[0, 1, 2, 3]], "note": "édesanya = mother, literally 'sweet mother'. -m = my, -at marks the object."}]}
+{"row": "d9cd11f5ebfe4385", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "tudok + infinitive = I can. háziállat = pet, literally 'house animal'. Literally '...because small is my flat.'", "en_parts": [[0, 7], 9], "en_check": "443a1427"}]}
+{"row": "b92d039695d46765", "cards": [{"forms": [[0, 1]], "note": "Literally 'There is no pet of mine.' Hungarian has no verb 'have': nincs = there isn't."}]}
+{"row": "003d09e44fa5ca1f", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'Long ago there were two cats of mine.' After két (two) the noun stays singular: macska (cat)."}]}
+{"row": "cf46913b68a4114f", "cards": [{"forms": [[0, 1]], "note": "rokon = relative; -nál = at someone's place, like French 'chez'."}]}
+{"row": "a2c9e7b667958e1d", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'My own flat is.' saját = own; lakás = flat."}]}
+{"row": "e926a3f57d185df4", "cards": [{"forms": [[0, 1, 2]], "note": "garázsunk = garázs (garage) + -unk (our). Literally 'Unfortunately there is no garage of ours.'"}]}
+{"row": "0ebe6701f277ebd4", "cards": [{"forms": [[0, 1, 2, 3]], "en": "Luckily, the neighbours are quiet.", "note": "Literally 'Luckily quiet are the neighbours.' szerencse = luck."}]}
+{"row": "8eacf1a82fcbe25d", "cards": [{"forms": [[0, 1, 2, 3]], "en": "I warmly invite you to my birthday.", "note": "Standard invitation phrase. Szeretettel = literally 'with love'. meghívlak = 'I invite you' (te); the -lak ending means 'I … you'."}]}
+{"row": "5622b0568761feb0", "cards": [{"forms": [[0, 1, 2]], "en": "I have a brother or sister.", "note": "testvér = sibling; it doesn't say brother or sister. Literally 'There is one sibling of mine.'"}]}
+{"row": "55d8eb7c19f9df96", "cards": [{"forms": [[0, 1, 2, 3]], "note": "kiskutya = kis (little) + kutya (dog), i.e. puppy. aranyos = sweet, cute (from arany, gold)."}]}
+{"row": "22f6ba62f6e00f19", "cards": [{"forms": [[0, 1]], "en": "I'm expecting you all!", "note": "Literally 'I'm waiting for you (all).' benneteket = you, several people (informal). Typical ending of an invitation."}]}

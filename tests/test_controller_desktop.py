@@ -1,0 +1,376 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The controller and the desktop: a busy database, the schedule across restarts and
+clock changes, what waits for what, and notifications that go wrong."""
+from __future__ import annotations
+
+import sqlite3
+import time
+from datetime import timedelta
+
+import pytest
+
+from conftest import close_controller, easy, magyarok
+from dateacher import config, db, debt, paths
+from dateacher.anki import importer
+from dateacher.desktop import probe
+from dateacher.gui import app as app_module
+from dateacher.gui.app import Controller
+from dateacher.gui.desktop import Desktop
+
+
+class NoMedia:
+    def media_bytes(self, name):
+        return None
+
+
+class FakeDesktop(Desktop):
+    """No D-Bus, no X11: checks answer with a set Activity. Notifications are recorded;
+    their id comes only when the test says so."""
+
+    def __init__(self):
+        super().__init__(start_service=False)
+        self.activity = probe.Activity()
+        self.sent_notes = []
+        self.closed_ids = []
+
+    def check(self):
+        self.checked.emit(self.activity)
+        return True
+
+    def notify(self, summary, body, actions):
+        self.sent_notes.append(body)
+        return len(self.sent_notes)
+
+    def close_notification(self, nid):
+        self.closed_ids.append(nid)
+
+
+def _controller(qapp, desktop=None, lock_wait=1.0):
+    conn = db.connect(timeout=lock_wait)
+    cfg = config.Config()
+    cfg.learning.phrase_of_the_day = False
+    cfg.schedule.active_hours = "00:00-00:00"
+    return Controller(qapp, cfg, conn, desktop=desktop or FakeDesktop(), start_factory=False)
+
+
+def _close(c):
+    close_controller(c)
+
+
+@pytest.fixture
+def ctl(qapp):
+    conn = db.connect()
+    importer.import_notes(conn, [magyarok(1, "kutya", "~k", "dog"), easy(3, "Mert", "Because")],
+                          NoMedia(), paths.media_dir())
+    conn.close()
+    c = _controller(qapp)
+    yield c, c.desktop
+    _close(c)
+
+
+@pytest.fixture
+def locked_db():
+    """Another process's import holds the write lock while the test runs."""
+    db.connect().close()                             # the profile exists
+    other = sqlite3.connect(paths.database_file(), isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    yield other
+    if other.in_transaction:
+        other.execute("ROLLBACK")
+    other.close()
+
+
+# The controller's wait for a lock someone else holds: what follows it is the same
+# whatever its length, so these tests don't sit through the second it has in use.
+QUICK_MS = 50
+
+
+def _impatient(c):
+    c.conn.execute(f"PRAGMA busy_timeout = {QUICK_MS}")
+
+
+def _due(c):
+    c.next_at = c.next_at - timedelta(days=1)
+    c._tick()
+
+
+# -- a database busy with an import ------------------------------------------
+
+def test_the_app_starts_while_an_import_holds_the_database(qapp, locked_db):
+    c = _controller(qapp, lock_wait=QUICK_MS / 1000)
+    assert not c.syllabus_problem
+    assert c.conn.execute("SELECT count(*) FROM grammar_points").fetchone()[0] == 0
+    locked_db.execute("ROLLBACK")
+    c._sync_syllabus()                               # what the retry timer does
+    assert c.conn.execute("SELECT count(*) FROM grammar_points").fetchone()[0] > 0
+    _close(c)
+
+
+def test_pause_and_resume_work_while_an_import_holds_the_database(ctl, locked_db):
+    c, _fake = ctl
+    _impatient(c)
+    c.pause(1)
+    assert c._active_pause() is not None             # in effect at once
+    assert c.state_retry.isActive()                  # saved once the import is done
+    locked_db.execute("ROLLBACK")
+    c._save_state()
+    assert db.get_state(c.conn, "paused_until") == c.paused.isoformat()
+    c.resume()
+    assert c._active_pause() is None and db.get_state(c.conn, "paused_until") == ""
+
+
+def test_newest_state_wins_when_saved_later(ctl, locked_db):
+    c, _fake = ctl
+    _impatient(c)
+    c.pause(1)
+    c.resume()                                       # both while the import runs
+    locked_db.execute("ROLLBACK")
+    c._save_state()
+    assert db.get_state(c.conn, "paused_until") == ""
+
+
+def test_do_not_disturb_while_an_import_holds_the_database(ctl):
+    c, fake = ctl
+    _impatient(c)
+    fake.activity = probe.Activity(dnd=True)
+    c.next_at = c.next_at - timedelta(days=1)
+    c._remember("x")                                 # a write still waiting: no new attempt
+    c.state_retry.start()
+    other = sqlite3.connect(paths.database_file(), isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    c._tick()                                        # no error; the lesson is just not owed
+    other.execute("ROLLBACK")
+    other.close()
+    assert not c.window.isVisible() and debt.count(c.conn) == 0
+
+
+def test_the_first_start_answer_is_kept_while_an_import_runs(ctl, locked_db, monkeypatch):
+    c, _fake = ctl
+    _impatient(c)
+    monkeypatch.setattr(c, "offer_addons", lambda: None)
+    c.offer_speech()
+    later = next(b for b in c.speech_box.buttons() if b.text() == "Not now")
+    later.click()                                    # no error
+    locked_db.execute("ROLLBACK")
+    c._save_state()
+    assert db.get_state(c.conn, "speech_offered") == "1"
+
+
+# -- the schedule across restarts ---------------------------------------------------
+
+def test_the_next_lesson_time_survives_a_restart(ctl, qapp):
+    c, _fake = ctl
+    when = app_module.now_local() + timedelta(minutes=20)
+    c.next_at = when
+    again = _controller(qapp)
+    assert again.next_at == when
+    c.next_at = app_module.now_local() - timedelta(minutes=5)    # passed while it was off
+    later = _controller(qapp)
+    assert later.next_at > app_module.now_local()
+    _close(again)
+    _close(later)
+
+
+def test_a_malformed_pause_is_not_a_pause(ctl, qapp):
+    c, _fake = ctl
+    db.set_state(c.conn, "paused_until", "tomorrow-ish")
+    again = _controller(qapp)
+    assert again._active_pause() is None
+    again._tick()                                    # no error at each tick
+    _close(again)
+
+
+# -- what waits for what, and when --------------------------------------
+
+def _notified(c, fake):
+    fake.activity = probe.Activity(fullscreen=True)
+    _due(c)
+    assert c.notified and fake.sent_notes
+    return c.notify_token
+
+
+def test_a_clock_set_back_does_not_delay_the_lesson(ctl):
+    c, _fake = ctl
+    fast = app_module.now_local() + timedelta(hours=1)     # the clock was an hour fast
+    c.last_tick_at = fast
+    c.next_at = fast + timedelta(minutes=10)               # drawn from the fast clock
+    c._tick()                                              # now it's right
+    left = c.next_at - app_module.now_local()
+    assert timedelta(minutes=9) < left <= timedelta(minutes=10)
+    assert not c.window.isVisible()
+
+
+def test_a_waiting_notification_goes_into_the_debt_when_the_day_ends(ctl):
+    c, fake = ctl
+    token = _notified(c, fake)
+    fake.sent.emit(token, 9)
+    nid, lesson, at = c.notified
+    c.notified = (nid, lesson, at - timedelta(minutes=50))
+    now = app_module.now_local()
+    c.cfg.schedule.active_hours = (f"{(now + timedelta(hours=2)):%H:%M}-"
+                                   f"{(now + timedelta(hours=3)):%H:%M}")
+    fake.activity = probe.Activity()
+    c._tick()
+    assert not c.window.isVisible() and c.notified is None
+    assert debt.count(c.conn) == 1 and fake.closed_ids == [9]
+
+
+def test_a_notification_still_waiting_at_quit_goes_into_the_debt(ctl, monkeypatch):
+    c, fake = ctl
+    token = _notified(c, fake)
+    fake.sent.emit(token, 12)
+    monkeypatch.setattr(c.app, "exit", lambda code=0: None)
+    c.quit()
+    assert debt.count(c.conn) == 1 and fake.closed_ids == [12]
+
+
+@pytest.mark.parametrize(("show", "window"), [
+    ("show_conversation", "conversation_window"), ("show_grammar", "grammar_window"),
+    ("show_courses", "course_window"), ("show_alphabet", "alphabet_window"),
+])
+def test_open_study_tool_holds_back_even_a_late_desktop_check(ctl, show, window):
+    c, fake = ctl
+    getattr(c, show)()
+    study = getattr(c, window)
+    study.showMinimized()                           # focus has moved elsewhere
+    fake.activity = probe.Activity(fullscreen=True)
+    _due(c)
+    c.purpose = "due"                               # a check started before the lesson
+    fake.checked.emit(fake.activity)
+    assert c._occupied() and not fake.sent_notes and not c.window.isVisible()
+    assert "while you study" in c.tray.toolTip()
+    study.close()
+    c._tick()
+    assert not c._occupied() and fake.sent_notes
+
+
+@pytest.mark.parametrize(("show", "window"), [
+    ("show_conversation", "conversation_window"), ("show_grammar", "grammar_window"),
+    ("show_courses", "course_window"), ("show_alphabet", "alphabet_window"),
+])
+def test_a_study_window_left_alone_lets_lessons_come_again(ctl, show, window):
+    c, fake = ctl
+    getattr(c, show)()
+    study = getattr(c, window)
+    study.showMinimized()
+    c._tick()
+    assert c._occupied() and "while you study" in c.tray.toolTip()
+    # Last looked at longer ago than the window's limit: forgotten, not studied.
+    c.study_seen[study] = time.monotonic() - c.study_idle_seconds - 1
+    fake.activity = probe.Activity(fullscreen=True)
+    _due(c)
+    assert not c._occupied() and fake.sent_notes
+    assert "while you study" not in c.tray.toolTip()
+    study.close()
+
+
+def test_studying_withdraws_an_outstanding_notification(ctl):
+    c, fake = ctl
+    token = _notified(c, fake)
+    c.show_grammar()
+    fake.sent.emit(token, 19)                       # confirmed after study started
+    assert fake.closed_ids == [19] and c.notified is None and debt.count(c.conn) == 1
+    c.lesson_now()                                  # manual lessons still work
+    assert c.window.isVisible()
+    c.grammar_window.close()
+
+
+def test_indefinite_pause_survives_restart_until_resumed(ctl, qapp):
+    c, fake = ctl
+    token = _notified(c, fake)
+    fake.sent.emit(token, 21)
+    pause = next(a.menu() for a in c.tray.contextMenu().actions() if a.text() == "&Pause")
+    next(a for a in pause.actions() if a.text() == "&Indefinitely").trigger()
+    assert fake.closed_ids == [21] and c.notified is None
+    again = _controller(qapp)
+    try:
+        assert "Paused indefinitely" in again.tray.toolTip() and again.resume_action.isEnabled()
+        _due(again)
+        assert not again.window.isVisible() and not again.desktop.sent_notes
+        again.lesson_now()
+        assert again.window.isVisible()
+        again._finished()
+        assert again._active_pause() == "indefinitely"
+        again.resume_action.trigger()
+        assert db.get_state(again.conn, "paused_until") == ""
+        _due(again)
+        assert again.window.isVisible()
+    finally:
+        _close(again)
+
+
+# -- notifications that go wrong ----------------------------------------------------
+
+def test_a_notification_that_fails_puts_its_lesson_into_the_debt(ctl):
+    c, fake = ctl
+    token = _notified(c, fake)
+    fake.notify_failed.emit(token)
+    assert c.notified is None and debt.count(c.conn) == 1
+    assert c.next_at - app_module.now_local() <= timedelta(
+        minutes=c.cfg.schedule.snooze_minutes)       # back after a snooze
+    fake.sent.emit(token, 77)                        # it showed up after all: closed
+    assert fake.closed_ids == [77]
+
+
+def test_a_late_id_still_makes_the_buttons_work(ctl):
+    c, fake = ctl
+    token = _notified(c, fake)
+    fake.sent.emit(token, 55)                        # late, but before the limit
+    fake.action.emit(55, "answer")
+    assert c.window.isVisible() and c.notified is None
+
+
+# -- the shortcut in the menu -------------------------------------------------------
+
+def test_the_menu_shows_the_shortcut_only_once_the_desktop_took_it(ctl):
+    c, fake = ctl
+    fake.hotkey_info.emit("asking the desktop…")
+    assert c.lesson_action.text() == "&Lesson now"
+    fake.hotkey_info.emit("bound: Ctrl+Alt+H")
+    assert c.lesson_action.text() == "&Lesson now (Ctrl+Alt+H)"
+    fake.hotkey_info.emit("bound: Ctrl+Alt+H (in Cinnamon's keyboard shortcuts)")
+    assert c.lesson_action.text() == "&Lesson now (Ctrl+Alt+H)"
+    fake.hotkey_info.emit("couldn't set it: gsettings didn't answer")
+    assert c.lesson_action.text() == "&Lesson now"
+
+
+def test_the_default_shortcut_and_a_chosen_one(tmp_path):
+    assert config.Config().ui.hotkey == "Ctrl+Alt+H"
+    path = tmp_path / "config.toml"
+    path.write_text('[ui]\nhotkey = "Meta+H"\n')
+    assert config.load(path).ui.hotkey == "Meta+H"   # the user's own choice stays
+    path.write_text('[ui]\nposition = "top-left"\n')
+    assert config.load(path).ui.hotkey == "Ctrl+Alt+H"
+
+
+# -- the first-start question and the speech download ------------------------------
+
+def test_the_speech_question_downloads_nothing_on_a_stray_enter(ctl, monkeypatch):
+    c, _fake = ctl
+    started = []
+    monkeypatch.setattr(c.speech_setup, "start", lambda voices: started.append(voices))
+    monkeypatch.setattr(c, "offer_addons", lambda: None)
+    c.offer_speech()
+    box = c.speech_box
+    assert box.defaultButton().text() == "Not now"
+    box.defaultButton().click()
+    assert not started and db.get_state(c.conn, "speech_offered") == "1"
+
+
+def test_download_from_the_question_shows_progress_and_the_end(ctl, monkeypatch):
+    c, _fake = ctl
+    started, said = [], []
+    monkeypatch.setattr(c.speech_setup, "start",
+                        lambda voices: (started.append(voices),
+                                        setattr(c.speech_setup, "running", True)))
+    monkeypatch.setattr(c.tray, "showMessage", lambda *a: said.append(a[1]))
+    monkeypatch.setattr(c, "offer_addons", lambda: None)
+    c.offer_speech()
+    download = next(b for b in c.speech_box.buttons() if b.text() == "Download")
+    download.click()
+    assert started == [["hu_HU-imre-medium"]] and c.speech_window.isVisible()
+    c.speech_window.hide()                           # closed: the tray says how it ended
+    c.speech_setup.running = False
+    c.speech_setup.finished.emit(False, "Not installed: download of x failed")
+    assert said and "wasn't installed" in said[0]

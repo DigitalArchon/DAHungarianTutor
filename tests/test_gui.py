@@ -1,0 +1,1563 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The real windows, driven offscreen (QT_QPA_PLATFORM=offscreen in CI)."""
+from __future__ import annotations
+
+import json
+import os
+import time
+from datetime import timedelta
+
+import pytest
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeyEvent
+
+from conftest import close_controller, core100, easy, magyarok
+from dateacher import config, db, debt, lessons
+from dateacher.anki import importer
+from dateacher.desktop import probe
+from dateacher.gui import icons, theme
+from dateacher.gui.app import Controller
+from dateacher.gui.desktop import Desktop
+from dateacher.gui.import_dialog import ImportDialog
+from dateacher.gui.settings_dialog import SettingsDialog
+
+
+class NoMedia:
+    # No audio: fake MP3 bytes made FFmpeg fail on a thread of its own while a test
+    # tore the player down, now and then crashing the test process.
+    def media_bytes(self, name):
+        return None
+
+
+@pytest.fixture
+def ctl(qapp, tmp_path):
+    qapp.setStyleSheet(theme.stylesheet())
+    conn = db.connect()
+    importer.import_notes(conn, [magyarok(1, "kutya", "~k, ~t, ~ja", "dog",
+                                          "A kutya ugat.<br>The dog barks."),
+                                 core100(2, "kutya", "dog"), easy(3, "Mert", "Because")],
+                          NoMedia(), tmp_path / "data" / "dateacher" / "media")
+    cfg = config.Config()
+    cfg.learning.phrase_of_the_day = False      # tests choose their own first lesson
+    c = Controller(qapp, cfg, conn, desktop=Desktop(start_service=False),
+                   start_factory=False)
+    yield c
+    close_controller(c)
+
+
+def test_stylesheet_fills_every_colour():
+    assert "@" not in theme.stylesheet()
+
+
+def test_new_word_lesson_then_recall(ctl, qtbot):
+    w = ctl.window
+    assert ctl.show_lesson()
+    qtbot.waitExposed(w)
+    assert ctl.lesson.mode == "new" and w.prompt.accessibleName() == "kutya"
+    assert "<u>ty</u>" in w.prompt.text()                  # a sound met for the first time
+    assert "dog" in w.instruction.text() and "Sound: ty" in w.instruction.text()
+    qtbot.keyClicks(w.answer, "kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert w.answered and w.result.property("grade") == "introduced"
+    qtbot.keyClick(w, Qt.Key.Key_Return)          # Got it
+    assert not w.isVisible()
+    assert ctl.show_lesson()                       # the other direction, due straight away
+    assert ctl.lesson.mode == "en_hu" and w.prompt.text() == "dog"
+    assert not w.play_button.isVisible()           # would give the answer away
+    qtbot.keyClick(w.answer, Qt.Key.Key_Tab)       # hint
+    assert "k…" in w.instruction.text()
+    w.answer.insert("kutyá")                       # QTest can't type non-ASCII offscreen
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert w.result.property("grade") == "accent"
+
+
+def test_a_new_word_copied_with_an_accent_slip_says_so(ctl, qtbot):
+    w = ctl.window
+    assert ctl.show_lesson() and ctl.lesson.mode == "new"
+    w.answer.insert("kutyá")                       # QTest can't type non-ASCII offscreen
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert w.result.property("grade") == "accent" and "Got it" not in w.result.text()
+
+
+def test_escape_snoozes_and_lesson_now_brings_it_back(ctl, qtbot):
+    ctl.show_lesson()
+    item = ctl.lesson.item_id
+    qtbot.keyClick(ctl.window.answer, Qt.Key.Key_Escape)
+    assert not ctl.window.isVisible() and debt.count(ctl.conn) == 1
+    ctl.lesson_now()
+    assert ctl.lesson.item_id == item and debt.count(ctl.conn) == 0
+
+
+def test_a_snoozed_phrase_of_the_day_comes_back_as_the_phrase(ctl, qtbot):
+    vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='mert'").fetchone()[0]
+    ctl._owe(lessons.build_phrase(ctl.conn, vid))      # its notification was snoozed
+    assert debt.count(ctl.conn) == 1
+    ctl.lesson_now()
+    assert ctl.lesson.mode == "phrase" and ctl.lesson.vocab_id == vid
+
+
+def test_a_snoozed_phrase_marked_known_since_does_not_come_back(ctl, qtbot):
+    vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='mert'").fetchone()[0]
+    ctl._owe(lessons.build_phrase(ctl.conn, vid))
+    lessons.set_known(ctl.conn, vid, True)
+    ctl.lesson_now()
+    assert ctl.lesson is None or ctl.lesson.vocab_id != vid
+
+
+def test_a_known_word_opens_saying_so(ctl, qtbot):
+    vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='mert'").fetchone()[0]
+    lessons.set_known(ctl.conn, vid, True)
+    ctl._present(lessons.build_phrase(ctl.conn, vid))
+    w = ctl.window
+    assert w.known_button.text() == "Undo Known" and "[K] undo Known" in w.keys.text()
+    qtbot.keyClick(w, Qt.Key.Key_K)                          # K: not Known after all
+    assert ctl.conn.execute("SELECT known FROM vocab WHERE id=?", (vid,)).fetchone()[0] == 0
+    assert w.known_button.text() == "Mark Known"
+
+
+def test_learn_a_useful_phrase_gives_another_and_never_a_known_one(ctl, qtbot):
+    from conftest import fsi
+    from dateacher import paths
+    from dateacher.anki import importer as imp
+    imp.import_notes(ctl.conn, [fsi(90, "Jó étvágyat!", "Enjoy your meal!"),
+                                fsi(91, "Jó éjszakát!", "Good night!"),
+                                fsi(92, "Jó reggelt!", "Good morning!")], NoMedia(),
+                     paths.media_dir())
+    w = ctl.window
+    seen = []
+    for _ in range(3):
+        ctl.show_phrase()
+        assert ctl.lesson.mode == "phrase" and w.isVisible()
+        assert w.tag.text() == "useful phrase"
+        assert w.known_button.text() == "Mark Known"
+        seen.append(ctl.lesson.vocab_id)
+        if len(seen) == 1:
+            qtbot.keyClick(w, Qt.Key.Key_K)                  # the first: Known
+            assert w.known_button.text() == "Undo Known"
+        qtbot.keyClick(w, Qt.Key.Key_Return)
+        assert not w.isVisible()
+    assert seen[1] != seen[2]                                # another each time
+    assert seen[0] not in seen[1:]                           # Known: not offered again
+
+
+def test_known_key_marks_the_word(ctl, qtbot):
+    ctl.show_lesson()
+    vocab = ctl.lesson.vocab_id
+    qtbot.keyClicks(ctl.window.answer, "x")
+    qtbot.keyClick(ctl.window.answer, Qt.Key.Key_Return)
+    qtbot.keyClick(ctl.window, Qt.Key.Key_K)
+    assert ctl.conn.execute("SELECT known FROM vocab WHERE id=?", (vocab,)).fetchone()[0] == 1
+
+
+def test_flag_records_once(ctl, qtbot):
+    ctl.show_lesson()
+    qtbot.keyClicks(ctl.window.answer, "x")
+    qtbot.keyClick(ctl.window.answer, Qt.Key.Key_Return)
+    qtbot.keyClick(ctl.window, Qt.Key.Key_F)
+    qtbot.keyClick(ctl.window, Qt.Key.Key_F)
+    assert ctl.conn.execute("SELECT count(*) FROM flags").fetchone()[0] == 1
+
+
+def test_pause_and_resume(ctl):
+    ctl.pause(1)
+    assert ctl._active_pause() is not None
+    ctl.resume()
+    assert ctl._active_pause() is None
+
+
+def test_word_list_search_filter_and_known(ctl, qtbot):
+    ctl.show_words()
+    wl = ctl.word_list
+    qtbot.addWidget(wl)
+    assert wl.model.rowCount() == 3                     # kutya is in two decks: two cards
+    wl.search.setText("kutya")
+    assert wl.proxy.rowCount() == 2
+    wl.table.selectRow(0)
+    assert wl.detail.word.text() == "kutya"
+    shown = wl.detail.body.text()                      # one deck's card, not both merged
+    assert ("MagyarOK" in shown) != ("Hungarian Core 100" in shown)
+    wl._mark(True)
+    qtbot.waitUntil(lambda: "1 known" in wl.counter.text(), timeout=2000)   # counted at once
+    wl.filter.setCurrentText("Known")
+    assert wl.proxy.rowCount() == 1
+    wl.search.setText("")
+    wl.filter.setCurrentText("Not known")
+    assert sorted(r["hu"] for r in wl.model.rows if not r["known"]) == ["Mert", "kutya"]
+
+
+def test_ticking_known_updates_the_count_straight_away(ctl, qtbot):
+    from PySide6.QtCore import Qt
+    ctl.show_words()
+    wl = ctl.word_list
+    qtbot.addWidget(wl)
+    assert " 0 known" in wl.counter.text()
+    box = wl.proxy.index(0, 0)
+    assert wl.proxy.setData(box, Qt.CheckState.Checked.value, Qt.ItemDataRole.CheckStateRole)
+    qtbot.waitUntil(lambda: " 1 known" in wl.counter.text(), timeout=2000)
+    wl.table.selectAll()
+    wl._mark(True)
+    qtbot.waitUntil(lambda: " 3 known" in wl.counter.text(), timeout=2000)
+    wl.filter.setCurrentText("Not known")
+    assert wl.counter.text().startswith("Showing 0 of 3")
+
+
+def test_word_list_searches_without_accents(ctl):
+    ctl.conn.execute("UPDATE vocab SET hu='kőrös' WHERE key='mert'")
+    ctl.show_words()
+    ctl.word_list.search.setText("koros")
+    assert ctl.word_list.proxy.rowCount() == 1
+
+
+def test_settings_reject_bad_gaps_and_save_good_ones(qapp, tmp_path):
+    d = SettingsDialog(config.Config())
+    d.min_gap.setValue(50)
+    d.max_gap.setValue(20)
+    d._save()
+    assert "shortest gap" in d.error.text()
+    d.max_gap.setValue(70)
+    d._save()
+    assert config.load().schedule.max_gap_minutes == 70
+
+
+def test_import_dialog_refuses_plain_http_to_the_internet(qapp):
+    d = ImportDialog(config.Config())
+    d.use_connect.setChecked(True)
+    d.url.setText("http://example.org:8765")
+    d._start()
+    assert "only https" in d.result.text() and not d.running
+
+
+def test_import_dialog_reports_a_bad_file(qapp, qtbot, tmp_path):
+    bad = tmp_path / "x.colpkg"
+    bad.write_bytes(b"not a zip")
+    d = ImportDialog(config.Config())
+    d.use_file.setChecked(True)
+    d.path.setText(str(bad))
+    d._start()
+    qtbot.waitUntil(lambda: not d.running, timeout=20_000)
+    assert "isn't an Anki package" in d.result.text()
+
+
+def test_cancel_kills_an_import_stuck_on_a_dead_file(qapp, qtbot, tmp_path):
+    """A FIFO nobody writes to blocks a reader forever, like a dead network share."""
+    stuck = tmp_path / "stuck.colpkg"
+    os.mkfifo(stuck)
+    d = ImportDialog(config.Config())
+    d.use_file.setChecked(True)
+    d.path.setText(str(stuck))
+    d._start()
+    qtbot.waitUntil(lambda: d.running, timeout=5_000)
+    started = time.monotonic()
+    d._cancel()
+    qtbot.waitUntil(lambda: not d.running, timeout=5_000)
+    assert time.monotonic() - started < 3       # control is back within seconds
+    assert "cancelled" in d.result.text().lower()
+    assert db.connect().execute("SELECT count(*) FROM vocab").fetchone()[0] == 0
+
+
+def unkillable(proc):
+    """A worker that won't end even killed (a read from a drive that stopped answering
+    doesn't end until it answers): Cancel's signals don't reach this one. The real kill,
+    to clean up, is QProcess.kill(proc)."""
+    proc.terminate = lambda: None
+    proc.kill = lambda: None
+    return proc
+
+
+def test_cancel_lets_go_of_an_import_that_wont_end(qapp, qtbot, tmp_path):
+    from PySide6.QtCore import QProcess
+
+    stuck = tmp_path / "stuck.colpkg"
+    os.mkfifo(stuck)
+    d = ImportDialog(config.Config())
+    d.use_file.setChecked(True)
+    d.path.setText(str(stuck))
+    d._start()
+    qtbot.waitUntil(lambda: d.running, timeout=5_000)
+    proc = unkillable(d.proc)
+    started = time.monotonic()
+    d._cancel()
+    qtbot.waitUntil(lambda: not d.running, timeout=6_000)
+    assert time.monotonic() - started < 5            # control is back within seconds
+    assert "cancelled" in d.result.text().lower() and d.start.isVisibleTo(d)
+    said = d.result.text()
+    # Another import starts, from a drive that works.
+    bad = tmp_path / "x.colpkg"
+    bad.write_bytes(b"not a zip")
+    d.path.setText(str(bad))
+    d._start()
+    assert d.running and d.proc is not proc
+    qtbot.waitUntil(lambda: not d.running, timeout=20_000)
+    assert "isn't an Anki package" in d.result.text()
+    # What the one let go of says when it does end is no news.
+    QProcess.kill(proc)
+    proc.waitForFinished(5_000)
+    qapp.processEvents()
+    assert "isn't an Anki package" in d.result.text() and said != d.result.text()
+
+
+def test_lesson_record_survives_reimport_shape(ctl):
+    # The lesson reads JSON columns as the importer writes them.
+    v = ctl.conn.execute("SELECT * FROM vocab WHERE key='kutya' AND deck='MagyarOK+'"
+                         ).fetchone()
+    assert json.loads(v["examples"])[0]["en"] == "The dog barks."
+    item = ctl.conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                            (v["id"],)).fetchone()[0]
+    lesson = lessons.build(ctl.conn, item)
+    assert any("Forms" in m for m in lesson.more)
+
+
+def test_mp3_recordings_load(qapp, qtbot):
+    """Decks' recordings are MP3; Qt's format list omits it, but FFmpeg plays it."""
+    from pathlib import Path
+
+    from PySide6.QtCore import QUrl
+    from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+
+    player, out = QMediaPlayer(), QAudioOutput()
+    out.setVolume(0.0)
+    player.setAudioOutput(out)
+    with qtbot.waitSignal(player.mediaStatusChanged, timeout=5000,
+                          check_params_cb=lambda s: s == QMediaPlayer.MediaStatus.LoadedMedia):
+        player.setSource(QUrl.fromLocalFile(str(Path(__file__).parent / "data" / "tone.mp3")))
+    assert player.error() == QMediaPlayer.Error.NoError
+
+
+# -- M2: what the user is doing -------------------------------------------------------
+
+class FakeDesktop(Desktop):
+    """No D-Bus, no X11: checks answer with a set Activity; notifications are recorded."""
+
+    def __init__(self):
+        super().__init__(start_service=False)
+        self.activity = probe.Activity()
+        self.sent_notes = []
+        self.closed_ids = []
+
+    def check(self):
+        self.checked.emit(self.activity)
+        return True
+
+    def notify(self, summary, body, actions):
+        self.sent_notes.append((summary, body, [a for a, _ in actions]))
+        token = len(self.sent_notes)
+        self.sent.emit(token, 100 + token)
+        return token
+
+    def close_notification(self, nid):
+        self.closed_ids.append(nid)
+
+
+@pytest.fixture
+def busy(qapp, tmp_path):
+    conn = db.connect()
+    importer.import_notes(conn, [magyarok(1, "kutya", "~k", "dog"), easy(3, "Mert", "Because")],
+                          NoMedia(), tmp_path / "media")
+    fake = FakeDesktop()
+    cfg = config.Config()
+    cfg.learning.phrase_of_the_day = False
+    c = Controller(qapp, cfg, conn, desktop=fake, start_factory=False)
+    c.cfg.schedule.active_hours = "00:00-00:00"
+    yield c, fake
+    close_controller(c)
+
+
+def _due(c):
+    from datetime import timedelta
+    c.next_at = c.next_at - timedelta(days=1)
+    c._tick()
+
+
+def test_fullscreen_sends_a_notification_instead(busy):
+    c, fake = busy
+    fake.activity = probe.Activity(fullscreen=True)
+    _due(c)
+    assert not c.window.isVisible()
+    assert fake.sent_notes and fake.sent_notes[0][1].startswith("New word: ")
+    assert c.notified and c.notified[0] == 101
+    fake.action.emit(101, "answer")
+    assert c.window.isVisible() and fake.sent_notes[0][1].endswith(c.lesson.prompt)
+
+
+def test_notification_snooze_and_dismiss_become_debt(busy):
+    c, fake = busy
+    fake.activity = probe.Activity(inhibited=True)
+    _due(c)
+    fake.action.emit(101, "snooze")
+    assert debt.count(c.conn) == 1 and c.notified is None
+    _due(c)
+    fake.closed.emit(102, 2)        # dismissed by the user
+    assert debt.count(c.conn) == 1  # the same lesson again: still one debt
+
+
+def test_unanswered_notification_escalates_once_nothing_is_fullscreen(busy):
+    from datetime import timedelta
+    c, fake = busy
+    fake.activity = probe.Activity(fullscreen=True)
+    _due(c)
+    nid, lesson, at = c.notified
+    c.notified = (nid, lesson, at - timedelta(minutes=50))
+    c._tick()                                   # still fullscreen: keeps waiting
+    assert not c.window.isVisible() and c.notified
+    fake.activity = probe.Activity(fullscreen=False)
+    c._tick()
+    assert c.window.isVisible() and fake.closed_ids == [nid] and c.notified is None
+
+
+def test_do_not_disturb_queues_silently(busy):
+    c, fake = busy
+    fake.activity = probe.Activity(dnd=True)
+    _due(c)
+    assert not c.window.isVisible() and not fake.sent_notes
+    assert debt.count(c.conn) == 1
+    fake.activity = probe.Activity()
+    _due(c)
+    assert c.window.isVisible()                 # the held-back one, chosen fresh
+    assert debt.count(c.conn) == 0
+
+
+def test_locked_or_idle_waits_and_keeps_the_slot(busy):
+    from datetime import timedelta
+    c, fake = busy
+    fake.activity = probe.Activity(locked=True)
+    _due(c)
+    assert not c.window.isVisible() and c.next_at < c.next_at.now().astimezone()
+    fake.activity = probe.Activity(idle_ms=10 * 60_000)
+    c.recheck_at -= timedelta(minutes=1)        # a minute later, it looks again
+    c._tick()
+    assert not c.window.isVisible()
+    fake.activity = probe.Activity(idle_ms=1000)
+    c._tick()                                   # not a minute yet: the desktop isn't asked
+    assert not c.window.isVisible()
+    c.recheck_at -= timedelta(minutes=1)
+    c._tick()
+    assert c.window.isVisible()
+
+
+def test_hotkey_and_tray_paths_show_the_window_at_once(busy):
+    c, fake = busy
+    fake.activity = probe.Activity(fullscreen=True)
+    fake.hotkey.emit()
+    assert c.window.isVisible()
+
+
+def test_tray_icon_badge(qapp):
+    from dateacher.gui import tray_icon
+    assert not tray_icon.icon(0).isNull() and not tray_icon.icon(3, 10).isNull()
+    assert tray_icon.badge_colour(2, 10) != tray_icon.badge_colour(7, 10)
+
+
+# -- M3: grammar lessons and AI grading -------------------------------------------------------
+
+def test_ai_grader_accepts_a_variant_and_keeps_it(ctl, qtbot, monkeypatch):
+    from dateacher.grammar.grader import Verdict
+    from dateacher.gui import app as app_module
+    monkeypatch.setattr(app_module.ai_grader, "grade",
+                        lambda *a, **k: Verdict("variant", "'canine' also fits.", True, "m", 0.1))
+    ctl.cfg.ai.grader = "anthropic:claude-opus-5-5"
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    ctl.window.answer.setText("canine")
+    ctl.window._enter()
+    assert ctl.window.waiting == "checking"
+    qtbot.waitUntil(lambda: ctl.window.answered, timeout=5000)
+    assert "Accepted" in ctl.window.result.text()
+    assert "canine" in lessons.build(ctl.conn, item).accepted       # right next time
+    assert "canine" not in json.loads(ctl.conn.execute(
+        "SELECT meanings FROM vocab WHERE key='kutya'").fetchone()[0])
+    assert ctl.conn.execute("SELECT result, grader_model FROM reviews").fetchone()[:] == (
+        "variant", "m")
+
+
+def test_an_answer_is_timed_from_the_first_key_to_enter(ctl, qtbot, monkeypatch):
+    from dateacher.grammar.grader import Verdict
+    from dateacher.gui import app as app_module
+    asked = []
+
+    def grade(*a, **k):
+        asked.append(ctl.lesson.submitted_at)          # stamped before the grader's wait
+        return Verdict("variant", "", False, "m", 0.1)
+
+    monkeypatch.setattr(app_module.ai_grader, "grade", grade)
+    ctl.cfg.ai.grader = "anthropic:claude-opus-5-5"
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    assert ctl.lesson.started_at is None                # not from the window appearing
+    qtbot.keyClicks(ctl.window.answer, "hou")
+    first = ctl.lesson.started_at
+    assert first is not None
+    qtbot.keyClicks(ctl.window.answer, "nd")
+    assert ctl.lesson.started_at == first
+    ctl.window._enter()
+    qtbot.waitUntil(lambda: ctl.window.answered, timeout=5000)
+    assert asked[0] is not None
+    assert ctl.conn.execute("SELECT latency_ms FROM reviews").fetchone()[0] == int(
+        (asked[0] - first).total_seconds() * 1000)
+
+
+def test_grader_failure_lets_the_learner_mark_themselves(ctl, qtbot, monkeypatch):
+    from dateacher.ai.client import AITimeout
+    from dateacher.gui import app as app_module
+
+    def slow(*a, **k):
+        raise AITimeout("no answer in 5 s")
+
+    monkeypatch.setattr(app_module.ai_grader, "grade", slow)
+    ctl.cfg.ai.grader = "anthropic:claude-opus-5-5"
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    ctl.window.answer.setText("hound")
+    ctl.window._enter()
+    qtbot.waitUntil(lambda: ctl.window.waiting == "self_mark", timeout=5000)
+    qtbot.keyClick(ctl.window, Qt.Key.Key_Y)
+    assert ctl.window.answered and ctl.window.result.property("grade") == "correct"
+    assert ctl.conn.execute("SELECT result, grader_model FROM reviews").fetchone()[:] == (
+        "correct", "self")
+
+
+def test_a_verdict_the_database_was_too_busy_for_is_saved_on_enter(ctl, qtbot, monkeypatch):
+    import sqlite3
+
+    from dateacher.ai.client import AITimeout
+    from dateacher.gui import app as app_module
+
+    def slow(*a, **k):
+        raise AITimeout("no answer in 5 s")
+
+    monkeypatch.setattr(app_module.ai_grader, "grade", slow)
+    ctl.cfg.ai.grader = "anthropic:claude-opus-5-5"
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    ctl.window.answer.setText("hound")
+    ctl.window._enter()
+    assert ctl.window.waiting == "checking"
+    qtbot.keyClick(ctl.window.answer, Qt.Key.Key_Tab)      # no hint once it's sent
+    assert ctl.lesson.hints == 0
+    qtbot.waitUntil(lambda: ctl.window.waiting == "self_mark", timeout=5000)
+    real = app_module.lessons.record
+    busy = [True]
+
+    def record(*a, **k):
+        if busy.pop() if busy else False:
+            raise sqlite3.OperationalError("database is locked")
+        return real(*a, **k)
+
+    monkeypatch.setattr(app_module.lessons, "record", record)
+    qtbot.keyClick(ctl.window, Qt.Key.Key_Y)
+    assert ctl.window.waiting == "save" and not ctl.window.answered
+    qtbot.keyClick(ctl.window, Qt.Key.Key_Return)          # the import has finished
+    assert ctl.window.answered and ctl.window.result.property("grade") == "correct"
+    assert ctl.conn.execute("SELECT result, grader_model FROM reviews").fetchone()[:] == (
+        "correct", "self")
+
+
+def test_no_grader_configured_means_plain_wrong(ctl):
+    ctl.cfg.ai.grader = ""
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' LIMIT 1").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    ctl.window.answer.setText("nonsense")
+    ctl.window._enter()
+    assert ctl.window.answered and ctl.window.result.property("grade") == "wrong"
+
+
+def test_grammar_lesson_in_the_window(ctl, qtbot):
+    from dateacher.grammar import syllabus
+    syllabus.sync(ctl.conn, syllabus.load())
+    item = ctl.conn.execute("SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+                            "WHERE g.key='vowel_harmony'").fetchone()[0]
+    payload = {"type": "cloze_suffix", "prompt_hu": "A ___ vagyok. (ház)",
+               "prompt_en": "I'm in the house.", "full_sentence_hu": "A házban vagyok.",
+               "base_form": "ház", "accepted_answers": ["házban"], "hint": "back vowels",
+               "explanation": "ház has back vowels: -ban.", "content_words": ["ház"],
+               "new_words": [], "register": "te"}
+    ctl.conn.execute("DELETE FROM exercises")       # not the syllabus's own, made at start
+    ctl.conn.execute("INSERT INTO exercises(item_id, type, payload, status, created_at) "
+                     "VALUES(?, 'cloze_suffix', ?, 'ready', '2026-12-04T00:00:00+00:00')",
+                     (item, json.dumps(payload)))
+    ctl.cfg.learning.grammar_ratio = 1.0
+    ctl.cfg.learning.new_words_per_day = 0
+    for n in range(10):                         # a first point once ten words are known
+        ctl.conn.execute("INSERT INTO vocab(key, hu, en, known, created_at, updated_at) "
+                         "VALUES(?, ?, 'x', 1, 'x', 'x')", (f"szó{n}", f"szó{n}"))
+    assert ctl.show_lesson()
+    w = ctl.window
+    assert ctl.lesson.mode == "grammar" and "___" in w.prompt.text()
+    assert "New: Endings match the word's vowels" in w.instruction.text()
+    assert len(w.instruction.text()) < 400                  # the whole rule is under More
+    assert "-hoz/-hez/-höz)." in w.instruction.text()       # not cut at "e.g."
+    # The title is too long to go beside the instruction: whole, on a line of its own.
+    assert w.tag_line.text() == "grammar · Endings match the word's vowels"
+    assert not w.tag_line.isHidden() and w.tag.isHidden() and "…" not in w.tag_line.text()
+    assert w.prompt.y() < w.tag_line.y() < w.instruction.y()
+    assert not w.known_button.isVisible()
+    qtbot.keyClick(w.answer, Qt.Key.Key_Tab)
+    assert "back vowels" in w.instruction.text()
+    qtbot.keyClicks(w.answer, "ban")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert w.result.property("grade") == "correct"
+    qtbot.keyClick(w, Qt.Key.Key_F)
+    assert ctl.conn.execute("SELECT status FROM exercises").fetchone()[0] == "flagged"
+
+
+def test_settings_ai_tab_saves_models(qapp):
+    d = SettingsDialog(config.Config())
+    d.validator.setCurrentText("nanogpt:anthropic/claude-opus-5.5")   # the writer's maker
+    d._save()
+    assert "another maker" in d.error.text()
+    d.generator.setCurrentText("nanogpt:z-ai/glm-5.3")     # the same provider is fine
+    d.validator.setCurrentText("nanogpt:google/gemini-3.1-pro-preview")
+    d.grader.setCurrentText("")
+    d._save()
+    cfg = config.load()
+    assert cfg.ai.generator == "nanogpt:z-ai/glm-5.3" and cfg.ai.grader == ""
+    d = SettingsDialog(config.Config())
+    d.validator.setCurrentText("gemini")          # not provider:model
+    d._save()
+    assert d.error.text().startswith("AI › Double-checks them: “gemini” isn't a model")
+
+
+def test_listening_lesson_hides_the_word_until_answered(ctl, qtbot):
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl.conn.execute("UPDATE vocab SET audio='[\"x.mp3\"]' WHERE key='kutya'")
+    lesson = lessons.build(ctl.conn, item, listen=True)
+    ctl._present(lesson)
+    w = ctl.window
+    assert w.prompt.text() == "Listen" and "listening" in w.tag.text()
+    assert icons.shown(w.play_button) == "speaker" and w.play_button.text() == ""
+    assert w.play_button.accessibleName() and w.play_button.toolTip()
+    w.answer.insert("kutya")
+    w._enter()
+    assert w.result.property("grade") == "correct" and w.prompt.text() == "kutya"
+
+
+def test_settings_audio_tab(qapp, monkeypatch):
+    monkeypatch.setenv("DATEACHER_NANOGPT_API_KEY", "a key")     # NanoGPT's voices need it
+    d = SettingsDialog(config.Config())
+    d.engine.setCurrentIndex(d.engine.findData("off"))
+    d.voice_boxes["hu_HU-berta-medium"].setChecked(True)
+    d.listening.setValue(35)
+    d._save()
+    t = config.load().tts
+    assert t.engine == "off" and "hu_HU-berta-medium" in t.voices and t.listening_share == 0.35
+    d = SettingsDialog(config.load())
+    d.engine.setCurrentIndex(d.engine.findData("nanogpt"))
+    d.nanogpt_boxes["hu-HU-Reka:MAI-Voice-2.1-Flash"].setChecked(True)
+    d.nanogpt_boxes["hu-HU-Bence:MAI-Voice-2.1-Flash"].setChecked(False)
+    d._save()
+    t = config.load().tts
+    assert t.engine == "nanogpt" and t.nanogpt_voices == [
+        "hu-HU-Lilla:MAI-Voice-2.1-Flash", "hu-HU-Reka:MAI-Voice-2.1-Flash",
+        "hu-HU-Reka:MAI-Voice-2.1"]
+
+
+def test_settings_ai_tab_saves_the_new_roles(qapp):
+    d = SettingsDialog(config.Config())
+    assert d.explainer.currentText() == "" and d.conversation.currentText().startswith(
+        "anthropic:claude-sonnet")
+    d.explainer.setCurrentText("nanogpt:z-ai/glm-5.3")
+    d.transcriber.setCurrentText("nanogpt:gpt-4o-mini-transcribe")
+    d._save()
+    ai = config.load().ai
+    assert ai.explainer == "nanogpt:z-ai/glm-5.3"
+    assert ai.transcriber == "nanogpt:gpt-4o-mini-transcribe"
+
+
+
+def test_phrase_of_the_day_card(ctl, qtbot):
+    from conftest import fsi
+    from dateacher.anki import importer as imp
+    imp.import_notes(ctl.conn, [fsi(90, "Jó étvágyat!", "Enjoy your meal!")], NoMedia(),
+                     ctl.conn and __import__("dateacher.paths", fromlist=["x"]).media_dir())
+    ctl.cfg.learning.phrase_of_the_day = True
+    ctl.cfg.learning.morning = "00:00"
+    assert ctl.show_lesson()
+    w = ctl.window
+    assert ctl.lesson.mode == "phrase" and w.prompt.text() == "Jó étvágyat!"
+    assert not w.answer.isVisible() and w.result.text() == "Enjoy your meal!"
+    qtbot.keyClick(w, Qt.Key.Key_Return)
+    assert not w.isVisible()
+    assert ctl.show_lesson() and ctl.lesson.mode != "phrase"     # once a day
+
+
+def test_stats_window(ctl, qtbot):
+    ctl.show_stats()
+    sw = ctl.stats_window
+    qtbot.addWidget(sw)
+    assert sw.labels["streak"].text() == "0" and len(sw.forecast.days) == 7
+
+
+@pytest.mark.parametrize("choice, starts", [("Download", True), ("Not now", False)])
+def test_speech_is_offered_once_never_downloaded_unasked(ctl, qtbot, monkeypatch, choice,
+                                                          starts):
+    started = []
+    monkeypatch.setattr(ctl.speech_setup, "start", lambda voices: started.append(voices))
+    ctl.offer_speech()
+    box = ctl.speech_box
+    qtbot.waitExposed(box)
+    assert not started                                  # nothing before the answer
+    next(b for b in box.buttons() if b.text() == choice).click()
+    qtbot.waitUntil(lambda: db.get_state(ctl.conn, "speech_offered") == "1")
+    assert bool(started) == starts
+
+
+def test_grader_only_for_translations_when_asked(ctl, monkeypatch):
+    from dateacher.gui import app as app_module
+    asked = []
+    monkeypatch.setattr(app_module.ai_grader, "grade", lambda *a, **k: asked.append(a))
+    ctl.cfg.ai.grader, ctl.cfg.ai.grade = "anthropic:claude-opus-5-5", "translations"
+    lesson = lessons.build(ctl.conn, ctl.conn.execute(
+        "SELECT id FROM items WHERE direction='hu_en' LIMIT 1").fetchone()[0])
+    lesson.translation = False                 # as a cloze would be
+    ctl._present(lesson)
+    ctl.window.answer.setText("nonsense")
+    ctl.window._enter()
+    assert ctl.window.answered and ctl.window.result.property("grade") == "wrong"
+    assert not asked
+
+
+def test_a_self_mark_can_be_answered_or_left_with_the_mouse(ctl, qtbot, monkeypatch):
+    from PySide6.QtGui import QTextDocumentFragment
+
+    from dateacher.ai.client import AIError
+    from dateacher.gui import app as app_module
+
+    def no_key(*a, **k):
+        raise AIError("no API key for Anthropic (Settings › AI)")
+
+    monkeypatch.setattr(app_module.ai_grader, "grade", no_key)
+    ctl.cfg.ai.grader = "anthropic:claude-opus-5-5"
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    lesson = lessons.build(ctl.conn, item)
+    lesson.accepted = ["You're a dog"]
+    ctl._present(lesson)
+    w = ctl.window
+    w.answer.setText("hound")
+    w._enter()
+    qtbot.waitUntil(lambda: w.waiting == "self_mark", timeout=5000)
+    shown = QTextDocumentFragment.fromHtml(w.result.text()).toPlainText()
+    assert "You're a dog" in shown and "&#x27;" not in shown
+    assert w.mark_yes.isVisible() and w.close_button.isVisible()
+    qtbot.mouseClick(w.mark_yes, Qt.MouseButton.LeftButton)
+    assert w.answered and w.result.property("grade") == "correct" and not w.mark_yes.isVisible()
+    qtbot.mouseClick(w.close_button, Qt.MouseButton.LeftButton)     # answered: done
+    assert not w.isVisible()
+    # Esc while marking: later, not lost.
+    ctl._present(lessons.build(ctl.conn, item))
+    w.answer.setText("hound")
+    w._enter()
+    qtbot.waitUntil(lambda: w.waiting == "self_mark", timeout=5000)
+    qtbot.keyClick(w, Qt.Key.Key_Escape)
+    assert not w.isVisible() and len(json.loads(db.get_state(ctl.conn, "debt", "[]"))) == 1
+    # The close button before answering: later too.
+    ctl._present(lessons.build(ctl.conn, item))
+    qtbot.mouseClick(w.close_button, Qt.MouseButton.LeftButton)
+    assert not w.isVisible()
+    assert [d["item"] for d in json.loads(db.get_state(ctl.conn, "debt", "[]"))] == [item]
+
+
+def test_a_new_sentence_is_read_and_heard_then_counts_as_met(ctl, qtbot, tmp_path):
+    from dateacher import paths
+    from dateacher.courses import progress, store
+    from test_course_flow import course
+    with ctl.conn:
+        store.save(ctl.conn, course(tmp_path), paths.media_dir())
+    ctl.conn.execute("UPDATE texts SET coverage=1")
+    item = progress.next_new(ctl.conn)
+    ctl._present(lessons.build(ctl.conn, item, new=True))
+    w = ctl.window
+    qtbot.waitExposed(w)
+    assert w.answer.isHidden() and w.answered and "The doctor works" in w.result.text()
+    assert "hospital-in" in w.explain.text() and w.prompt.property("long") is False
+    qtbot.keyClick(w, Qt.Key.Key_Return)
+    assert not w.isVisible()
+    assert ctl.conn.execute("SELECT introduced_at FROM items WHERE id=?", (item,)).fetchone()[0]
+
+
+def test_a_snoozed_sentence_comes_back_from_the_debt(ctl, tmp_path):
+    from dateacher import paths
+    from dateacher.courses import store
+    from test_course_flow import course
+    with ctl.conn:
+        store.save(ctl.conn, course(tmp_path), paths.media_dir())
+    item, sid = ctl.conn.execute("SELECT id, ref_id FROM items WHERE kind='sentence' AND "
+                                 "direction='hu_en' ORDER BY ref_id LIMIT 1").fetchone()
+    # A word with the sentence's number, Known: it was looked up instead, and dropped.
+    ctl.conn.execute("UPDATE vocab SET known=1 WHERE id=?", (sid,))
+    ctl.conn.execute("UPDATE items SET fsrs_state='{}', due_at='9999' WHERE id=?", (item,))
+    ctl._owe(lessons.build(ctl.conn, item))
+    lesson = ctl._next_lesson()
+    assert (lesson.item_id, lesson.mode) == (item, "hu_en") and debt.count(ctl.conn) == 0
+
+
+def test_hungarian_letters_can_be_clicked_into_the_answer(ctl, qtbot):
+    en_hu = ctl.conn.execute("SELECT id FROM items WHERE direction='en_hu' AND ref_id="
+                             "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, en_hu))
+    w = ctl.window
+    qtbot.waitExposed(w)
+    assert w.letters.isVisible() and [b.text() for b in w.letter_buttons] == list("áéíóöőúüű")
+    qtbot.keyClicks(w.answer, "kuty")
+    qtbot.mouseClick(w.letter_buttons[0], Qt.MouseButton.LeftButton)                # á
+    qtbot.mouseClick(w.letter_buttons[5], Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.ShiftModifier)                             # Ő
+    assert w.answer.text() == "kutyáŐ" and w.focusWidget() is w.answer
+    hu_en = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                             "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, hu_en))
+    assert not w.letters.isVisible()                 # an English answer doesn't need them
+
+
+def test_settings_say_which_keys_are_stored_without_waiting_for_the_keyring(qtbot, monkeypatch):
+    from dateacher.ai import keys
+    states = {"anthropic": keys.STORED, "nanogpt": keys.NONE, "openrouter": keys.LOCKED,
+              "azure": keys.NONE}
+    monkeypatch.setattr(keys, "state", lambda name: states.get(name, keys.NONE))
+    d = SettingsDialog(config.Config())
+    qtbot.addWidget(d)
+    qtbot.waitUntil(lambda: "locked" in d.key_rows["openrouter"].state.text(), timeout=3000)
+    assert "is stored" in d.key_rows["anthropic"].state.text()
+    assert d.key_rows["anthropic"].remove_button.isEnabled()
+    assert "No key" in d.key_rows["nanogpt"].state.text()
+    assert not d.key_rows["nanogpt"].remove_button.isEnabled()
+    assert "No key" in d.azure_key.state.text()
+    d.course_ratio.setValue(40)
+    d.new_sentences.setValue(3)
+    d._save()
+    saved = config.load()
+    assert (saved.learning.course_ratio, saved.learning.new_sentences_per_day) == (0.4, 3)
+
+
+def test_ctrl_r_records_in_a_lesson_and_hiding_it_lets_go(ctl, qtbot, fake_mic,
+                                                          monkeypatch):
+    monkeypatch.setattr(ctl.audio, "has_audio", lambda: True)    # something to compare to
+    assert ctl.show_lesson()
+    w = ctl.window
+    stopped = []
+    ctl.audio.stop = lambda: stopped.append(True)
+    w.answer.setFocus()
+    qtbot.keyClick(w.answer, Qt.Key.Key_R, Qt.KeyboardModifier.ControlModifier)
+    assert w.recorder.recording() and stopped and w.answer.text() == ""
+    w.recorder._incoming += bytes(range(256)) * 50
+    w.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_R,
+                              Qt.KeyboardModifier.ControlModifier))
+    assert not w.recorder.recording() and w.recorder.has_recording()
+    w.hide()
+    assert not w.recorder.has_recording()
+
+
+EXPLAINED = {"meaning": "A dog.", "structure": "kutya: a noun <stem>.",
+             "examples": [{"hu": "A kutya ugat.", "en": "The dog barks."}],
+             "watch_out": "Not to be confused with kutyus (doggy)."}
+
+
+def _recall_lesson(ctl, qtbot):
+    """Past the new-word lesson for kutya, to the EN -> HU recall."""
+    ctl.show_lesson()
+    qtbot.keyClicks(ctl.window.answer, "kutya")
+    qtbot.keyClick(ctl.window.answer, Qt.Key.Key_Return)
+    qtbot.keyClick(ctl.window, Qt.Key.Key_Return)
+    assert ctl.show_lesson() and ctl.lesson.mode == "en_hu"
+
+
+def test_i_dont_know_shows_the_answer_counts_it_missed_and_explains(ctl, qtbot, monkeypatch):
+    from dateacher import explain
+    asked = []
+
+    def ask(model, prompt, timeout=explain.TIMEOUT):
+        asked.append((model, prompt))
+        return dict(EXPLAINED), "anthropic:test-model"
+
+    monkeypatch.setattr(explain, "ask", ask)
+    w = ctl.window
+    ctl.show_lesson()
+    assert ctl.lesson.mode == "new" and not w.dont_know_button.isVisible()  # answer on show
+    qtbot.keyClicks(w.answer, "kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    qtbot.keyClick(w, Qt.Key.Key_Return)
+    assert ctl.show_lesson() and w.dont_know_button.isVisible()
+    assert "[Ctrl+D] don't know" in w.keys.text()
+    item = ctl.lesson.item_id
+    qtbot.keyClick(w.answer, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+    shown = w.result.text()                          # the answer, after a light bulb
+    assert w.answered and shown.endswith("&nbsp;kutya") and "icon-hint-" in shown
+    assert w.result.accessibleName() == "The answer: kutya"     # what the bulb means
+    assert tuple(ctl.conn.execute("SELECT result, rating, grader_model FROM reviews WHERE "
+                                  "item_id=? ORDER BY id DESC", (item,)).fetchone()) == (
+        "wrong", 1, "dont_know")
+    qtbot.waitUntil(lambda: "How it's built" in w.deep.text(), timeout=3000)
+    assert "&lt;stem&gt;" in w.deep.text() and w.deep_area.isVisible()
+    assert asked[0][0] == ctl.cfg.ai.grader and "The answer: kutya" in asked[0][1]
+    # Shown by itself after "I don't know": the button says so, and hides it (E too).
+    assert w.explain_button.text() == "Hide explanation" and "[E] hide explanation" in \
+        w.keys.text()
+    qtbot.keyClick(w, Qt.Key.Key_E)
+    assert not w.deep_area.isVisible() and w.explain_button.text() == "Show explanation"
+    w.explain_button.click()
+    assert w.deep_area.isVisible() and w.explain_button.text() == "Hide explanation"
+    assert len(asked) == 1                           # shown again, not asked again
+    # The same word another time: explained from what was kept, with no AI call.
+    qtbot.keyClick(w, Qt.Key.Key_Return)
+    ctl.lesson = None
+    ctl._present(lessons.build(ctl.conn, item))
+    w.answer.setText("?")                       # "?" and Enter: I don't know
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert w.answered and "How it's built" in w.deep.text() and len(asked) == 1
+
+
+def test_explain_after_an_answer_and_when_the_ai_fails(ctl, qtbot, monkeypatch):
+    from dateacher import explain
+    from dateacher.ai.client import AIError
+    calls = []
+
+    def ask(model, prompt, timeout=explain.TIMEOUT):
+        calls.append(model)
+        if len(calls) == 1:
+            raise AIError("no API key for Anthropic (Claude) (Settings › AI)")
+        return dict(EXPLAINED), model
+
+    monkeypatch.setattr(explain, "ask", ask)
+    ctl.cfg.ai.explainer = "nanogpt:some/model"
+    _recall_lesson(ctl, qtbot)
+    w = ctl.window
+    qtbot.keyClick(w, Qt.Key.Key_E)            # not answered yet: nothing
+    assert not calls
+    w.answer.setText("kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    qtbot.keyClick(w, Qt.Key.Key_E)
+    qtbot.waitUntil(lambda: "No explanation" in w.deep.text(), timeout=3000)
+    assert "Settings › AI" in w.deep.text() and w.explain_button.isEnabled()
+    assert w.explain_button.text() == "Explain"          # it may work if tried again
+    w.explain_button.click()                     # try again
+    assert w.explain_button.text() == "Explaining…" and not w.explain_button.isEnabled()
+    qtbot.waitUntil(lambda: "Meaning" in w.deep.text(), timeout=3000)
+    assert w.explain_button.text() == "Hide explanation" and w.explain_button.isEnabled()
+    assert calls == ["nanogpt:some/model"] * 2
+
+
+def test_a_late_explanation_is_kept_but_not_shown_on_the_next_lesson(ctl, qtbot):
+    from dateacher import explain
+    _recall_lesson(ctl, qtbot)
+    w = ctl.window
+    w.answer.setText("kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    key = explain.key_for(ctl.conn, ctl.lesson)
+    ctl.explain_serial = 5
+    qtbot.keyClick(w, Qt.Key.Key_Return)         # the lesson is over
+    ctl._explained(5, (key, dict(EXPLAINED), "anthropic:x"))
+    assert explain.cached(ctl.conn, key)["meaning"] == "A dog."
+
+
+def test_next_catches_up_first_then_keeps_going_and_the_timing_holds(ctl, qtbot):
+    from datetime import timedelta
+
+    from dateacher.gui.app import now_local
+    w = ctl.window
+    gap = timedelta(minutes=ctl.cfg.schedule.min_gap_minutes)
+    assert ctl.show_lesson() and ctl.lesson.mode == "new"       # kutya, new
+    qtbot.keyClicks(w.answer, "kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert "[N] next (1 due)" in w.keys.text()     # its other direction is due now
+    first = ctl.lesson.item_id
+    qtbot.keyClick(w, Qt.Key.Key_N)
+    # What's owed comes first, though a new word (Mert) is waiting.
+    assert w.isVisible() and ctl.lesson.mode == "en_hu" and ctl.lesson.item_id != first
+    assert ctl.next_at >= now_local() + gap - timedelta(seconds=5)   # counted from now
+    w.answer.insert("kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert "[N] next  " in w.keys.text() and "due)" not in w.keys.text()   # caught up
+    qtbot.keyClick(w, Qt.Key.Key_N)                 # ...and Next keeps going: something new
+    assert w.isVisible() and ctl.lesson.mode == "new" and ctl.lesson.hu == "Mert"
+    qtbot.keyClicks(w.answer, "Mert")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    before = now_local()
+    qtbot.keyClick(w, Qt.Key.Key_Return)            # Got it: the automatic one still comes,
+    assert not w.isVisible()                        # at the usual gap after this lesson
+    assert before + gap - timedelta(seconds=5) <= ctl.next_at
+
+
+def test_next_takes_a_missed_lesson_first(ctl, qtbot):
+    w = ctl.window
+    vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='mert'").fetchone()[0]
+    item = ctl.conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                            (vid,)).fetchone()[0]
+    ctl._owe(lessons.build(ctl.conn, item, new=True))       # a snoozed lesson
+    assert debt.count(ctl.conn) == 1
+    ctl.cfg.learning.phrase_of_the_day = False
+    vid_k = ctl.conn.execute("SELECT id FROM vocab WHERE key='kutya'").fetchone()[0]
+    kutya = ctl.conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                             (vid_k,)).fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, kutya, new=True))
+    qtbot.keyClicks(w.answer, "kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert "(2 due)" in w.keys.text()              # the missed one, and kutya's other way
+    qtbot.keyClick(w, Qt.Key.Key_N)
+    assert ctl.lesson.item_id == item and debt.count(ctl.conn) == 0
+
+
+def test_a_snoozed_word_flagged_since_waits_with_its_flag(ctl):
+    item, vid = ctl.conn.execute("SELECT id, ref_id FROM items WHERE kind='vocab' AND "
+                                 "direction='hu_en' ORDER BY id LIMIT 1").fetchone()
+    ctl.conn.execute("UPDATE items SET fsrs_state='{}', due_at='9999' WHERE id=?", (item,))
+    ctl._owe(lessons.build(ctl.conn, item))
+    with ctl.conn:
+        lessons.flag(ctl.conn, vid)
+    lesson = ctl._next_lesson()
+    assert lesson is None or lesson.vocab_id != vid
+    assert debt.count(ctl.conn) == 0
+
+
+def test_no_microphone_when_there_is_nothing_to_compare_with(ctl, fake_mic):
+    """Recording yourself is for hearing yourself next to the recording: none, no mic,
+    and Ctrl+R does nothing."""
+    assert ctl.show_lesson()
+    w = ctl.window
+    assert not ctl.audio.has_audio()
+    assert not w.recording.isVisibleTo(w) and not w.play_button.isVisibleTo(w)
+    w.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_R,
+                              Qt.KeyboardModifier.ControlModifier))
+    assert not w.recorder.recording()
+
+
+def test_a_gap_fill_says_what_goes_in_the_blank(ctl):
+    """"___ megyek. (Ödön)" read as if Ödön came after megyek."""
+    from dateacher import lessons
+    from dateacher.grammar import syllabus
+    syllabus.sync(ctl.conn, syllabus.load())
+    item = ctl.conn.execute("SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+                            "WHERE g.key='vowel_harmony'").fetchone()[0]
+    payload = {"type": "cloze_suffix", "prompt_hu": "___ megyek. (Ödön)",
+               "prompt_en": "I'm going to Ödön's.", "full_sentence_hu": "Ödönhöz megyek.",
+               "base_form": "Ödön", "accepted_answers": ["Ödönhöz"], "hint": "",
+               "explanation": "", "content_words": ["megy"], "new_words": [],
+               "register": "te"}
+    ctl.conn.execute("DELETE FROM exercises")       # not the syllabus's own, made at start
+    ctl.conn.execute("INSERT INTO exercises(item_id, type, payload, status, created_at) "
+                     "VALUES(?, 'cloze_suffix', ?, 'ready', 'x')", (item, json.dumps(payload)))
+    lesson = lessons.build(ctl.conn, item)
+    assert lesson.prompt == "___ megyek."
+    assert lesson.instruction.splitlines()[-2:] == [
+        "Put Ödön (a name) in the blank, in the right form (the whole word, or just its "
+        "ending).", "I'm going to Ödön's."]
+    for typed in ("Ödönhöz", "höz", "Ödönhöz megyek", "ödönhöz megyek."):
+        assert lessons.grade_answer(lesson, typed).result == "correct", typed
+    assert lessons.grade_answer(lesson, "ödön megyek").result == "wrong"
+    payload["base_gloss"] = "a man's name"
+    ctl.conn.execute("UPDATE exercises SET payload=?", (json.dumps(payload),))
+    assert "Put Ödön (a man's name) in" in lessons.build(ctl.conn, item).instruction
+
+
+def test_on_a_recall_card_the_microphone_comes_with_play_after_answering(ctl, qtbot,
+                                                                       monkeypatch):
+    """EN -> HU: the recording would give the answer away, so it waits for the answer;
+    the microphone with it (before, there's nothing to compare with)."""
+    from dateacher import lessons
+    monkeypatch.setattr(ctl.audio, "has_audio", lambda: True)
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='en_hu' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    w = ctl.window
+    assert not w.play_button.isVisibleTo(w) and not w.recording.isVisibleTo(w)
+    qtbot.keyClicks(w.answer, "kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert w.play_button.isVisibleTo(w) and w.recording.isVisibleTo(w)
+
+
+def test_a_reply_card_counts_its_replays_and_shows_what_was_said(ctl, qtbot):
+    from dateacher import textnorm
+    from dateacher.grammar import syllabus
+    points = syllabus.load()
+    syllabus.sync(ctl.conn, points)
+    syllabus.sync_examples(ctl.conn, points)
+    for hu in ("Köszönöm.", "Szívesen.", "Hogy hívnak?"):
+        ctl.conn.execute("INSERT INTO vocab(key, hu, en, created_at, updated_at) "
+                         "VALUES(?, ?, 'x', 'x', 'x')", (textnorm.normalize_answer(hu), hu))
+        ctl.conn.execute("INSERT INTO items(kind, ref_id, direction, fsrs_state) VALUES("
+                         "'vocab', last_insert_rowid(), 'hu_en', '{}')")
+    item, first = ctl.conn.execute(
+        "SELECT i.id, min(e.id) FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+        "JOIN exercises e ON e.item_id=i.id WHERE g.key='listen_and_answer'").fetchone()
+    ctl._present(lessons.build(ctl.conn, item, exercise_id=first))
+    w = ctl.window
+    qtbot.waitExposed(w)
+    assert ctl.lesson.mode == "reply"                 # no recording: read and answered
+    w.replay.emit()
+    w.replay.emit()                                  # played twice before answering
+    right = str(["1", "2"][ctl.lesson.instruction.index("Szívesen.")
+                           > ctl.lesson.instruction.index("Hogy hívnak?")])
+    w.answer.setText(right)
+    w._enter()
+    qtbot.waitUntil(lambda: w.answered, timeout=5000)
+    w.replay.emit()                                  # after the answer: not counted
+    assert w.result.property("grade") == "correct"
+    assert w.prompt.accessibleName() == "Köszönöm."  # what was said, now shown
+    assert "You heard: Köszönöm. = Thank you." in w.explain.text()
+    qtbot.keyClick(w, Qt.Key.Key_Return)
+    assert ctl.conn.execute("SELECT mode, result, replays FROM reviews").fetchone()[:] == (
+        "reply", "correct", 2)
+
+
+def test_a_reply_in_your_own_words_goes_to_the_grader_and_is_kept(ctl, qtbot, monkeypatch):
+    from dateacher import textnorm
+    from dateacher.grammar import syllabus
+    from dateacher.grammar.grader import Verdict
+    from dateacher.gui import app as app_module
+    asked = []
+
+    def grade(model, task, expected, answer, **k):
+        asked.append((task, answer))
+        return Verdict("variant", "It also answers thanks.", True, "m", 0.1)
+
+    monkeypatch.setattr(app_module.ai_grader, "grade", grade)
+    ctl.cfg.ai.grader = "anthropic:claude-opus-5-5"
+    points = syllabus.load()
+    syllabus.sync(ctl.conn, points)
+    syllabus.sync_examples(ctl.conn, points)
+    for hu in ("Köszönöm.", "Szívesen.", "Hogy hívnak?"):
+        ctl.conn.execute("INSERT INTO vocab(key, hu, en, created_at, updated_at) "
+                         "VALUES(?, ?, 'x', 'x', 'x')", (textnorm.normalize_answer(hu), hu))
+        ctl.conn.execute("INSERT INTO items(kind, ref_id, direction, fsrs_state) VALUES("
+                         "'vocab', last_insert_rowid(), 'hu_en', '{}')")
+    item, first = ctl.conn.execute(
+        "SELECT i.id, min(e.id) FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+        "JOIN exercises e ON e.item_id=i.id WHERE g.key='listen_and_answer'").fetchone()
+    w = ctl.window
+    ctl._present(lessons.build(ctl.conn, item, exercise_id=first))
+    w.answer.setText("Szóra sem érdemes.")
+    w._enter()
+    qtbot.waitUntil(lambda: w.answered, timeout=5000)
+    assert "Accepted" in w.result.text()
+    assert asked[0][1] == "Szóra sem érdemes." and "Köszönöm." in asked[0][0]
+    syllabus.sync_examples(ctl.conn, syllabus.load())         # the next start keeps it
+    lesson = lessons.build(ctl.conn, item, exercise_id=first)
+    assert lessons.grade_answer(lesson, "Szóra sem érdemes.").result == "correct"
+    ctl._present(lesson)
+    w.answer.setText("Hogy hívnak?")                        # the other choice: no question
+    w._enter()
+    assert w.answered and w.result.property("grade") == "wrong" and len(asked) == 1
+
+
+def _silent_wav() -> bytes:
+    """A real tenth of a second of silence: the player opens what a test gives it, and a
+    file FFmpeg can't read leaves its decoder busy when the test ends."""
+    import struct
+    pcm = b"\0\0" * 1600
+    return (b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt "
+            + struct.pack("<IHHIIHH", 16, 1, 1, 16000, 32000, 2, 16)
+            + b"data" + struct.pack("<I", len(pcm)) + pcm)
+
+
+# -- another speaker ------------------------------------------------------------------------
+
+def _heard(ctl, *files):
+    from dateacher import paths
+    paths.ensure_dir(paths.media_dir())
+    for f in files:
+        (paths.media_dir() / f).write_bytes(_silent_wav())
+    vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='kutya'").fetchone()[0]
+    ctl.conn.execute("UPDATE vocab SET audio=? WHERE id=?", (json.dumps(list(files)), vid))
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id=?",
+                            (vid,)).fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item, listen=True))   # heard, then typed
+    assert ctl.lesson.mode == "listen"
+    return ctl.window
+
+
+def test_another_speaker_plays_the_next_recording_and_play_the_same(ctl, qtbot, monkeypatch):
+    monkeypatch.setattr(ctl, "speech_engine", lambda: None)
+    w = _heard(ctl, "kutya1.wav", "kutya2.wav")
+    assert w.voice_button.isVisibleTo(w) and w.speaker.isHidden()
+    assert ctl.audio.current() == "kutya1.wav"
+    qtbot.keyClick(w.answer, Qt.Key.Key_Space,
+                   Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
+    assert ctl.audio.current() == "kutya2.wav"
+    assert w.speaker.text() == "Now: recording 2 of 2" and not w.speaker.isHidden()
+    qtbot.keyClick(w.answer, Qt.Key.Key_Space, Qt.KeyboardModifier.ControlModifier)
+    assert ctl.audio.current() == "kutya2.wav"                 # Play: the same speaker
+    w._another_speaker()
+    assert ctl.audio.current() == "kutya1.wav"                 # no voices: round again
+    assert ctl.lesson.replays == 3
+
+
+def test_one_recording_and_no_voices_says_where_more_come_from(ctl, qtbot, monkeypatch):
+    monkeypatch.setattr(ctl, "speech_engine", lambda: None)
+    w = _heard(ctl, "kutya1.wav")
+    w._another_speaker()
+    assert ctl.audio.current() == "kutya1.wav" and "Settings › Audio" in w.speaker.text()
+
+
+def test_another_speaker_makes_a_voice_not_heard_yet(ctl, qtbot, monkeypatch):
+    from dateacher import db, paths
+    from dateacher.gui import app as app_module
+    tts = app_module.tts_cache
+    engine = tts.Engine("piper", ["hu_HU-anna-medium", "hu_HU-imre-medium"])
+    monkeypatch.setattr(ctl, "speech_engine", lambda: engine)
+    monkeypatch.setattr(tts, "available_voices", lambda e: list(e.voices))
+    made = []
+
+    def speak_as(conn, text, e, voice):
+        made.append((text, voice))
+        name = f"tts/{voice}.wav"
+        paths.ensure_dir(paths.media_dir() / "tts")
+        (paths.media_dir() / name).write_bytes(_silent_wav())
+        conn.execute("INSERT INTO audio_cache(hash, text, voice, path, created_at) "
+                     "VALUES(?, ?, ?, ?, ?)", (tts.key(text, voice), text, voice, name,
+                                               db.iso(db.now())))
+        return name
+
+    monkeypatch.setattr(tts, "speak_as", speak_as)
+    w = _heard(ctl, "kutya1.wav")
+    w._another_speaker()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Anna"), timeout=5000)
+    assert made == [("kutya", "hu_HU-anna-medium")]
+    assert w.speaker.text() == "Now: Anna, female (a computer voice)"
+    assert ctl.audio.current() == "tts/hu_HU-anna-medium.wav" and w.voice_button.isEnabled()
+    w._another_speaker()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Imre"), timeout=5000)
+    assert w.speaker.text() == "Now: Imre, male (a computer voice)"
+    w._another_speaker()                                    # every voice heard: round
+    assert ctl.audio.current() == "kutya1.wav" and w.speaker.text() == "Now: recording 1 of 1"
+    # The next time it's asked, the voices made are there at once.
+    _heard(ctl, "kutya1.wav")
+    w._another_speaker()
+    assert ctl.audio.current() == "tts/hu_HU-anna-medium.wav" and len(made) == 2
+
+
+def test_a_voice_that_fails_or_hangs_gives_the_button_back(ctl, qtbot, monkeypatch):
+    from dateacher.gui import app as app_module
+    tts = app_module.tts_cache
+    engine = tts.Engine("piper", ["hu_HU-imre-medium"])
+    monkeypatch.setattr(ctl, "speech_engine", lambda: engine)
+    monkeypatch.setattr(tts, "available_voices", lambda e: list(e.voices))
+
+    def broken(*a):
+        raise tts.TTSError("Piper or the voice isn't installed")
+
+    monkeypatch.setattr(tts, "speak_as", broken)
+    w = _heard(ctl, "kutya1.wav")
+    w._another_speaker()
+    qtbot.waitUntil(lambda: "No other voice" in w.speaker.text(), timeout=5000)
+    assert "isn't installed" in w.speaker.text() and w.voice_button.isEnabled()
+    limits = []
+    monkeypatch.setattr(app_module, "VOICE_SLACK", 0.05)
+    monkeypatch.setattr(tts, "render_limit", lambda engine: limits.append(engine) or 0.0)
+    release = __import__("threading").Event()
+    monkeypatch.setattr(tts, "speak_as", lambda *a: release.wait(5) and None)
+    w._another_speaker()
+    assert not w.voice_button.isEnabled() and "Making another voice" in w.speaker.text()
+    qtbot.waitUntil(lambda: w.voice_button.isEnabled(), timeout=5000)
+    assert "took too long" in w.speaker.text() and limits == ["piper"]   # its own limit
+    release.set()
+
+
+def test_a_new_words_compare_word_comes_after_it_and_is_no_speaker(ctl, qtbot, monkeypatch):
+    monkeypatch.setattr(ctl, "speech_engine", lambda: None)
+    from dateacher import paths
+    paths.ensure_dir(paths.media_dir())
+    for f in ("sok.wav", "szia.wav"):
+        (paths.media_dir() / f).write_bytes(_silent_wav())
+    aside = []
+    monkeypatch.setattr(ctl.audio, "play_aside", aside.append)
+    lesson = lessons.build(ctl.conn, ctl.conn.execute(
+        "SELECT i.id FROM items i JOIN vocab v ON v.id=i.ref_id WHERE v.key='kutya' AND "
+        "i.direction='hu_en'").fetchone()[0])
+    lesson.mode, lesson.audio, lesson.compare_audio = "new", ["sok.wav"], ["szia.wav"]
+    ctl._present(lesson)
+    w = ctl.window
+    assert ctl.audio.current() == "sok.wav" and not aside       # heard as it opens
+    w.replay.emit()
+    assert aside == ["szia.wav"]                                # then the one it's mixed with
+    w.replay.emit()
+    assert aside == ["szia.wav"] and ctl.audio.current() == "sok.wav"   # the word again
+    w._another_speaker()                                      # no other speaker of sok
+    assert ctl.audio.files == ["sok.wav"] and "Settings › Audio" in w.speaker.text()
+
+
+def test_k_on_a_grammar_question_marks_its_point_known_and_suggests_the_next(ctl, qtbot,
+                                                                            monkeypatch):
+    from dateacher.grammar import course, syllabus
+    activity = probe.Activity()                  # the desktop checks answer at once
+    monkeypatch.setattr(ctl.desktop, "check",
+                        lambda: ctl.desktop.checked.emit(activity) or True)
+    points = syllabus.load()
+    syllabus.sync(ctl.conn, points)
+    syllabus.sync_examples(ctl.conn, points)
+    course.finish(ctl.conn, "endings_and_vowels")
+    item = course.item_for(ctl.conn, "vowel_harmony")
+    ctl._present(lessons.build(ctl.conn, item))
+    w = ctl.window
+    w.answer.setText(ctl.lesson.accepted[0])
+    w._enter()
+    assert w.known_button.isVisible() and "[K] mark Known" in w.keys.text()
+    assert "grammar point" in w.known_button.toolTip()
+    qtbot.keyClick(w, Qt.Key.Key_K)
+    assert course.point_state(ctl.conn, "vowel_harmony") == "known"
+    ctl.cfg.schedule.active_hours = "00:00-00:00"
+    ctl._tick()
+    assert "next lesson:" not in ctl.last_notice
+    qtbot.keyClick(w, Qt.Key.Key_K)                          # undone
+    assert course.point_state(ctl.conn, "vowel_harmony") == "learning"
+    qtbot.keyClick(w, Qt.Key.Key_K)
+    ctl.show_grammar()
+    ctl._finished()
+    ctl._tick()
+    assert "next lesson:" not in ctl.last_notice            # another study window is open
+    ctl.pause("indefinitely")
+    ctl.grammar_window.close()
+    ctl._tick()
+    assert "next lesson:" not in ctl.last_notice
+    ctl.resume()
+    activity.fullscreen = True                   # a film: the advice waits
+    ctl._tick()
+    assert "next lesson:" not in ctl.last_notice
+    ctl._tick()                                  # and isn't asked about at every tick
+    assert ctl.advice_recheck_at is not None
+    activity.fullscreen = False
+    ctl.advice_recheck_at -= timedelta(minutes=2)    # a while later
+    ctl._tick()
+    assert "next lesson: 2." in ctl.last_notice
+
+
+def test_after_switching_to_mai_another_speaker_still_reaches_imre(ctl, qtbot, monkeypatch):
+    from dateacher import db, paths
+    from dateacher.gui import app as app_module
+    tts = app_module.tts_cache
+    mai = tts.Engine("nanogpt", ["hu-HU-Bence:MAI-Voice-2.1-Flash"])
+    monkeypatch.setattr(ctl, "speech_engine", lambda: mai)
+    monkeypatch.setattr(tts.piper, "binary", lambda: paths.media_dir())
+    monkeypatch.setattr(tts.piper, "installed_voices", lambda: ["hu_HU-imre-medium"])
+    makers = []
+
+    def speak_as(conn, text, e, voice):
+        makers.append((e.engine, voice))
+        name = f"tts/{voice}.wav"
+        paths.ensure_dir(paths.media_dir() / "tts")
+        (paths.media_dir() / name).write_bytes(_silent_wav())
+        conn.execute("INSERT INTO audio_cache(hash, text, voice, path, created_at) "
+                     "VALUES(?, ?, ?, ?, ?)", (tts.key(text, voice), text, voice, name,
+                                               db.iso(db.now())))
+        return name
+
+    monkeypatch.setattr(tts, "speak_as", speak_as)
+    w = _heard(ctl, "kutya1.wav")
+    w._another_speaker()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Bence"), timeout=5000)
+    w._another_speaker()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Imre"), timeout=5000)
+    assert makers == [("nanogpt", "hu-HU-Bence:MAI-Voice-2.1-Flash"),
+                      ("piper", "hu_HU-imre-medium")]
+
+
+def test_q_asks_about_the_card_with_what_was_typed(ctl, qtbot, monkeypatch):
+    from dateacher import ask
+    told = []
+    monkeypatch.setattr(ask, "ask", lambda model, chat, timeout=0: (
+        told.append(chat.context) or "Because.", "m"))
+    ctl.cfg.ai.explainer = "nanogpt:some/model"
+    _recall_lesson(ctl, qtbot)
+    w = ctl.window
+    w.answer.setText("kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    assert w.ask_button.isVisible() and "[Q] ask" in w.keys.text()
+    qtbot.keyClick(w, Qt.Key.Key_Q)
+    a = ctl.ask_window
+    assert a is not None and a.isVisible() and "kutya" in a.about.text()
+    a.input.setText("Why?")
+    a.send()
+    qtbot.waitUntil(lambda: "Because." in a.talk.toPlainText(), timeout=3000)
+    assert "The learner typed: kutya" in told[0] and "The answer: kutya" in told[0]
+    a.close()
+
+
+def test_text_can_be_selected_and_typing_still_answers(ctl, qtbot):
+    _recall_lesson(ctl, qtbot)
+    w = ctl.window
+    qtbot.waitExposed(w)
+    for label in (w.prompt, w.instruction, w.result, w.explain, w.deep):
+        assert label.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
+    w.prompt.setFocus()                              # clicked to select the prompt
+    qtbot.keyClicks(w.prompt, "ku")
+    assert w.answer.text() == "ku"                  # typed into the answer, not lost
+
+
+def test_a_lists_rows_copy_as_plain_text(qapp, qtbot):
+    from PySide6.QtWidgets import QApplication, QListWidget, QListWidgetItem
+
+    from dateacher.gui.course_window import BLOCK
+    view = QListWidget()
+    qtbot.addWidget(view)
+    view.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection)
+    for html_, text in (("<b>Teacher</b>: Szia!", ""), ("", "plain row")):
+        item = QListWidgetItem(text)
+        if html_:
+            item.setData(BLOCK, html_)
+        view.addItem(item)
+    view.show()
+    view.selectAll()
+    from PySide6.QtGui import QKeySequence
+    copy = next(a for a in view.actions() if a.text() == "Copy")   # its menu, and Ctrl+C
+    assert copy.shortcut() == QKeySequence(QKeySequence.StandardKey.Copy)
+    copy.trigger()
+    assert QApplication.clipboard().text() == "Teacher: Szia!\nplain row"
+
+
+def test_any_speaker_can_be_chosen_and_play_repeats_it(ctl, qtbot, monkeypatch):
+    from dateacher import db, paths
+    from dateacher.gui import app as app_module
+    tts = app_module.tts_cache
+    engine = tts.Engine("piper", ["hu_HU-imre-medium", "hu_HU-anna-medium"])
+    monkeypatch.setattr(ctl, "speech_engine", lambda: engine)
+    monkeypatch.setattr(tts, "available_voices", lambda e: list(e.voices))
+    # Observe the file sent for playback on each click, including a replay that
+    # leaves the selected name unchanged. No native decoder is needed for the menu.
+    played = []
+    monkeypatch.setattr(ctl.audio, "_start", played.append)
+    made = []
+
+    def speak_as(conn, text, e, voice):
+        made.append(voice)
+        name = f"tts/{voice}.wav"
+        paths.ensure_dir(paths.media_dir() / "tts")
+        (paths.media_dir() / name).write_bytes(_silent_wav())
+        conn.execute("INSERT INTO audio_cache(hash, text, voice, path, created_at) "
+                     "VALUES(?, ?, ?, ?, ?)", (tts.key(text, voice), text, voice, name,
+                                               db.iso(db.now())))
+        return name
+
+    monkeypatch.setattr(tts, "speak_as", speak_as)
+    speak_as(ctl.conn, "kutya", engine, "hu_HU-imre-medium")      # made on an earlier day
+    made.clear()
+    w = _heard(ctl, "kutya1.wav", "kutya2.wav")
+    assert ctl._speakers() == [
+        ("Recording 1", "kutya1.wav", True), ("Recording 2", "kutya2.wav", False),
+        ("Imre, male (a computer voice)", "tts/hu_HU-imre-medium.wav", False),
+        ("Anna, female (a computer voice), made when chosen", "voice:hu_HU-anna-medium",
+         False)]
+    w._fill_speakers()                                     # the menu, as it opens
+    texts = [a.text() for a in w.voice_menu.actions() if a.text()]
+    assert texts[0].startswith("Next speaker") and "Recording 2" in texts
+    next(a for a in w.voice_menu.actions() if a.text() == "Recording 2").trigger()
+    assert ctl.audio.current() == "kutya2.wav" and w.speaker.text() == "Now: recording 2 of 2"
+    w.speaker_chosen.emit("tts/hu_HU-imre-medium.wav")      # one made before: at once
+    assert ctl.audio.current() == "tts/hu_HU-imre-medium.wav" and not made
+    qtbot.keyClick(w.answer, Qt.Key.Key_Space, Qt.KeyboardModifier.ControlModifier)
+    assert ctl.audio.current() == "tts/hu_HU-imre-medium.wav"   # Play: the one chosen
+    w.speaker_chosen.emit("kutya1.wav")                     # back to the first
+    assert ctl.audio.current() == "kutya1.wav"
+    w.speaker_chosen.emit("voice:hu_HU-anna-medium")        # made when chosen
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Anna"), timeout=5000)
+    assert made == ["hu_HU-anna-medium"]
+    assert played == ["kutya1.wav", "kutya2.wav", "tts/hu_HU-imre-medium.wav",
+                      "tts/hu_HU-imre-medium.wav", "kutya1.wav", "tts/hu_HU-anna-medium.wav"]
+    assert ("Anna, female (a computer voice)", "tts/hu_HU-anna-medium.wav", True) in \
+        ctl._speakers()
+
+
+def test_a_new_word_is_heard_as_its_card_opens(ctl, qtbot, monkeypatch):
+    """Like a new sentence: heard before it's typed, without pressing Play."""
+    monkeypatch.setattr(ctl, "speech_engine", lambda: None)
+    from dateacher import paths
+    paths.ensure_dir(paths.media_dir())
+    (paths.media_dir() / "kutya.wav").write_bytes(_silent_wav())
+    vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='kutya'").fetchone()[0]
+    ctl.conn.execute("UPDATE vocab SET audio=? WHERE id=?", (json.dumps(["kutya.wav"]), vid))
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id=?",
+                            (vid,)).fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item, new=True))
+    assert ctl.lesson.mode == "new" and ctl.audio.current() == "kutya.wav"
+    assert ctl.audio.index == 0                             # played, not just loaded
+
+
+def test_the_upgrade_says_once_what_it_took_off(ctl):
+    from dateacher import db
+    db.set_state(ctl.conn, db.UPGRADE_NOTE, json.dumps({"recordings": 2, "pictures": 185}))
+    ctl._upgrade_note()
+    assert "2 recordings and 185 pictures" in ctl.last_notice
+    assert "Import from this folder" in ctl.last_notice
+    ctl.last_notice = ""
+    ctl._upgrade_note()
+    assert ctl.last_notice == ""                       # once
+
+
+def test_a_fresh_start_says_once_where_the_old_word_list_is(ctl):
+    from dateacher import db
+    db.set_state(ctl.conn, db.FRESH_NOTE, "/home/you/backups/before-separate-decks/old.db")
+    ctl._fresh_note()
+    assert "keeps each deck apart" in ctl.last_notice
+    assert "/home/you/backups/before-separate-decks/old.db" in ctl.last_notice
+    ctl.last_notice = ""
+    ctl._fresh_note()
+    assert ctl.last_notice == ""                       # once
+
+
+def test_an_understandable_answer_is_yellow_and_comes_back_sooner(ctl, qtbot, monkeypatch):
+    from dateacher.grammar.grader import Verdict
+    from dateacher.gui import app as app_module
+    monkeypatch.setattr(app_module.ai_grader, "grade", lambda *a, **k: Verdict(
+        "understood", "kutyát, with the -t: Látom a kutyát.", False, "m", 0.1))
+    ctl.cfg.ai.grader = "anthropic:claude-opus-5-5"
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='en_hu' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    ctl.window.answer.setText("kutyaa")
+    ctl.window._enter()
+    qtbot.waitUntil(lambda: ctl.window.answered, timeout=5000)
+    w = ctl.window
+    assert w.result.text().count("Understandable — better: kutya") == 1
+    assert w.result.property("grade") == "accent"                  # yellow, not red
+    assert "Látom a kutyát" in w.explain.text()
+    assert ctl.conn.execute("SELECT result, rating FROM reviews").fetchone()[:] == (
+        "understood", 2)                                           # Hard
+    assert "kutyaa" not in lessons.build(ctl.conn, item).accepted  # never kept as right
+
+
+def test_the_menu_offers_only_what_has_something_in_it(ctl):
+    """No course imported, no phrase: Stories and dialogues and Learn a useful phrase
+    aren't in the menu. They come as soon as there is something, when the menu opens."""
+    menu = ctl.tray.contextMenu()
+    menu.aboutToShow.emit()
+    assert not ctl.courses_action.isVisible() and not ctl.phrase_action.isVisible()
+    assert ctl.courses_action in menu.actions()          # hidden, not gone
+    ctl.conn.execute("INSERT INTO texts(key, course, kind, title, ord, imported_at) "
+                     "VALUES ('c/1', 'A course', 'story', 'One', 1, '2026-01-01')")
+    ctl.conn.execute("UPDATE vocab SET kind='phrase' WHERE key='mert'")
+    menu.aboutToShow.emit()
+    assert ctl.courses_action.isVisible() and ctl.phrase_action.isVisible()
+    ctl.conn.execute("UPDATE vocab SET known=1 WHERE kind='phrase'")      # all known
+    menu.aboutToShow.emit()
+    assert ctl.courses_action.isVisible() and not ctl.phrase_action.isVisible()
+
+
+def test_a_long_import_result_is_in_sight(qapp, qtbot):
+    """The form scrolls (a small screen at a large size); a result that makes it longer
+    grows the window where the screen has room, and is scrolled into sight."""
+    d = ImportDialog(config.Config())
+    qtbot.addWidget(d)
+    d.show()
+    qtbot.waitExposed(d)
+    before = d.height()
+    d._say("Imported. " + "A long line about what was imported and what wasn't. " * 30,
+           "correct")
+    qtbot.waitUntil(lambda: not d.result.visibleRegion().isEmpty(), timeout=3000)
+    assert d.height() >= before
+    assert d.height() <= d.screen().availableGeometry().height()
+
+
+def test_the_first_ai_offer_says_what_works_without_a_key(ctl, monkeypatch):
+    """No key: the offer names what needs none (the grammar lessons and the café
+    conversation among them) apart from what needs one."""
+    from dateacher.gui import app as app_module
+    monkeypatch.setattr(app_module.ai_keys, "peek", lambda name: "")
+    ctl.offer_ai()
+    text = ctl.ai_box.text()
+    offline, paid = text.split("\n\n", 1)
+    assert "need no AI" in offline
+    assert "grammar lessons" in offline and "café conversation" in offline
+    assert "API key" in paid and "café" not in paid
+    ctl.ai_box.done(0)

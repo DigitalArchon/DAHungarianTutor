@@ -1,0 +1,33 @@
+Licence texts the DAHungarianTutor AppImage carries for parts that bring none of their own
+into the image, and where each was taken from. build.sh copies the *.txt files to
+usr/share/licenses/dateacher/texts/ and runtime/ to usr/share/licenses/dateacher/runtime/;
+THIRD-PARTY-NOTICES.md (beside this folder) says which part each one covers.
+
+GPL-2.0.txt, LGPL-2.1.txt, LGPL-3.0.txt, MPL-2.0.txt
+    /usr/share/common-licenses/{GPL-2,LGPL-2.1,LGPL-3,MPL-2.0} of Debian's base-files:
+    the licence texts as the FSF and Mozilla publish them. (GPL-3.0.txt is DAHungarianTutor's
+    own LICENSE, the same text.)
+
+OpenSSL-1.1.1.txt, bzip2-1.0.6.txt, libffi-3.1.txt
+    The licences of the libraries in python-appimage's python3.12.15 manylinux_2_28
+    build (sha256 929ce69b45955bfc74af81fd65a65c3ad240593c99b3574466a94ebf0f987ebf):
+    OpenSSL 1.1.1k, bzip2 1.0.6 and libffi 3.1. The same texts as SealedLore's
+    AppImage, which has the same Python base.
+
+runtime/
+    The AppImage type2-runtime 20251108 (runtime-x86_64, sha256
+    2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d), built from commit
+    dd6cebedcbddde9c82f89b011e8e1d40b6e43868 of https://github.com/AppImage/type2-runtime,
+    and what is linked into it. The same texts as DA Privacy Kit's and DA Assistant's
+    AppImages, which use the same runtime release:
+      LICENSE          type2-runtime's own (MIT), LICENSE at that commit
+                       (sha256 aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1)
+      libfuse/         LICENSE, LGPL2.txt and AUTHORS of libfuse 3.15.0's release archive
+      squashfuse/      LICENSE of squashfuse 0.5.2
+      zstd/            LICENSE of zstd 1.5.6
+      zlib/            LICENSE of zlib 1.3.1
+      mimalloc/        LICENSE of mimalloc 2.1.7
+      musl/            COPYRIGHT of musl 1.2.5
+
+When build.sh moves to another Python base or runtime release, take these again
+from the new one.

@@ -1,0 +1,743 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Build a lesson from an item, grade it, and record how it went.
+
+Lesson modes:
+  new      a word seen for the first time: shown with its meaning, typed once
+  hu_en    Hungarian shown, type the English
+  en_hu    English shown, type the Hungarian
+  grammar  a generated exercise for a grammar point (cloze or translation)
+
+Grading is local first (exact, then accents). When that says wrong and the
+lesson allows free text (ai_task is set), the controller may ask the AI grader
+and record its verdict instead; see grammar/grader.py.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from fsrs import Card
+
+from . import corrections, db, srs, textnorm
+from .grader import Grade, english_forms, grade
+from .tts import cache as tts_cache
+
+
+@dataclass
+class Lesson:
+    item_id: int
+    vocab_id: int | None
+    mode: str                   # new | read | hu_en | en_hu | grammar | listen | phrase | question
+    prompt: str
+    instruction: str
+    tag: str                    # shown top right, e.g. "HU → EN · noun"
+    accepted: list[str]
+    english_answer: bool
+    hu: str
+    en: str
+    explanation: str
+    more: list[str] = field(default_factory=list)
+    audio: list[str] = field(default_factory=list)
+    images: list[str] = field(default_factory=list)
+    shown_at: datetime | None = None
+    started_at: datetime | None = None      # the first key pressed in the answer
+    submitted_at: datetime | None = None    # Enter: the time stops (not after the grader)
+    hints: int = 0
+    replays: int = 0            # played again (Ctrl+Space) before answering
+    exercise_id: int | None = None
+    exercise_type: str = ""
+    base_form: str = ""         # a cloze's dictionary form: typing just the ending works
+    hint_text: str = ""         # the exercise's own hint, shown on the first Tab
+    ai_task: str = ""           # for the AI grader; empty: exact answers only
+    # Graded by the AI even with ai.grade = "translations": a translation, or an answer
+    # in your own words.
+    translation: bool = False
+    new_point: bool = False
+    highlight: list[str] = field(default_factory=list)   # spellings to underline (sounds.py)
+    # A word met before, with a sound this one is easily mixed up with: Ctrl+Space plays
+    # it after this word (sounds.py). Not one of this word's speakers.
+    compare_audio: list[str] = field(default_factory=list)
+    # A reply card: the choice that doesn't fit (and its number), never sent to the
+    # grader; a name in the reply that stands for any name (Anna vagyok), and the words
+    # that aren't names (Jól vagyok is no name).
+    wrong: list[str] = field(default_factory=list)
+    point: str = ""             # a grammar question's point (its key): K marks it Known
+    any_name: str = ""
+    not_names: frozenset[str] = frozenset()
+
+    @property
+    def answer_first(self) -> str:
+        return self.accepted[0] if self.accepted else ""
+
+    def hint(self) -> str:
+        """The exercise's hint first (if any), then one more letter of the answer each time."""
+        self.hints += 1
+        if self.hint_text:
+            if self.hints == 1:
+                return self.hint_text
+            letters = self.hints - 1
+        else:
+            letters = self.hints
+        answer = self.answer_first
+        return answer[:letters] + ("…" if letters < len(answer) else "")
+
+
+def _vocab(conn: sqlite3.Connection, vocab_id: int) -> sqlite3.Row:
+    return conn.execute("SELECT * FROM vocab WHERE id=?", (vocab_id,)).fetchone()
+
+
+_BRACKETS = re.compile(r"\s*\([^)]*\)")
+
+
+def _said(meaning: str) -> str:
+    """A meaning as said: case, the end punctuation and a bracket aside ("Good morning.",
+    "Good morning! (short form)" and "Good morning!" say the same)."""
+    return textnorm.normalize_answer(_BRACKETS.sub("", meaning)).rstrip(".!?…")
+
+
+def _distinct(meanings: list[str]) -> list[str]:
+    """Meanings without those already said by an earlier one: "With pleasure. / You're very
+    welcome." covers "With pleasure" and "You're very welcome" (kept as answers, not
+    shown twice)."""
+    out: list[str] = []
+    said: set[str] = set()
+    for m in meanings:
+        key = _said(m)
+        if key in said:
+            continue
+        out.append(m)
+        said.add(key)
+        said |= {_said(p) for p in re.split(r"\s*(?:/|;|,)\s*", _BRACKETS.sub("", m))}
+    return out
+
+
+def _audio(conn: sqlite3.Connection, v: sqlite3.Row) -> list[str]:
+    """The deck's recordings; for a word without one, Piper's (if the factory has made
+    it already: a lesson never waits for speech)."""
+    audio = json.loads(v["audio"])
+    if audio or v["kind"] == "letter":
+        return audio
+    name = tts_cache.lookup(conn, tts_cache.word_text(v["hu"]))
+    return [name] if name else []
+
+
+def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
+          exercise_id: int | None = None, listen: bool = False) -> Lesson:
+    """`listen`: if there's a recording, give it as listening (hear it, type it)."""
+    item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
+    if item["kind"] == "grammar":
+        return build_grammar(conn, item_id, exercise_id, listen)
+    if item["kind"] == "form":
+        return build_form(conn, item_id)
+    if item["kind"] in ("sentence", "question"):
+        from .courses import lessons as course_lessons
+        if item["kind"] == "question":
+            return course_lessons.build_question(conn, item_id)
+        return course_lessons.build_sentence(conn, item_id, new=new)
+    v = _vocab(conn, item["ref_id"])
+    # What the AI grader accepted counts as right but isn't shown: it lets typos pass.
+    graded = corrections.grader_meanings(conn, v["deck"], v["key"])
+    hidden = {g.casefold() for g in graded}
+    meanings = [m for m in json.loads(v["meanings"]) if m.casefold() not in hidden] or [v["en"]]
+    variants = json.loads(v["hu_variants"])
+    examples = json.loads(v["examples"])
+    pos = v["pos"]
+    hu_answers = [v["hu"]] + variants
+    others = [m for m in meanings if m.casefold() != v["en"].casefold()]
+    # Shown: only what the card's English doesn't say already (all stay answers).
+    also = _distinct([v["en"], *others])[1:]
+
+    more = []
+    if also:
+        more.append("Also: " + "; ".join(also[:6]))
+    if v["forms"]:
+        more.append(f"Forms: {v['forms']}")
+    for ex in examples[:3]:
+        more.append(f"{ex['hu']}" + (f" — {ex['en']}" if ex.get("en") else ""))
+
+    common = dict(
+        item_id=item_id, vocab_id=v["id"], hu=v["hu"], en=v["en"],
+        more=more, audio=_audio(conn, v), images=json.loads(v["images"]),
+    )
+    kind = "phrase" if v["kind"] == "phrase" else (pos or "word")
+    note = f"\n{v['note']}" if v["note"] else ""
+    if new:
+        # A sound met for the first time: how it sounds, and the word it's easily
+        # mistaken for, played after it with Ctrl+Space.
+        from . import sounds
+        lines, compare = sounds.notes(conn, v["hu"])
+        heard_beside: list[str] = []
+        for hu in compare:
+            other = conn.execute("SELECT * FROM vocab WHERE key=?",
+                                 (textnorm.normalize_answer(hu),)).fetchone()
+            if other is not None:
+                heard_beside += _audio(conn, other)[:1]
+        return Lesson(mode="new", prompt=v["hu"], compare_audio=heard_beside,
+                      instruction="\n".join([f"New {kind}: {v['en']}", *lines]),
+                      tag="new · type it once", accepted=hu_answers, english_answer=False,
+                      explanation=(f"Also: {'; '.join(also[:3])}" if also else "")
+                      + note, highlight=sounds.new_ones(conn, v["hu"]), **common)
+    # Heard, typed: a dictation, so only in place of HU -> EN (it tests no recall of the
+    # Hungarian from its meaning).
+    if listen and common["audio"] and item["direction"] == "hu_en":
+        return Lesson(mode="listen", prompt="Listen", instruction="Type the Hungarian you "
+                      "hear (Ctrl+Space plays it again)", tag=f"listening · {kind}",
+                      accepted=hu_answers, english_answer=False,
+                      explanation=f"{v['hu']} = {v['en']}", **common)
+    if item["direction"] == "en_hu":
+        framed = _framed(conn, item_id, v)
+        if framed:
+            # A phrase to say: first with its frame (Egy ___ kérek.), the whole of it
+            # once that's been right.
+            frame, gap = framed
+            return Lesson(mode="en_hu", prompt=v["en"],
+                          instruction=f"Fill in the Hungarian: {frame}",
+                          tag=f"EN → HU · {kind} · with a frame", accepted=[gap, *hu_answers],
+                          english_answer=False, explanation=f"{v['hu']} = {v['en']}{note}",
+                          ai_task=f"Fill the gap in '{frame}' so it says: {v['en']}",
+                          translation=True, **common)
+        return Lesson(mode="en_hu", prompt=v["en"], instruction="Type it in Hungarian",
+                      tag=f"EN → HU · {kind}", accepted=hu_answers, english_answer=False,
+                      explanation=f"{v['hu']} = {v['en']}{note}",
+                      ai_task=f"Translate into Hungarian: {v['en']}", translation=True,
+                      **common)
+    return Lesson(mode="hu_en", prompt=v["hu"], instruction="Type the English",
+                  tag=f"HU → EN · {kind}", accepted=[v["en"]] + others + graded,
+                  english_answer=True,
+                  explanation=f"{v['hu']} = {'; '.join(_distinct(meanings)[:4])}{note}",
+                  ai_task=f"Translate into English: {v['hu']}", translation=True,
+                  **common)
+
+
+def _framed(conn: sqlite3.Connection, item_id: int, v: sqlite3.Row) -> tuple[str, str] | None:
+    """(the frame, what fills its gap) for a phrase the deck gives a frame (Egy ___ kérek.
+    for Egy kávét kérek.), while it has never been answered right from English; else
+    None."""
+    if v["deck"] != db.OUR_DECK:
+        return None                     # a frame is our card's: another deck's isn't framed
+    row = conn.execute("SELECT fields FROM deck_cards WHERE key=?", (v["key"],)).fetchone()
+    # The deck stores every field, a card without a frame with "frame": null.
+    frame = (json.loads(row[0]).get("frame") or "") if row else ""
+    if BLANK_MARK not in frame:
+        return None
+    if conn.execute("SELECT 1 FROM reviews WHERE item_id=? AND result IN ('correct', "
+                    "'variant') LIMIT 1", (item_id,)).fetchone():
+        return None
+    before, after = frame.split(BLANK_MARK, 1)
+    hu = v["hu"]
+    if not (hu.startswith(before) and hu.endswith(after)) or len(before) + len(after) >= len(hu):
+        return None
+    return frame, hu[len(before):len(hu) - len(after)].strip()
+
+
+BLANK_MARK = "___"
+
+
+def build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | None,
+                  listen: bool = False) -> Lesson:
+    lesson = _build_grammar(conn, item_id, exercise_id, listen)
+    lesson.point = conn.execute("SELECT g.key FROM items i JOIN grammar_points g ON "
+                                "g.id=i.ref_id WHERE i.id=?", (item_id,)).fetchone()[0]
+    return lesson
+
+
+def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | None,
+                   listen: bool = False) -> Lesson:
+    item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
+    g = conn.execute("SELECT * FROM grammar_points WHERE id=?", (item["ref_id"],)).fetchone()
+    if exercise_id is None:
+        from .selector import ready_exercise
+        exercise_id = ready_exercise(conn, item_id)
+        if exercise_id is None:
+            raise LookupError(f"no exercise ready for {g['key']}")
+    e = conn.execute("SELECT * FROM exercises WHERE id=?", (exercise_id,)).fetchone()
+    p = json.loads(e["payload"])
+    new_point = item["fsrs_state"] is None
+    gloss = "; ".join(f"{w['hu']} = {w['en']}" for w in p.get("new_words", []))
+    more = [f"Rule: {g['rule']}"]
+    if g["pitfalls"]:
+        more.append(f"Watch out: {g['pitfalls']}")
+    for ex in json.loads(g["examples"])[:2]:
+        more.append(f"{ex['hu']} — {ex['en']}")
+    title = g["title"]
+    if e["type"] == "respond":
+        lesson = _build_respond(conn, item_id, e, p, g, more)
+        if new_point:
+            lesson.instruction = _new_point(title, g["rule"]) + "\n" + lesson.instruction
+        return lesson
+    if e["type"] == "situation":
+        # Which would you say to whom: the situation, and the choice.
+        prompt, instruction = p["prompt_en"], p["task_en"]
+        ai_task = f"Say in Hungarian what fits: {p['prompt_en']} ({p['task_en']})"
+    elif e["type"] == "translation":
+        prompt, instruction = p["prompt_en"], "Say it in Hungarian"
+        ai_task = f"Translate into Hungarian (practising {title}): {p['prompt_en']}"
+    elif e["type"] in ("transformation", "register_switch", "tense_switch"):
+        prompt, instruction = p["prompt_hu"], p["prompt_en"]
+        ai_task = (f"Change this Hungarian sentence as asked (practising {title}). "
+                   f"Instruction: {p['prompt_en']} Sentence: {p['prompt_hu']}")
+    else:
+        prompt = p["prompt_hu"]
+        instruction = p.get("prompt_en", "")
+        if e["type"] in ("cloze_suffix", "cloze_verb"):
+            # "___ megyek. (Ödön)" read as if Ödön came after megyek: the word to put in
+            # goes on a line of its own, saying what it is.
+            prompt, base = _cloze(prompt, p.get("base_form", ""))
+            # The exercise's own line says what goes in (which ending, what it means);
+            # one written before it had one says at least which word.
+            task = p.get("task_en", "").strip().rstrip(".")
+            if not task and base:
+                task = f"Put {base}{_gloss(conn, base, p)} in the blank, in the right form"
+            if task:
+                instruction = (f"{task} (the whole word, or just its ending)."
+                               + (f"\n{instruction}" if instruction else ""))
+        # A cloze has stored answers, but another form can fit the blank too.
+        ai_task = (f"Fill the blank with the right form of the word in brackets "
+                   f"(practising {title}). Sentence: {p['prompt_hu']}"
+                   + (f" Meaning: {p['prompt_en']}" if p.get("prompt_en") else ""))
+    if gloss:
+        instruction += f"  (new: {gloss})"
+    if new_point:
+        # The rule's first sentence here; the whole rule is under More (M).
+        instruction = f"{_new_point(title, g['rule'])}\n{instruction}"
+    audio = [e["audio_hash"]] if e["audio_hash"] else []
+    if listen and audio and not new_point:
+        full = p.get("full_sentence_hu", "")
+        return Lesson(
+            item_id=item_id, vocab_id=None, mode="listen", prompt="Listen",
+            instruction="Type the sentence you hear (Ctrl+Space plays it again)",
+            tag=f"listening · {title}", accepted=[full] if full else list(p["accepted_answers"]),
+            english_answer=False, hu=full, en=p.get("prompt_en", ""),
+            explanation=f"{full} = {p.get('prompt_en', '')}", more=more,
+            exercise_id=exercise_id, exercise_type=e["type"], audio=audio)
+    return Lesson(
+        item_id=item_id, vocab_id=None, mode="grammar", prompt=prompt, audio=audio,
+        instruction=instruction.strip(), tag=f"grammar · {title}",
+        accepted=list(p["accepted_answers"]), english_answer=False,
+        hu=p.get("full_sentence_hu", ""), en=p.get("prompt_en", ""),
+        explanation=p.get("explanation", ""), more=more, exercise_id=exercise_id,
+        exercise_type=e["type"], base_form=p.get("base_form", ""),
+        hint_text=p.get("hint", ""), ai_task=ai_task, translation=e["type"] == "translation",
+        new_point=new_point)
+
+
+def _new_point(title: str, rule: str) -> str:
+    """A point's first card: "New: its title. Its rule's first sentence." (no full stop
+    after a title that is a question)."""
+    stop = "" if title.endswith(("?", "!", ".")) else "."
+    return f"New: {title}{stop} {_first_sentence(rule)}"
+
+
+def _first_sentence(rule: str) -> str:
+    """A rule's first sentence. (One ends where the next begins with a capital: not at
+    "e.g. -ban".)"""
+    return re.split(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÖŐÚÜŰ'\"])", rule, maxsplit=1)[0]
+
+
+def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: dict,
+                   g: sqlite3.Row, more: list[str]) -> Lesson:
+    """Hear something said to you and choose the reply that fits, of two you've met.
+    The other reply is drawn each time from the ones the learner knows; heard as a
+    recording where there is one, read where there isn't. Its review is kept as mode
+    "respond" when heard, "reply" when read: understanding, not spelling, and only a
+    heard one is understanding speech."""
+    import random
+    heard, reply = p["prompt_hu"], p["accepted_answers"][0]
+    from .selector import steps_met
+    known = [d for d in p.get("distractors", []) if steps_met(conn, [d])]
+    other = random.choice(known or p.get("distractors") or [reply])
+    choices = [reply, other]
+    random.shuffle(choices)
+    number = str(choices.index(reply) + 1)
+    row = conn.execute("SELECT * FROM vocab WHERE key=?",
+                       (textnorm.normalize_answer(heard),)).fetchone()
+    audio = _audio(conn, row) if row is not None else []
+    if not audio and e["audio_hash"]:
+        audio = [e["audio_hash"]]
+    listen = bool(audio)
+    said = heard + (f" ({p['prompt_en']})" if p.get("prompt_en") else "")
+    name = p.get("any_name", "")
+    return Lesson(
+        item_id=item_id, vocab_id=None, mode="respond" if listen else "reply",
+        prompt="Listen" if listen else heard,
+        instruction=(("Someone says this to you (Ctrl+Space plays it again). " if listen
+                      else "Someone says this to you. ")
+                     + f"What would you answer? Type 1 or 2, or the reply.\n"
+                       f"1) {choices[0]}\n2) {choices[1]}"),
+        tag="listen and answer" if listen else "read and answer",
+        accepted=[reply, number, *p["accepted_answers"][1:]],
+        wrong=[other, str(choices.index(other) + 1)] if other != reply else [],
+        any_name=name, not_names=_common_words(conn) if name else frozenset(),
+        # A reply in their own words: the grader judges whether it answers what was
+        # said, not whether it's the stored one.
+        ai_task=(f"Someone says this to the learner in Hungarian: {said}. Judge whether "
+                 "the learner's Hungarian reply is a natural answer to it. The stored "
+                 "answers are examples, not the only right ones: their own name or other "
+                 "true details count, as does any reply that fits. It is wrong if it "
+                 "doesn't answer what was said, or has a grammar or spelling mistake."),
+        translation=True,
+        english_answer=False, hu=heard, en=p.get("prompt_en", ""),
+        explanation="\n".join(x for x in (
+            f"You heard: {heard}" + (f" = {p['prompt_en']}" if p.get("prompt_en") else ""),
+            f"The answer: {reply}" + (f" = {p['reply_en']}" if p.get("reply_en") else ""),
+            p.get("explanation", "")) if x),
+        more=more, exercise_id=e["id"], exercise_type="respond", audio=audio)
+
+
+def _common_words(conn: sqlite3.Connection) -> frozenset[str]:
+    """Every word in the word list that isn't a name (a name is only ever written with a
+    capital inside a phrase: Péter in Ő Péter.), without its accents: Jol is jól typed
+    without them, not a name."""
+    return frozenset(_unaccented(w) for (hu,) in conn.execute("SELECT hu FROM vocab")
+                     for i, w in enumerate(_LETTERS.findall(hu))
+                     if not (i and w[0].isupper()))
+
+
+def _unaccented(word: str) -> str:
+    return textnorm.strip_accents(word.casefold())
+
+
+_LETTERS = re.compile(r"[^\W\d_]+")
+_BASE_AT_END = re.compile(r"\s*\(([^()]*)\)\s*$")
+
+
+def _cloze(prompt: str, base_form: str) -> tuple[str, str]:
+    """(the sentence without its "(word)" at the end, the word to put in the blank)."""
+    m = _BASE_AT_END.search(prompt)
+    if not m:
+        return prompt, base_form
+    return prompt[:m.start()].rstrip(), base_form or m.group(1).strip()
+
+
+def _gloss(conn: sqlite3.Connection, base: str, payload: dict) -> str:
+    """What the word to put in means, in brackets: the exercise's own words for it, the
+    learner's word list, or "a name" for one with a capital (Ödön, Budapest)."""
+    if payload.get("base_gloss"):
+        return f" ({payload['base_gloss']})"
+    row = conn.execute("SELECT en FROM vocab WHERE key=? OR key LIKE ? ORDER BY known DESC "
+                       "LIMIT 1", (textnorm.normalize_answer(base),
+                                   textnorm.normalize_answer(base) + "#%")).fetchone()
+    if row and row[0]:
+        return f" ({_BRACKETS.sub('', row[0]).strip()})"
+    return " (a name)" if base[:1].isupper() else ""
+
+
+def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
+    """A useful phrase: no answer; read it, hear it, try it on someone."""
+    v = _vocab(conn, vocab_id)
+    examples = json.loads(v["examples"])
+    more = [f"{ex['hu']} — {ex.get('en', '')}" for ex in examples[:3]]
+    hidden = {g.casefold() for g in corrections.grader_meanings(conn, v["deck"], v["key"])}
+    meanings = [m for m in json.loads(v["meanings"]) if m.casefold() not in hidden]
+    if len(meanings) > 1:
+        more.insert(0, "Also: " + "; ".join(meanings[1:5]))
+    item = conn.execute("SELECT id FROM items WHERE kind='vocab' AND ref_id=? LIMIT 1",
+                        (vocab_id,)).fetchone()
+    return Lesson(item_id=item[0] if item else 0, vocab_id=vocab_id, mode="phrase",
+                  prompt=v["hu"], instruction="A useful phrase: try it on someone today.",
+                  tag="useful phrase", accepted=[v["hu"]], english_answer=False,
+                  hu=v["hu"], en=v["en"], explanation=v["en"] + (f" — {v['note']}"
+                                                                 if v["note"] else ""),
+                  more=more, audio=_audio(conn, v), images=json.loads(v["images"]))
+
+
+def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
+    item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
+    f = conn.execute("SELECT * FROM forms WHERE id=?", (item["ref_id"],)).fetchone()
+    g = conn.execute("SELECT title FROM grammar_points WHERE key=?",
+                     (f["grammar_key"],)).fetchone()
+    title = g["title"] if g else f["grammar_key"]
+    return Lesson(
+        item_id=item_id, vocab_id=None, mode="grammar", prompt=f["prompt_hu"],
+        instruction=f"{f['prompt_en']}  (one you've got wrong before)".strip(),
+        tag=f"drill · {f['base']}", accepted=json.loads(f["accepted"]), english_answer=False,
+        hu=f["form"], en=f["prompt_en"], explanation=f"{f['base']} → {f['form']} ({title})",
+        base_form=f["base"], audio=[f["audio"]] if f["audio"] else [])
+
+
+_PUNCT = re.compile(r"[^\w\s]+")
+
+
+def _unpunctuated(text: str) -> str:
+    return " ".join(_PUNCT.sub(" ", text).split())
+
+
+def grade_answer(lesson: Lesson, answer: str) -> Grade:
+    """Local grading: exact, then accents. A cloze also takes just the ending; a
+    dictation is compared without its punctuation (a comma can't be heard)."""
+    g = grade(answer, lesson.accepted, english=lesson.english_answer)
+    if g.result != "correct" and lesson.mode == "listen" and lesson.accepted:
+        bare = [_unpunctuated(a) for a in lesson.accepted]
+        g2 = grade(_unpunctuated(answer), bare)
+        if g2.result == "correct" or (g2.result == "accent" and g.result == "wrong"):
+            # Shown as written, with its commas (the accent marks would point elsewhere).
+            return Grade(g2.result, lesson.accepted[bare.index(g2.expected)])
+    if g.result != "correct" and lesson.base_form and answer.strip():
+        whole = lesson.base_form + answer.strip()
+        g2 = grade(whole, lesson.accepted, english=False)
+        if g2.result == "correct" or (g2.result == "accent" and g.result == "wrong"):
+            return g2
+        # The whole sentence typed, with the blank filled: right too.
+        if lesson.hu and grade(answer, [lesson.hu]).result == "correct":
+            return Grade("correct", lesson.accepted[0] if lesson.accepted else lesson.hu)
+    if g.result != "correct" and lesson.any_name:
+        g2 = _own_name(lesson, answer)
+        if g2 is not None and (g2.result == "correct" or g.result == "wrong"):
+            return g2
+    return g
+
+
+def _own_name(lesson: Lesson, answer: str) -> Grade | None:
+    """The learner's own name where the reply has one that stands for any (Anna
+    vagyok): Tom vagyok is graded against Tom vagyok. A name is one to three words
+    the word list doesn't have, so Jól vagyok stays wrong."""
+    words = answer.split()
+    name = lesson.any_name
+    for option in lesson.accepted:
+        parts = option.split()
+        bare = [w.strip(".,!?;:") for w in parts]
+        if name not in bare:
+            continue
+        i = bare.index(name)
+        for k in (1, 2, 3):
+            if len(words) != len(parts) - 1 + k:
+                continue
+            theirs = [w.strip(".,!?;:") for w in words[i:i + k]]
+            if not all(w and _LETTERS.fullmatch(w.replace("-", "")) and
+                       _unaccented(w) not in lesson.not_names for w in theirs):
+                continue
+            mine = parts[:i] + [parts[i].replace(name, " ".join(theirs))] + parts[i + 1:]
+            g = grade(answer, [" ".join(mine)])
+            if g.result != "wrong":
+                return g
+    return None
+
+
+def picked_wrong(lesson: Lesson, answer: str) -> bool:
+    """The reply card's other choice (or its number): wrong, and nothing to ask the
+    grader about."""
+    return bool(lesson.wrong) and grade(answer, lesson.wrong).result != "wrong"
+
+
+_SPLIT_EN = re.compile(r"\s*[/;]\s*")
+
+
+def _english(texts: list[str]) -> set[str]:
+    """Every loose form of these English answers, each part of "Hi! / Bye!" too."""
+    out: set[str] = set()
+    for text in texts:
+        for part in _SPLIT_EN.split(text):
+            if part.strip():
+                out |= english_forms(part)
+    return out
+
+
+def rival(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> str | None:
+    """EN -> HU, an answer that isn't this card's: is it another word that means this
+    too (szia, on the card for helló's "Hello!")? Its Hungarian if so, else None. Not
+    wrong, and not to be kept as this word's: the card asks again."""
+    if lesson.mode != "en_hu" or lesson.vocab_id is None:
+        return None
+    from .anki.mapping import key_for
+    key = key_for(answer.strip(), "word")
+    if not key:
+        return None
+    wanted = _english([lesson.en])
+    for row in conn.execute(
+            "SELECT id, hu, en, meanings FROM vocab WHERE (key=? OR key LIKE ?) AND id != ?",
+            (key, key + "#%", lesson.vocab_id)):
+        if wanted & _english([row["en"], *json.loads(row["meanings"])]):
+            return row["hu"]
+    return None
+
+
+@dataclass
+class Answered:
+    grade: Grade
+    rating: int
+    due: datetime
+    result: str = ""
+
+
+def ending_note(lesson: Lesson, answer: str) -> str:
+    """For a wrong Hungarian answer: what the ending typed says, and what the right one
+    does (offline, endings.py); "" if it isn't an ending's mistake."""
+    if lesson.english_answer or not lesson.accepted or lesson.mode in ("respond", "reply"):
+        return ""
+    from . import endings
+    typed = answer.strip()
+    if lesson.base_form and not typed.casefold().startswith(lesson.base_form[:2].casefold()):
+        typed = lesson.base_form + typed               # just the ending was typed
+    return endings.feedback(typed, lesson.accepted[0]) or ""
+
+
+def record(conn: sqlite3.Connection, lesson: Lesson, answer: str, scheduler,
+           now: datetime | None = None, result: str | None = None,
+           grader_model: str | None = None, explanation: str = "") -> Answered:
+    """Update FSRS and log the review. `result` overrides local grading (the AI grader,
+    or the learner marking themselves when the grader didn't answer)."""
+    now = now or db.now()
+    g = grade_answer(lesson, answer)
+    if result is not None and result != g.result:
+        g = Grade(result, g.expected, [])
+    if explanation:
+        lesson.explanation = explanation
+    if g.result == "wrong":
+        said = ending_note(lesson, answer)
+        if said and said not in lesson.explanation:
+            lesson.explanation = said + (f"\n{lesson.explanation}" if lesson.explanation else "")
+    # From the first key to Enter: not the time it took to notice the pop-up, nor the
+    # grader's wait or the self-mark key after it.
+    start = lesson.started_at or lesson.shown_at
+    end = lesson.submitted_at or now
+    latency = int((end - start).total_seconds() * 1000) if start else None
+    with db.transaction(conn):
+        state = conn.execute("SELECT fsrs_state FROM items WHERE id=?",
+                             (lesson.item_id,)).fetchone()[0]
+        if lesson.mode in ("new", "read"):
+            # Seeing it is the first review; typing it wrong (accents too: kor isn't kör)
+            # just means look again soon.
+            rating = srs.Rating.Good if g.result in ("correct", "variant") else srs.Rating.Again
+            outcome = srs.review(scheduler, state, rating, now)
+            _save(conn, lesson.item_id, outcome.card, now, introduce=True)
+            # The other direction starts too, due straight away: recall it next.
+            for other in conn.execute(
+                "SELECT id FROM items WHERE kind='vocab' AND ref_id=? AND id != ? "
+                "AND fsrs_state IS NULL", (lesson.vocab_id, lesson.item_id)
+            ).fetchall():
+                _save(conn, other[0], srs.introduce(now), now, introduce=True)
+            if lesson.vocab_id is None and lesson.exercise_id is None:
+                from .courses import progress  # a sentence: its dictation starts too
+                progress.introduce_siblings(conn, lesson.item_id, now)
+            if lesson.highlight:
+                # Its sounds are met now: the next card's are the new ones.
+                from . import sounds
+                sounds.mark(conn, lesson.hu)
+            logged = "introduced"
+        else:
+            rating = srs.rating_for(g.result, lesson.hints > 0, latency,
+                                    len(lesson.answer_first or answer))
+            outcome = srs.review(scheduler, state, rating, now)
+            _save(conn, lesson.item_id, outcome.card, now, introduce=state is None)
+            logged = g.result
+        if lesson.exercise_id is not None:
+            again = (logged in ("wrong", "accent", "understood")
+                     and lesson.mode in ("grammar", "listen")
+                     and _misses(conn, lesson.exercise_id) < RETRIES)
+            conn.execute("UPDATE exercises SET status=?, used_at=? WHERE id=?",
+                         ("ready" if again else "used", db.iso(now), lesson.exercise_id))
+            _example_again(conn, lesson.item_id)
+        conn.execute(
+            "INSERT INTO reviews(item_id, exercise_id, shown_at, answered_at, user_answer, "
+            "result, rating, latency_ms, grader_model, hint_used, mode, replays) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (lesson.item_id, lesson.exercise_id, db.iso(lesson.shown_at or now), db.iso(now),
+             answer, logged, int(rating), latency, grader_model, int(lesson.hints > 0),
+             lesson.mode, lesson.replays))
+        if (lesson.exercise_id is not None and logged in ("wrong", "accent")
+                and lesson.mode not in ("listen", "respond", "reply")):
+            from .grammar import forms
+            forms.note_miss(conn, lesson.exercise_id, now)
+    return Answered(g, int(rating), outcome.due, logged)
+
+
+# An exercise answered wrong comes back, the next time its point is due (selector:
+# EXERCISE_ORDER puts it first), to try again the sentence whose answer was just shown:
+# after RETRIES misses it's retired (a form missed that often has a drill of its own by
+# then: grammar/forms.py). One answered right is retired at once: asked again, it would
+# test memory of the sentence, not the grammar.
+RETRIES = 2
+
+
+def _misses(conn: sqlite3.Connection, exercise_id: int) -> int:
+    """How often this exercise was answered wrong before (this answer not counted)."""
+    return conn.execute("SELECT count(*) FROM reviews WHERE exercise_id=? AND result IN "
+                        "('wrong', 'accent', 'understood')", (exercise_id,)).fetchone()[0]
+
+
+def _example_again(conn: sqlite3.Connection, item_id: int) -> None:
+    """A point with nothing ready (no AI key, say) gets the example used longest ago
+    back: made by hand from the syllabus, it can come again."""
+    if conn.execute("SELECT 1 FROM exercises WHERE item_id=? AND status='ready' AND "
+                    "json_type(payload, '$.waits_for') IS NULL LIMIT 1", (item_id,)).fetchone():
+        return
+    conn.execute("UPDATE exercises SET status='ready' WHERE id=(SELECT id FROM exercises "
+                 "WHERE item_id=? AND generator_model='syllabus' AND status='used' "
+                 "ORDER BY used_at, id LIMIT 1)", (item_id,))
+
+
+def accept_variant(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> None:
+    """The AI grader accepted an answer no list had: keep it, so it's free next time."""
+    answer = answer.strip()
+    if not answer:
+        return
+    if lesson.exercise_id is not None:
+        row = conn.execute("SELECT payload FROM exercises WHERE id=?",
+                           (lesson.exercise_id,)).fetchone()
+        p = json.loads(row[0])
+        if answer not in p["accepted_answers"]:
+            p["accepted_answers"].append(answer)
+            p.setdefault("ai_added", []).append(answer)
+            conn.execute("UPDATE exercises SET payload=? WHERE id=?",
+                         (db.dumps(p), lesson.exercise_id))
+    elif lesson.vocab_id is not None:
+        # Kept with the word's corrections, so a re-import doesn't drop it.
+        corrections.accept_answer(conn, lesson.vocab_id, answer, lesson.english_answer)
+
+
+def _save(conn: sqlite3.Connection, item_id: int, card: Card, now: datetime,
+          introduce: bool = False) -> None:
+    conn.execute(
+        "UPDATE items SET fsrs_state=?, due_at=?, "
+        "introduced_at=CASE WHEN ? AND introduced_at IS NULL THEN ? ELSE introduced_at END "
+        "WHERE id=?",
+        (card.to_json(), db.iso(card.due), int(introduce), db.iso(now), item_id))
+
+
+def set_known(conn: sqlite3.Connection, vocab_id: int, known: bool) -> None:
+    # Not updated_at: that says the word itself changed, and puts every word in order
+    # again (frequency.needs_reorder). Known isn't part of the order; the grammar
+    # writer's checks see it through factory.known_stamp.
+    conn.execute("UPDATE vocab SET known=? WHERE id=?", (int(known), vocab_id))
+
+
+def flag_drill(conn: sqlite3.Connection, item_id: int) -> int | None:
+    """F on a form drill: it stops coming back, and the exercise whose cloze it
+    repeats goes to the flagged items (a drill has nothing of its own to check).
+    The flag's id, if there is one."""
+    with db.transaction(conn):
+        conn.execute("UPDATE items SET suspended=1 WHERE id=?", (item_id,))
+        f = conn.execute("SELECT f.* FROM forms f JOIN items i ON i.ref_id=f.id "
+                         "WHERE i.id=?", (item_id,)).fetchone()
+        if f is None:
+            return None
+        ex = conn.execute(
+            "SELECT id FROM exercises WHERE json_extract(payload, '$.prompt_hu')=? "
+            "ORDER BY id DESC LIMIT 1", (f["prompt_hu"],)).fetchone()
+        if ex:
+            return flag(conn, None, f"from the drill {f['base']} → {f['form']}",
+                        exercise_id=ex[0])
+        return None
+
+
+def flag(conn: sqlite3.Connection, vocab_id: int | None, note: str = "",
+         exercise_id: int | None = None) -> int:
+    """Flag a word or an exercise; the flag's id (its note can be added later)."""
+    cur = conn.execute("INSERT INTO flags(vocab_id, exercise_id, reason, note, created_at) "
+                       "VALUES(?, ?, 'user', ?, ?)",
+                       (vocab_id, exercise_id, note, db.iso(db.now())))
+    if exercise_id is not None:
+        # A flagged exercise never reaches the learner again unless approved (§9).
+        conn.execute("UPDATE exercises SET status='flagged' WHERE id=?", (exercise_id,))
+    return cur.lastrowid
+
+
+def note_flag(conn: sqlite3.Connection, flag_id: int, note: str) -> None:
+    """What the learner said seems wrong, after the flag's own note if it has one."""
+    conn.execute("UPDATE flags SET note=CASE WHEN note IS NULL OR note='' THEN ? "
+                 "ELSE note || ' — ' || ? END WHERE id=?", (note, note, flag_id))

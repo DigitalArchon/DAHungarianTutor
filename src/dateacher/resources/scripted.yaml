@@ -1,0 +1,116 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Scripted conversations: short exchanges that need no AI and work offline, beside
+# the AI role-plays (conversation.py; the engine is scripted.py).
+#
+# A scene starts at its first step. A step is what the character says (says, with
+# en: its English, and a word-by-word gloss where it helps), then what the learner
+# could answer (replies). A reply shown: false isn't offered as a button but counts
+# when typed; also: other ways of saying it; next: the step it leads to ("" ends
+# the scene). fixes: a slip the character still understands, with the reply it
+# counts as and why. outcome: what the learner has done once a step is reached.
+# words: offered for lessons at the end, once their step has been reached.
+#
+# Anywhere, Még egyszer, kérem / Tessék? (once more) and Lassabban, kérem (more
+# slowly) get the line again, and Nem értem (I don't understand) its English. A
+# greeting before a reply (Jó napot! Kávét kérek.) counts as the reply.
+#
+# Every way of saying something the lessons teach must work where a learner would
+# say it (tests/test_scripted.py runs them): Szeretnék egy kávét. is a first step.
+
+- key: cafe_order
+  title: "Ordering a coffee"
+  setting: "At a café counter: order one coffee or two, take them and say goodbye."
+  character: "the barista"
+  gender: female
+  again: "Practise it again and order a different number."
+  steps:
+    - key: greet
+      says: "Jó napot! Segíthetek?"
+      en: "Good day! Can I help? (segít = help, -het- = can, -ek = I)"
+      replies:
+        - hu: "Kávét kérek."
+          en: "A coffee, please. (literally 'coffee I ask for')"
+          also: ["Kávét kérek szépen.", "Kávét, kérem.", "Kérek kávét.",
+                 "Kávét szeretnék.", "Szeretnék kávét.", "Kávét, legyen szíves."]
+          next: how_many
+        # The number said: no need to ask "one or two?".
+        - hu: "Egy kávét kérek."
+          en: "One coffee, please."
+          also: ["Egy kávét kérek szépen.", "Egy kávét, kérem.", "Kérek egy kávét.",
+                 "Szeretnék egy kávét.", "Egy kávét szeretnék.",
+                 "Egy kávét, legyen szíves."]
+          shown: false
+          next: here_one
+        - hu: "Két kávét kérek."
+          en: "Two coffees, please."
+          also: ["Két kávét kérek szépen.", "Két kávét, kérem.", "Kérek két kávét.",
+                 "Szeretnék két kávét.", "Két kávét szeretnék.",
+                 "Két kávét, legyen szíves."]
+          shown: false
+          next: here_two
+      fixes:
+        - said: ["Kávé kérek.", "Kávé, kérem."]
+          means: "Kávét kérek."
+          why: "Kávét, with -t: the -t marks the thing you ask for."
+      words:
+        - ["Segíthetek?", "Can I help? (segít = help, -het- = can)"]
+    - key: how_many
+      says: "Egyet vagy kettőt?"
+      en: "One or two? (egyet = one, kettőt = two: the -t marks what you're asking for)"
+      replies:
+        - hu: "Egyet, köszönöm."
+          en: "One, thank you."
+          also: ["Egyet.", "Egyet kérek.", "Egyet, kérem.", "Egy kávét kérek.",
+                 "Egyet kérek, köszönöm.", "Egyet szeretnék.", "Egy kávét szeretnék.",
+                 "Szeretnék egy kávét.", "Egyet, köszi."]
+          next: here_one
+        - hu: "Kettőt, köszönöm."
+          en: "Two, thank you."
+          also: ["Kettőt.", "Kettőt kérek.", "Kettőt, kérem.", "Két kávét kérek.",
+                 "Kettőt kérek, köszönöm.", "Kettőt szeretnék.", "Két kávét szeretnék.",
+                 "Szeretnék két kávét.", "Kettőt, köszi."]
+          next: here_two
+      fixes:
+        - said: ["Egy, köszönöm.", "Egy.", "Egy kérek."]
+          means: "Egyet, köszönöm."
+          why: "Egyet: what you ask for takes -t, so egy becomes egyet (as kávé becomes kávét)."
+        - said: ["Kettő, köszönöm.", "Kettő.", "Két, köszönöm.", "Két.", "Kettő kérek."]
+          means: "Kettőt, köszönöm."
+          why: "Kettőt: two on its own is kettő, and what you ask for takes -t. Két is
+            two before a noun: két kávé."
+      words:
+        - ["Egyet vagy kettőt?", "One or two? (egyet = one, kettőt = two: the -t marks
+            what you're asking for)"]
+    - key: here_one
+      says: "Tessék, egy kávé."
+      en: "Here you are, one coffee."
+      outcome: "You ordered a coffee in Hungarian."
+      replies:
+        - hu: "Köszönöm."
+          en: "Thank you."
+          also: ["Köszönöm szépen.", "Köszi.", "Köszönöm!"]
+          next: bye
+    - key: here_two
+      says: "Tessék, két kávé."
+      en: "Here you are, two coffees. (két = two, before a noun; the noun stays singular)"
+      outcome: "You ordered two coffees in Hungarian."
+      replies:
+        - hu: "Köszönöm."
+          en: "Thank you."
+          also: ["Köszönöm szépen.", "Köszi.", "Köszönöm!"]
+          next: bye
+      words:
+        - ["két", "two (before a noun: két kávé, two coffees)"]
+    - key: bye
+      says: "Szívesen! Viszontlátásra!"
+      en: "You're welcome! Goodbye! (viszontlátásra: literally 'until seeing again')"
+      replies:
+        - hu: "Viszontlátásra!"
+          en: "Goodbye!"
+          also: ["Viszlát!", "Viszontlátásra, köszönöm!", "Köszönöm, viszontlátásra!"]
+          next: ""
+      fixes:
+        - said: ["Szia!", "Sziasztok!"]
+          means: "Viszontlátásra!"
+          why: "To a barista you don't know: the polite goodbye. Szia! is for friends."

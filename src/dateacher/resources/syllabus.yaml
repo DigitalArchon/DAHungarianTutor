@@ -1,0 +1,1312 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+# DAHungarianTutor grammar syllabus.
+#
+# The AI writes exercises FROM these entries; it never defines a rule itself.
+# Every rule and example here should be checked by a Hungarian speaker: put
+# their name in verified_by once they have. Copy this file to
+# ~/.config/dateacher/syllabus.yaml to change it; that copy then wins.
+#
+# exercise_types: cloze_suffix (fill in an ending), cloze_verb (fill in a verb
+# form), translation (English -> Hungarian, AI-graded), transformation,
+# register_switch, tense_switch, listening. Types the app can't make yet are
+# skipped. situation (which of two phrases fits a person and a moment) is only
+# made from a point's own examples, never by the AI.
+#
+# An example becomes an exercise of its own, before any the AI writes: with
+# blank (the word to leave out), base (its dictionary form), gloss and task (the
+# line saying what to do, without the answer), a fill-in; with situation, not
+# (the other choice) and why, a situation; otherwise a translation. also: other
+# answers that count. With heard (what someone says to you, played as a
+# recording), heard_en, nots (replies that don't fit) and why, a respond card:
+# hear it, choose the reply that fits from two (the other drawn each time from
+# the nots already met); name: a name in the reply that stands for any name, so
+# the learner's own counts. opens_with: the first steps the point is made of; it
+# doesn't wait for a number of words, and opens with its first card whose own
+# phrases are met (a reply card: what's heard, its reply and one that doesn't fit;
+# a situation: both choices), so thanks needn't wait for the name exchange.
+
+- id: polite_or_informal
+  title: "Polite or informal: who you're talking to"
+  order: 0
+  prereqs: []
+  opens_with: ["Szia!", "Jó napot!", "Hogy vagy?", "Hogy van?", "És te?", "És ön?"]
+  rule: >
+    Hungarian has two ways of talking to someone: informal, to friends, family,
+    children and people your age once you're on first-name terms (te, the
+    informal 'you'); and polite, to strangers, older people, in shops and
+    offices (ön, the polite 'you'). Greetings change with it (Szia! / Jó
+    napot!), and so do questions (Hogy vagy? / Hogy van?, És te? / És ön?).
+    When unsure, start polite: the other person will often offer te.
+  examples:
+    - situation: "You walk into a small shop. Greet the shopkeeper."
+      hu: "Jó napot!"
+      en: "Good day!"
+      also: ["Jó napot kívánok!"]
+      not: "Szia!"
+      why: "A shopkeeper you don't know: polite. Szia! is for friends and people you say te to."
+    - situation: "Your friend Anna comes round. Say hi."
+      hu: "Szia!"
+      en: "Hi!"
+      also: ["Szia, Anna!"]
+      not: "Jó napot!"
+      why: "A friend: informal. Jó napot! would sound distant."
+    - situation: "You join three friends at a café table. Say hi to them all."
+      hu: "Sziasztok!"
+      en: "Hi, everyone!"
+      not: "Szia!"
+      why: "Several people you say te to: Sziasztok! Szia! is for one."
+    - situation: "You're leaving the post office. Say goodbye to the clerk."
+      hu: "Viszontlátásra!"
+      en: "Goodbye!"
+      not: "Szia!"
+      why: "A clerk you don't know: the polite goodbye. Szia! is for friends."
+    - situation: "Ask your neighbour, an older lady, how she is."
+      hu: "Hogy van?"
+      en: "How are you?"
+      not: "Hogy vagy?"
+      why: "An older person you don't know well: polite, Hogy van? Hogy vagy? is informal."
+    - situation: "Ask your classmate how they are."
+      hu: "Hogy vagy?"
+      en: "How are you?"
+      not: "Hogy van?"
+      why: "A classmate: informal, Hogy vagy?"
+    - situation: "A friend asks how you are. You're fine: ask back."
+      hu: "És te?"
+      en: "And you?"
+      not: "És ön?"
+      why: "A friend: te. És ön? is for someone you're polite to."
+    - situation: "Your teacher asks how you are. Ask back."
+      hu: "És ön?"
+      en: "And you?"
+      not: "És te?"
+      why: "A teacher: polite, ön."
+  pitfalls: >
+    Szia! is also goodbye among friends, so it isn't wrong at the end of a chat
+    with a friend; with a stranger, it is too familiar either way.
+  exercise_types: [situation]
+  verified_by: ""
+
+- id: listen_and_answer
+  title: "Listening: what would you answer?"
+  order: 0
+  prereqs: []
+  opens_with: ["Köszönöm.", "Szívesen.", "Hogy vagy?", "Jól vagyok, köszönöm.",
+               "Hogy hívnak?", "Anna vagyok.", "Tessék!", "Viszontlátásra!", "Jó napot!"]
+  rule: >
+    Listen for what someone means, not for each word, and answer as you would in
+    a shop or among friends. Play it again (Ctrl+Space) as often as you like: it
+    doesn't count against you.
+  examples:
+    - heard: "Köszönöm."
+      heard_en: "Thank you."
+      hu: "Szívesen."
+      en: "You're welcome."
+      also: ["Nincs mit.", "Nagyon szívesen."]
+      nots: ["Nem tudom.", "Hogy hívnak?", "Igen.", "Bocsánat!"]
+      why: "Thanks gets Szívesen: 'gladly', the usual 'you're welcome'."
+    - heard: "Hogy vagy?"
+      heard_en: "How are you? (informal)"
+      hu: "Jól vagyok, köszönöm."
+      en: "I'm fine, thank you."
+      also: ["Megvagyok.", "Jól vagyok, köszönöm. És te?", "Jól vagyok.",
+             "Köszönöm, jól.", "Jól, köszönöm.", "Köszönöm, jól vagyok.",
+             "Megvagyok, köszönöm.", "Köszi, jól."]
+      nots: ["Anna vagyok.", "Szívesen.", "Nem tudom.", "Viszontlátásra!"]
+      why: "They asked how you are; Jól vagyok says 'I am well'."
+    - heard: "Hogy hívnak?"
+      heard_en: "What's your name? (informal; literally 'How do they call you?')"
+      hu: "Anna vagyok."
+      en: "I'm Anna."
+      also: ["A nevem Anna.", "Én Anna vagyok.", "Anna a nevem."]
+      name: "Anna"
+      nots: ["Jól vagyok, köszönöm.", "Szívesen.", "Igen.", "Nem."]
+      why: "They asked your name: answer with your name and vagyok, 'I am'. Anna is
+        only an example: your own name is right too."
+    - heard: "Tessék!"
+      heard_en: "Here you are! (handing you something)"
+      hu: "Köszönöm."
+      en: "Thank you."
+      also: ["Köszönöm szépen.", "Köszi."]
+      nots: ["Szívesen.", "Jó napot!", "Nem tudom.", "Bocsánat!"]
+      why: "Someone hands you something: thank them. Szívesen is what they say back."
+    - heard: "Viszontlátásra!"
+      heard_en: "Goodbye! (polite; literally 'until seeing again')"
+      hu: "Viszontlátásra!"
+      en: "Goodbye!"
+      also: ["Viszlát!"]
+      nots: ["Hogy vagy?", "Szívesen.", "Igen.", "Nem tudom."]
+      why: "A goodbye gets a goodbye: the same word back."
+    - heard: "Jó napot!"
+      heard_en: "Good day! (polite; short for Jó napot kívánok, 'I wish you a good day')"
+      hu: "Jó napot!"
+      en: "Good day!"
+      also: ["Jó napot kívánok!"]
+      nots: ["Viszontlátásra!", "Szívesen.", "Nem tudom.", "Igen."]
+      why: "A greeting gets the same greeting back. Viszontlátásra! is for leaving."
+  pitfalls: >
+    Tessék! also means 'Pardon?' when someone didn't hear you; here it's said
+    while handing something over.
+  exercise_types: [respond]
+  verified_by: ""
+
+- id: vowel_harmony
+  title: "Endings match the word's vowels"
+  order: 1
+  prereqs: []
+  rule: >
+    The vowel in an ending matches the vowels in the word: most endings come
+    in two forms (e.g. -ban/-ben) and some in three (e.g. -hoz/-hez/-höz).
+    Words with only a, á, o, ó, u or ú take the first form (-ban, -hoz).
+    Words with e, é, i, í, ö, ő, ü or ű usually take the second form (-ben,
+    -hez); with a three-form ending, they take the third (-höz) if the word's
+    last vowel is ö, ő, ü or ű. A few common words with only i, í or é take
+    the first form all the same: híd -> hídhoz, cél -> célhoz. Words that mix a, á, o, ó, u or ú with i, í or é
+    usually take the first form. A word made of two words follows the last
+    one: fogorvos -> fogorvoshoz, tanárnő -> tanárnőhöz. (Grammar books call
+    this vowel harmony, with back vowels a, á, o, ó, u, ú and front vowels
+    e, é, i, í, ö, ő, ü, ű.)
+  examples:
+    - hu: "A házban vagyok."
+      en: "I'm in the house."
+      blank: "házban"
+      base: "ház"
+      gloss: "house"
+      task: "Put ház (house) in the blank with the ending for 'in' (-ban or -ben)."
+    - hu: "A kertben vagyok."
+      en: "I'm in the garden."
+      blank: "kertben"
+      base: "kert"
+      gloss: "garden"
+      task: "Put kert (garden) in the blank with the ending for 'in' (-ban or -ben)."
+    - hu: "Megyek a fodrászhoz."
+      en: "I'm going to the hairdresser's."
+      blank: "fodrászhoz"
+      base: "fodrász"
+      gloss: "hairdresser"
+      task: "Put fodrász (hairdresser) in the blank with the ending for 'to' a person (-hoz, -hez or -höz)."
+    - hu: "Megyek a fogorvoshoz, aztán a szomszédhoz, este a nagymamához."
+      en: "I'm going to the dentist, then to the neighbour, in the evening to grandma."
+      blank: "szomszédhoz"
+      base: "szomszéd"
+      gloss: "neighbour"
+      task: "Put szomszéd (neighbour) in the blank with the ending for 'to' a person (-hoz, -hez or -höz)."
+    - hu: "Viszem a csomagot a portáshoz, a könyvet pedig a tanárnőhöz."
+      en: "I'm taking the parcel to the porter and the book to the teacher."
+      blank: "tanárnőhöz"
+      base: "tanárnő"
+      gloss: "woman teacher"
+      task: "Put tanárnő (woman teacher) in the blank with the ending for 'to' a person (-hoz, -hez or -höz)."
+  pitfalls: >
+    Mixed words: papír -> papírban, kávé -> kávéban (the first form, even
+    with í or é). The third form exists only in three-form endings: sör ->
+    sörben (two forms), but sör -> sörhöz (three forms). A few words with
+    only i, í or é take the first form anyway: híd -> hídhoz, cél -> célba.
+  exercise_types: [cloze_suffix]
+  verified_by: ""
+
+- id: present_indefinite
+  title: "Present tense: the plain verb forms"
+  order: 2
+  prereqs: [vowel_harmony]
+  rule: >
+    In the present tense a verb takes an ending for who does it (I, you,
+    he/she, we, you plural, they); these plain forms are used when there is
+    no object, or an object like 'a book' rather than 'the book'. Verbs with
+    a, á, o, ó, u, ú take -ok, -sz, -, -unk, -tok, -nak (tanulok, tanulsz,
+    tanul, tanulunk, tanultok, tanulnak); verbs with e, é, i, í take -ek,
+    -sz, -, -ünk, -tek, -nek (beszélek); verbs whose last vowel is ö, ő, ü
+    or ű take -ök, -sz, -, -ünk, -tök, -nek (ülök, ülsz, ül, ülünk, ültök,
+    ülnek). The he/she form is usually just the stem (tanul); some verbs end
+    in -ik there (lakik, dolgozik). After s, sz, z or dz the 'you'
+    form is -ol/-el/-öl (olvasol, főzöl). Verbs ending in -ít, or in a
+    consonant + t or d (fest, ért, mond, küld), put an extra vowel before
+    the ending in the 'you', 'you plural' and 'they' forms: tanítasz,
+    tanítotok, tanítanak; festesz, festetek, festenek. For mond and küld the
+    everyday 'you plural' form has no extra vowel (mondtok, küldtök);
+    mondotok and küldötök exist too: accept both. Most verbs ending in a
+    double consonant take no extra vowel (áll -> állsz, álltok, állnak), but
+    hall (hear) does: hallasz, hallotok, hallanak. (Grammar books call these
+    the indefinite conjugation.)
+  examples:
+    - hu: "Magyarul tanulok."
+      en: "I'm learning Hungarian."
+      blank: "tanulok"
+      base: "tanul"
+      gloss: "to learn"
+      task: "Put tanul (to learn) in the blank, for 'I'."
+    - hu: "Te is beszélsz angolul?"
+      en: "Do you speak English too?"
+      blank: "beszélsz"
+      base: "beszél"
+      gloss: "to speak"
+      task: "Put beszél (to speak) in the blank, for 'you' (te)."
+    - hu: "Mi a kertben ülünk."
+      en: "We're sitting in the garden."
+      blank: "ülünk"
+      base: "ül"
+      gloss: "to sit"
+      task: "Put ül (to sit) in the blank, for 'we'."
+    - hu: "Te mit olvasol?"
+      en: "What are you reading?"
+      blank: "olvasol"
+      base: "olvas"
+      gloss: "to read"
+      task: "Put olvas (to read) in the blank, for 'you' (te)."
+  pitfalls: >
+    -ik verbs (lakik, dolgozik, eszik) end in -ik in the he/she form. Their
+    'I' form is -om/-em/-öm (lakom, dolgozom, eszem); -ok/-ek/-ök (lakok,
+    dolgozok) is also common in speech. Accept both.
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: van_nincs
+  title: "van / nincs, word order and stress"
+  order: 3
+  prereqs: [present_indefinite]
+  rule: >
+    'To be' is vagyok, vagy, van, vagyunk, vagytok, vannak (I am, you are,
+    he/she is, we are, you are, they are). When a sentence about he, she, it
+    or they says what the subject is or is like (a doctor, big), van and
+    vannak are left out: A ház nagy. A házak nagyok. Péter orvos. Such
+    sentences take nem for 'not': Péter nem orvos. To say where something
+    is, or that it exists, van / vannak is used (A kulcs itt van), and its
+    'not' form is nincs / nincsenek (A kulcs nincs itt), never *nem van.
+    What you want to stress usually comes right before the verb. (Grammar
+    books call this place the focus.)
+  examples:
+    - hu: "Péter orvos."
+      en: "Péter is a doctor."
+    - hu: "A könyv az asztalon van."
+      en: "The book is on the table."
+    - hu: "A kulcs nincs a táskában."
+      en: "The key isn't in the bag."
+      blank: "nincs"
+      base: "van"
+      gloss: "to be"
+      task: "Put van (to be) in the blank in its 'not' form: the key isn't there."
+    - hu: "Ma nem vagyok fáradt."
+      en: "I'm not tired today."
+      blank: "vagyok"
+      base: "van"
+      gloss: "to be"
+      task: "Put van (to be) in the blank, for 'I' (nem before it makes it 'not')."
+  pitfalls: >
+    *A ház van nagy is wrong. Two different words for 'not': A ház nem nagy
+    (not big), but A kulcs nincs itt (not here). For I, you, we and you
+    plural, 'not' is just nem: nem vagyok itt, nem vagyunk fáradtak.
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: plural_k
+  title: "Plural -k (and -ok, -ek, -ök)"
+  order: 4
+  prereqs: [vowel_harmony]
+  rule: >
+    The plural ending is -k. After most vowels it's added directly, and a
+    final a or e becomes á or é (kapu -> kapuk, alma -> almák, kecske ->
+    kecskék). After a consonant an extra vowel comes first, matching the
+    word's vowels: -ok / -ek / -ök (asztal -> asztalok, kert -> kertek,
+    gyümölcs -> gyümölcsök). Some words take -ak instead of -ok (ház ->
+    házak, fal -> falak) or -ek instead of -ök (könyv -> könyvek).
+  examples:
+    - hu: "A gyerekek a parkban játszanak."
+      en: "The children are playing in the park."
+      blank: "gyerekek"
+      base: "gyerek"
+      gloss: "child"
+      task: "Put gyerek (child) in the blank for more than one (-k, -ok, -ak, -ek or -ök)."
+    - hu: "Az almák pirosak."
+      en: "The apples are red."
+      blank: "almák"
+      base: "alma"
+      gloss: "apple"
+      task: "Put alma (apple) in the blank for more than one (-k, -ok, -ak, -ek or -ök)."
+    - hu: "A házak régiek."
+      en: "The houses are old."
+      blank: "házak"
+      base: "ház"
+      gloss: "house"
+      task: "Put ház (house) in the blank for more than one (-k, -ok, -ak, -ek or -ök)."
+  pitfalls: >
+    After a number or a word like sok, kevés, néhány the noun stays
+    singular: két alma, sok ember (not *két almák). Some words change before
+    the ending: ló -> lovak, madár -> madarak, férfi -> férfiak.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: accusative_t
+  title: "The object ending -t"
+  order: 5
+  prereqs: [plural_k]
+  rule: >
+    The object of a verb (who or what you see, want, read ...) takes -t.
+    After a vowel it's added directly, and a final a or e becomes á or é
+    (alma -> almát, kefe -> kefét). After j, l, ly, n, ny, r, s, sz, z, zs
+    it usually follows directly (lányt, sört, pénzt, asztalt). After other
+    consonants an extra vowel comes first, matching the word's vowels: -ot /
+    -et / -öt (barackot, kertet, gyümölcsöt). Words that take -ak in the
+    plural usually take -at (ház -> házak -> házat), but learn the
+    exceptions with the word (szó -> szavak -> szót, férfi -> férfiak -> férfit). Plural objects add -at / -et to
+    the plural: almákat, házakat, kerteket, gyümölcsöket.
+  examples:
+    - hu: "Kérek egy kávét."
+      en: "A coffee, please."
+      blank: "kávét"
+      base: "kávé"
+      gloss: "coffee"
+      task: "Put kávé (coffee) in the blank with the -t ending for the thing you ask for (-t, -ot, -at, -et or -öt)."
+    - hu: "Olvasok egy könyvet."
+      en: "I'm reading a book."
+      blank: "könyvet"
+      base: "könyv"
+      gloss: "book"
+      task: "Put könyv (book) in the blank with the -t ending for the thing you read (-t, -ot, -at, -et or -öt)."
+    - hu: "Látom a házat."
+      en: "I see the house."
+      blank: "házat"
+      base: "ház"
+      gloss: "house"
+      task: "Put ház (house) in the blank with the -t ending for the thing you see (-t, -ot, -at, -et or -öt)."
+  pitfalls: >
+    Question words take it too: mit? (what?), kit? (whom?). Words with -ak
+    in the plural usually take -at even after l, n, r: fal -> falat (but
+    oldal (page) -> oldalak -> oldalt).
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: case_inessive
+  title: "In something: -ban / -ben"
+  order: 6
+  prereqs: [vowel_harmony]
+  rule: >
+    -ban/-ben means 'in': where something is, inside something. Words with
+    a, á, o, ó, u, ú take -ban, words with e, é, i, í, ö, ő, ü, ű usually
+    -ben. A final a or e becomes á or é: iskola -> iskolában, pince ->
+    pincében.
+  examples:
+    - hu: "A házban vagyok."
+      en: "I'm in the house."
+      blank: "házban"
+      base: "ház"
+      gloss: "house"
+      task: "Put ház (house) in the blank with the ending for 'in' (-ban or -ben)."
+    - hu: "Az étteremben eszünk."
+      en: "We eat in the restaurant."
+      blank: "étteremben"
+      base: "étterem"
+      gloss: "restaurant"
+      task: "Put étterem (restaurant) in the blank with the ending for 'in' (-ban or -ben)."
+    - hu: "Londonban lakik."
+      en: "He lives in London."
+      blank: "Londonban"
+      base: "London"
+      gloss: "a city"
+      task: "Put London (a city) in the blank with the ending for 'in' (-ban or -ben)."
+  pitfalls: >
+    Most towns in Hungary don't take it: Budapesten, Szegeden (see 'On,
+    onto, off'). Foreign cities and countries usually do: Londonban,
+    Angliában.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: case_illative
+  title: "Into something: -ba / -be"
+  order: 7
+  prereqs: [case_inessive]
+  rule: >
+    -ba/-be means 'into': movement into something. Words with a, á, o, ó, u,
+    ú take -ba, words with e, é, i, í, ö, ő, ü, ű -be (a few, like cél ->
+    célba and híd -> hídba, take -ba). It answers hova? (where to?). A final
+    a or e becomes á or é: táska -> táskába, pince -> pincébe.
+  examples:
+    - hu: "Megyek a boltba."
+      en: "I'm going to the shop."
+      blank: "boltba"
+      base: "bolt"
+      gloss: "shop"
+      task: "Put bolt (shop) in the blank with the ending for 'into' (-ba or -be)."
+    - hu: "Beteszem a kulcsot a táskába."
+      en: "I'm putting the key in the bag."
+      blank: "táskába"
+      base: "táska"
+      gloss: "bag"
+      task: "Put táska (bag) in the blank with the ending for 'into' (-ba or -be)."
+    - hu: "Holnap Bécsbe utazunk."
+      en: "Tomorrow we're travelling to Vienna."
+      blank: "Bécsbe"
+      base: "Bécs"
+      gloss: "Vienna"
+      task: "Put Bécs (Vienna) in the blank with the ending for 'into', here 'to' a city (-ba or -be)."
+  pitfalls: >
+    Location (-ban) and direction (-ba) are different: a boltban vagyok, but
+    a boltba megyek. Going to see a person uses -hoz/-hez/-höz: az orvoshoz
+    megyek, not *az orvosba.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: case_elative
+  title: "Out of something: -ból / -ből"
+  order: 8
+  prereqs: [case_illative]
+  rule: >
+    -ból/-ből means 'out of': movement out of something (-ból or -ből is
+    chosen like -ban or -ben). A final a or e becomes á or é: táska ->
+    táskából. For where someone comes from, match the 'in' form: a place
+    that takes -ban/-ben takes -ból/-ből (Angliában -> Angliából), one that
+    takes -n takes -ról/-ről (Magyarországon -> Magyarországról).
+  examples:
+    - hu: "Most jövök a boltból."
+      en: "I'm just coming from the shop."
+      blank: "boltból"
+      base: "bolt"
+      gloss: "shop"
+      task: "Put bolt (shop) in the blank with the ending for 'out of' (-ból or -ből)."
+    - hu: "Kiveszem a pénzt a táskából."
+      en: "I'm taking the money out of the bag."
+      blank: "táskából"
+      base: "táska"
+      gloss: "bag"
+      task: "Put táska (bag) in the blank with the ending for 'out of' (-ból or -ből)."
+    - hu: "Angliából jöttem."
+      en: "I came from England."
+      blank: "Angliából"
+      base: "Anglia"
+      gloss: "England"
+      task: "Put Anglia (England) in the blank with the ending for 'out of', here 'from' a country (-ból or -ből)."
+  pitfalls: >
+    The trio goes together: -ban / -ba / -ból and -ben / -be / -ből. From a
+    person is -tól/-től (see 'At, to, from').
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: surface_cases
+  title: "On, onto, off: -n / -on / -en / -ön, -ra / -re, -ról / -ről"
+  order: 9
+  prereqs: [case_elative]
+  rule: >
+    'On' (on a surface) is -n after a vowel, and after a consonant -on, -en
+    or -ön to match the word's vowels: asztalon, széken, könyvön. The -on
+    form goes with words with a, á, o, ó, u, ú, -en with words with e, é, i,
+    í, and -ön with words whose last vowel is ö, ő, ü or ű. Onto: -ra/-re.
+    Off, and also 'about' a topic: -ról/-ről. A final a or e becomes á or é
+    (táska -> táskán, táskára). Most towns in Hungary and Magyarország take
+    these endings instead of -ban/-ba/-ból.
+  examples:
+    - hu: "Budapesten lakom."
+      en: "I live in Budapest."
+      blank: "Budapesten"
+      base: "Budapest"
+      gloss: "a city"
+      task: "Put Budapest (a city) in the blank with the ending for 'on', which most Hungarian towns take for 'in' (-n, -on, -en or -ön)."
+    - hu: "Felteszem a táskát a polcra."
+      en: "I'm putting the bag onto the shelf."
+      blank: "polcra"
+      base: "polc"
+      gloss: "shelf"
+      task: "Put polc (shelf) in the blank with the ending for 'onto' (-ra or -re)."
+    - hu: "A filmről beszélgetünk."
+      en: "We're talking about the film."
+      blank: "filmről"
+      base: "film"
+      gloss: "film"
+      task: "Put film (film) in the blank with the ending for 'about' (-ról or -ről)."
+    - hu: "Leveszem a táskát az asztalról."
+      en: "I'm taking the bag off the table."
+      blank: "asztalról"
+      base: "asztal"
+      gloss: "table"
+      task: "Put asztal (table) in the blank with the ending for 'off' (-ról or -ről)."
+  pitfalls: >
+    Which towns take -n and which -ban must be learned (Budapesten,
+    Szegeden, but Debrecenben, Egerben). Magyarországon, but Angliában. Some
+    words change before the ending: tó -> tavon (but tóra, tóról).
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: proximity_cases
+  title: "At, to, from (a person or place): -nál / -nél, -hoz / -hez / -höz, -tól / -től"
+  order: 10
+  prereqs: [surface_cases]
+  rule: >
+    At or near someone or something, at someone's place: -nál/-nél. Towards,
+    up to someone or something: -hoz/-hez/-höz. Away from: -tól/-től. These
+    are used for places too: a buszmegállónál (at the bus stop), a házhoz
+    (up to the house, not into it).
+  examples:
+    - hu: "Péternél vagyok."
+      en: "I'm at Péter's."
+      blank: "Péternél"
+      base: "Péter"
+      gloss: "a man's name"
+      task: "Put Péter (a man's name) in the blank with the ending for 'at' someone's place (-nál or -nél)."
+    - hu: "Megyek az orvoshoz."
+      en: "I'm going to the doctor."
+      blank: "orvoshoz"
+      base: "orvos"
+      gloss: "doctor"
+      task: "Put orvos (doctor) in the blank with the ending for 'to' a person (-hoz, -hez or -höz)."
+    - hu: "Most jövök a fogorvostól."
+      en: "I'm just coming from the dentist."
+      blank: "fogorvostól"
+      base: "fogorvos"
+      gloss: "dentist"
+      task: "Put fogorvos (dentist) in the blank with the ending for 'from' a person (-tól or -től)."
+    - hu: "A buszmegállónál várlak."
+      en: "I'll wait for you at the bus stop."
+      blank: "buszmegállónál"
+      base: "buszmegálló"
+      gloss: "bus stop"
+      task: "Put buszmegálló (bus stop) in the blank with the ending for 'at' (-nál or -nél)."
+  pitfalls: >
+    Visiting people takes these endings, not -ba/-ban/-ból: az orvosnál
+    vagyok, az orvoshoz megyek, az orvostól jövök.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: dative_nak
+  title: "To / for someone: -nak / -nek"
+  order: 11
+  prereqs: [proximity_cases]
+  rule: >
+    The person something is given, said or shown to, and the owner in 'X has
+    Y' sentences: -nak/-nek. Verbs like tetszik (like), kell (need) and
+    segít (help) also go with it.
+  examples:
+    - hu: "Adok Annának egy virágot."
+      en: "I'm giving Anna a flower."
+      blank: "Annának"
+      base: "Anna"
+      gloss: "a woman's name"
+      task: "Put Anna (a woman's name) in the blank with the ending for the person you give to (-nak or -nek)."
+    - hu: "Péternek van egy kutyája."
+      en: "Péter has a dog."
+      blank: "Péternek"
+      base: "Péter"
+      gloss: "a man's name"
+      task: "Put Péter (a man's name) in the blank with the ending for the one who has something (-nak or -nek)."
+    - hu: "Ez a film nagyon tetszik a barátomnak."
+      en: "My friend really likes this film."
+      blank: "barátomnak"
+      base: "barát"
+      gloss: "friend"
+      task: "Put barát (friend) in the blank as 'my friend' (barátom), with the ending for the one who likes something (-nak or -nek)."
+  pitfalls: >
+    'X has Y' is van + a my/your/his-her ending on the thing owned, with
+    -nak/-nek on the owner when it's named: Annának van egy autója (not
+    *Anna van egy autó). Without a named owner: Van egy autóm (I have a
+    car). With a plural noun, vannak: Vannak gyerekeim (I have children).
+    After a number the noun stays singular, so it's van: Két gyerekem van
+    (I have two children).
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: instrumental_val
+  title: "With: -val / -vel (and how v changes)"
+  order: 12
+  prereqs: [dative_nak]
+  rule: >
+    -val/-vel means 'with' someone or something, or 'by' (by bus), and it
+    matches the word's vowels. After a vowel the v stays, and a final a or e
+    becomes á or é (alma -> almával, kefe -> kefével). After a consonant the
+    v becomes that consonant, which is then written double: busz ->
+    busszal, Péter -> Péterrel, tej -> tejjel. A consonant already written
+    double stays as it is: toll -> tollal.
+  examples:
+    - hu: "Busszal megyek dolgozni."
+      en: "I go to work by bus."
+      blank: "Busszal"
+      base: "busz"
+      gloss: "bus"
+      task: "Put busz (bus) in the blank with the ending for 'by' (-val or -vel; after a consonant the v changes)."
+    - hu: "Kávét kérek tejjel."
+      en: "Coffee with milk, please."
+      blank: "tejjel"
+      base: "tej"
+      gloss: "milk"
+      task: "Put tej (milk) in the blank with the ending for 'with' (-val or -vel; after a consonant the v changes)."
+    - hu: "Péterrel beszéltem."
+      en: "I talked with Péter."
+      blank: "Péterrel"
+      base: "Péter"
+      gloss: "a man's name"
+      task: "Put Péter (a man's name) in the blank with the ending for 'with' (-val or -vel; after a consonant the v changes)."
+  pitfalls: >
+    The doubling is written: busszal, not *buszval. Two-letter consonants
+    (sz, cs, gy, ny) double only their first letter: busz -> busszal, ágy ->
+    ággyal, rizs -> rizzsel.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: definite_indefinite
+  title: "Plain and 'the' verb forms (látok / látom)"
+  order: 13
+  prereqs: [accusative_t, present_indefinite]
+  rule: >
+    Verbs have a second set of endings, the 'the' forms, used when the
+    object is definite: something specific, like 'the dog', a name or
+    'him'. That is an object with a/az, a name, a my/your/his-her ending,
+    ezt/azt, őt/őket, or an object that's understood (Látom. = I see it). In
+    the present tense: verbs with a, á, o, ó, u, ú take -om, -od, -ja, -juk,
+    -játok, -ják (látom, látod, látja); verbs with e, é, i, í take -em, -ed,
+    -i, -jük, -itek, -ik (kérem, kéred, kéri); verbs whose last vowel is ö,
+    ő, ü or ű take -öm, -öd, -i, -jük, -itek, -ik. After s, sz, z the j
+    becomes that consonant: olvassa, olvassuk; nézzük. With no object, or
+    one that isn't specific (egy, valami, sok), the plain forms are used.
+    (Grammar books call these the definite and indefinite conjugations.)
+  examples:
+    - hu: "Látok egy kutyát."
+      en: "I see a dog."
+      blank: "Látok"
+      base: "lát"
+      gloss: "to see"
+      task: "Put lát (to see) in the blank, for 'I': it's 'a dog', not a specific one."
+    - hu: "Látom a kutyát."
+      en: "I see the dog."
+      blank: "Látom"
+      base: "lát"
+      gloss: "to see"
+      task: "Put lát (to see) in the blank, for 'I': it's 'the dog', a specific one."
+    - hu: "Ismered Pétert?"
+      en: "Do you know Péter?"
+      blank: "Ismered"
+      base: "ismer"
+      gloss: "to know a person"
+      task: "Put ismer (to know a person) in the blank, for 'you' (te): it's Péter, a name, so a specific person."
+    - hu: "Nem értem a kérdést."
+      en: "I don't understand the question."
+      blank: "értem"
+      base: "ért"
+      gloss: "to understand"
+      task: "Put ért (to understand) in the blank, for 'I': it's 'the question', a specific one."
+  pitfalls: >
+    Me and us (engem, minket) and you (téged, titeket) take the plain forms:
+    Péter lát engem. 'I ... you' has its own ending (see 'I ... you: -lak /
+    -lek'). mit, mindent, semmit and valamit take the plain forms (Mindent
+    értek); melyiket and mindegyiket take the 'the' forms (Melyiket kéred?).
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: lak_lek
+  title: "I ... you: -lak / -lek"
+  order: 14
+  prereqs: [definite_indefinite]
+  rule: >
+    When the subject is 'I' and the object is informal 'you' (téged or
+    titeket), the verb takes -lak/-lek: szeretlek, látlak, várlak. Many
+    verbs ending in -ít or in a consonant + t put an extra vowel before it:
+    tanítalak, tartalak, értelek.
+  examples:
+    - hu: "Szeretlek."
+      en: "I love you."
+      blank: "Szeretlek"
+      base: "szeret"
+      gloss: "to love"
+      task: "Put szeret (to love) in the blank: I love you (te)."
+    - hu: "Holnap felhívlak."
+      en: "I'll call you tomorrow."
+      blank: "felhívlak"
+      base: "felhív"
+      gloss: "to phone"
+      task: "Put felhív (to phone) in the blank: I'll call you (te)."
+    - hu: "A sarkon várlak."
+      en: "I'll wait for you at the corner."
+      blank: "várlak"
+      base: "vár"
+      gloss: "to wait for"
+      task: "Put vár (to wait for) in the blank: I'll wait for you (te)."
+  pitfalls: >
+    Only for I -> informal you. Formal 'you' takes the 'the' forms: Várom
+    Önt. 'He loves you' is Szeret téged (plain form).
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: possessive_sg
+  title: "My, your, his/her: endings on the thing owned"
+  order: 15
+  prereqs: [plural_k]
+  rule: >
+    'My', 'your' and 'his/her' are endings on the thing owned: my is -m
+    (after a vowel) or -om/-em/-öm/-am; your is -d or -od/-ed/-öd/-ad;
+    his/her is -a/-e or -ja/-je. A final a or e becomes á or é: alma ->
+    almám. Words that end in a vowel usually take -ja/-je (kutyája, autója).
+    Words that take -ak in the plural usually take -am/-ad/-a (ház -> házam,
+    házad, háza). (Grammar books call these possessive endings.)
+  examples:
+    - hu: "Ez az autóm."
+      en: "This is my car."
+      blank: "autóm"
+      base: "autó"
+      gloss: "car"
+      task: "Put autó (car) in the blank with the ending for 'my' (-m, -om, -am, -em or -öm)."
+    - hu: "Hol van a táskád?"
+      en: "Where's your bag?"
+      blank: "táskád"
+      base: "táska"
+      gloss: "bag"
+      task: "Put táska (bag) in the blank with the ending for 'your' (-d, -od, -ad, -ed or -öd)."
+    - hu: "A barátom orvos."
+      en: "My friend is a doctor."
+      blank: "barátom"
+      base: "barát"
+      gloss: "friend"
+      task: "Put barát (friend) in the blank with the ending for 'my' (-m, -om, -am, -em or -öm)."
+    - hu: "Péter kertje nagyon szép."
+      en: "Péter's garden is very nice."
+      blank: "kertje"
+      base: "kert"
+      gloss: "garden"
+      task: "Put kert (garden) in the blank with the ending for 'his' (-a, -e, -ja or -je)."
+  pitfalls: >
+    For words ending in a consonant, -a/-e or -ja/-je has to be learned
+    (háza, but kertje; út -> útja). apa and anya change: apám but apja,
+    anyám but anyja. The owner usually goes first with no ending: Péter
+    kertje.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: possessive_pl_owner
+  title: "Our, your (plural), their; 'I have'"
+  order: 16
+  prereqs: [possessive_sg, dative_nak]
+  rule: >
+    'Our', 'your' (plural) and 'their' are endings on the thing owned too:
+    our is -nk / -unk / -ünk; your (plural) is -tok/-tek/-tök, or with an
+    extra vowel before it -otok/-atok/-etek/-ötök (házatok); their is -uk/-ük
+    or -juk/-jük. 'Have' is van + the ending on the thing owned, with the
+    owner in its -nak/-nek form when it's named: (Nekem) van egy kutyám. Not
+    having: nincs (Nincs autóm).
+  examples:
+    - hu: "Van egy kutyánk."
+      en: "We have a dog."
+      blank: "kutyánk"
+      base: "kutya"
+      gloss: "dog"
+      task: "Put kutya (dog) in the blank with the ending for 'our' (-nk, -unk or -ünk)."
+    - hu: "Hol van az autótok?"
+      en: "Where's your car?"
+      blank: "autótok"
+      base: "autó"
+      gloss: "car"
+      task: "Put autó (car) in the blank with the ending for 'your' said to several people (-tok, -tek or -tök; after a consonant -otok, -atok, -etek or -ötök)."
+    - hu: "Nincs időm."
+      en: "I don't have time."
+      blank: "időm"
+      base: "idő"
+      gloss: "time"
+      task: "Put idő (time) in the blank with the ending for 'my' (-m, -om, -am, -em or -öm): I have no time."
+    - hu: "Neked van testvéred?"
+      en: "Do you have brothers or sisters?"
+      blank: "testvéred"
+      base: "testvér"
+      gloss: "brother or sister"
+      task: "Put testvér (brother or sister) in the blank with the ending for 'your', to one person (-d, -od, -ad, -ed or -öd)."
+  pitfalls: >
+    Hungarian has no everyday verb 'to have': don't use bír. Say Van egy
+    autóm (I have a car).
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: pronouns_with_cases
+  title: "To me, with me, about me: nekem, velem, rólam ..."
+  order: 17
+  prereqs: [instrumental_val, possessive_sg]
+  rule: >
+    Most endings don't go straight onto the words for I, you, he and so on;
+    instead the ending itself takes an ending for the person: nekem, neked,
+    neki (to me ...), velem, veled, vele (with me ...), nálam, hozzám,
+    tőlem, rólam, bennem. As objects (me, you, him/her, us, you, them) they are separate
+    words: engem, téged, őt, minket, titeket, őket.
+  examples:
+    - hu: "Gyere velem!"
+      en: "Come with me!"
+      blank: "velem"
+      base: "én"
+      gloss: "I, me"
+      task: "Put én (I, me) in the blank as 'with me': the ending for 'with' (-val/-vel) takes the ending for 'me'."
+    - hu: "Nálam van a kulcs."
+      en: "I have the key (on me)."
+      blank: "Nálam"
+      base: "én"
+      gloss: "I, me"
+      task: "Put én (I, me) in the blank as 'at me, on me': the ending for 'at' (-nál/-nél) takes the ending for 'me'."
+    - hu: "Mit kérsz tőlem?"
+      en: "What do you want from me?"
+      blank: "tőlem"
+      base: "én"
+      gloss: "I, me"
+      task: "Put én (I, me) in the blank as 'from me': the ending for 'from' (-tól/-től) takes the ending for 'me'."
+  pitfalls: >
+    *én-nek, *te-vel are wrong. Some forms change shape: hozzám (to me),
+    belém (into me), rám (onto me).
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: past_tense
+  title: "Past tense (both sets of verb forms)"
+  order: 18
+  prereqs: [definite_indefinite]
+  rule: >
+    The past tense adds -t- or -tt- to the verb, before the ending for the
+    person (I, you, he/she ...). Plain forms: kértem, kértél, kért, kértünk,
+    kértetek, kértek. 'The' forms: kértem, kérted, kérte, kértük, kértétek,
+    kérték. Many verbs (olvas, néz, főz) take just -t-, but their he/she
+    plain form is longer: olvastam, but olvasott; néztem, but nézett. Verbs
+    ending in -ít, or in a t after a consonant (fest), and one-syllable
+    verbs ending in a short vowel and t (fut, köt), take -ott-/-ett-/-ött-
+    throughout: tanítottam, festettem, futottam, kötöttem. Adding a prefix
+    keeps the pattern: elfutottam (I ran away). Some verbs use the longer
+    ending only in the he/she plain form: szeretett, but szerettem;
+    mutatott, but mutattam. Most other verbs with two final consonants take
+    just -t-: mondtam, küldtem, álltam.
+  examples:
+    - hu: "Tegnap moziba mentem."
+      en: "Yesterday I went to the cinema."
+      blank: "mentem"
+      base: "megy"
+      gloss: "to go"
+      task: "Put megy (to go) in the blank: I went."
+    - hu: "Láttad a filmet?"
+      en: "Did you see the film?"
+      blank: "Láttad"
+      base: "lát"
+      gloss: "to see"
+      task: "Put lát (to see) in the blank: did you (te) see, and it's 'the film', a specific one."
+    - hu: "Este pizzát ettünk."
+      en: "In the evening we ate pizza."
+      blank: "ettünk"
+      base: "eszik"
+      gloss: "to eat"
+      task: "Put eszik (to eat) in the blank: we ate, and it's just pizza, not a specific one."
+    - hu: "Anna írt egy levelet."
+      en: "Anna wrote a letter."
+      blank: "írt"
+      base: "ír"
+      gloss: "to write"
+      task: "Put ír (to write) in the blank: she wrote, and it's 'a letter', not a specific one."
+  pitfalls: >
+    Irregular: megy -> ment, jön -> jött, van -> volt, tesz -> tett, vesz ->
+    vett. eszik and iszik: evett and ivott are only the he/she plain form;
+    otherwise ettem, ettünk, ittam, ittunk.
+  exercise_types: [cloze_verb, tense_switch, translation]
+  verified_by: ""
+
+- id: verb_prefixes
+  title: "Verb prefixes: meg-, el-, ki-, be-, fel-, le-"
+  order: 19
+  prereqs: [past_tense]
+  rule: >
+    Prefixes add direction (ki- out, be- in, fel- up, le- down, el- away) or
+    show that an action has an end point (meg-, el-): írom a levelet (I'm
+    writing the letter), megírom a levelet (I'll write it / get it written).
+    In an ordinary statement (no nem, nothing stressed) with no helping verb,
+    the prefix is joined to the verb.
+  examples:
+    - hu: "Kimegyek a kertbe."
+      en: "I'm going out into the garden."
+      blank: "Kimegyek"
+      base: "kimegy"
+      gloss: "to go out"
+      task: "Put kimegy (to go out) in the blank, for 'I', with ki- joined to the front."
+    - hu: "Leülök egy kicsit."
+      en: "I'll sit down for a bit."
+      blank: "Leülök"
+      base: "leül"
+      gloss: "to sit down"
+      task: "Put leül (to sit down) in the blank, for 'I', with le- joined to the front."
+    - hu: "Megírtam a levelet."
+      en: "I've written the letter."
+      blank: "Megírtam"
+      base: "megír"
+      gloss: "to write and finish"
+      task: "Put megír (to write and finish) in the blank: I've written it, and it's 'the letter', a specific one."
+    - hu: "Elmegyünk a hétvégén?"
+      en: "Shall we go away at the weekend?"
+      blank: "Elmegyünk"
+      base: "elmegy"
+      gloss: "to go away"
+      task: "Put elmegy (to go away) in the blank, for 'we', with el- joined to the front."
+  pitfalls: >
+    The prefix often changes the meaning: néz (look) / megnéz (watch, have a
+    look at) / kinéz (look out; look like). Which prefix makes a verb
+    'completed' (meg-, el-, fel-) has to be learned.
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: prefix_word_order
+  title: "Where the prefix goes: with nem, questions, stress"
+  order: 20
+  prereqs: [verb_prefixes, van_nincs]
+  rule: >
+    In an ordinary statement the prefix stands before the verb (Bemegyek a
+    boltba). It moves after the verb when nem stands right before the verb
+    to make it 'not' (Nem megyek be), when another word is stressed right before the verb (A
+    BOLTBA megyek be), in questions with a question word like who or when
+    (Ki megy be?), and in commands (Menj be!). With a helping verb like
+    akar, tud, fog, in an ordinary statement it moves in front of the
+    helping verb (Be akarok menni), and so does a yes/no question (Be
+    akarsz menni?); with nem or a question word it stays on the -ni form
+    (Nem akarok bemenni. Mikor akarsz bemenni?).
+  examples:
+    - hu: "Nem megyek be a boltba."
+      en: "I'm not going into the shop."
+    - hu: "Ki megy be először?"
+      en: "Who's going in first?"
+    - hu: "Holnap fel fogom hívni."
+      en: "I'll call him tomorrow."
+    - hu: "Gyere be!"
+      en: "Come in!"
+  pitfalls: >
+    For 'I'm not going in' say Nem megyek be, not *Nem bemegyek (that form
+    appears only in contrasts: Nem bemegyek, hanem kimegyek).
+  exercise_types: [transformation, translation]
+  verified_by: ""
+
+- id: formal_address
+  title: "Formal 'you': ön / maga / önök vs. te / ti"
+  order: 21
+  prereqs: [present_indefinite, possessive_sg]
+  rule: >
+    Formal 'you' uses the he/she verb forms: (Ön) hol lakik? Plural, the
+    'they' forms: (Önök) hol laknak? Ön and önök are often left out. 'Your'
+    takes the his/her ending too: az ön autója. Informal te/ti use the 'you'
+    and 'you plural' forms.
+  examples:
+    - hu: "Hogy van?"
+      en: "How are you? (formal)"
+    - hu: "Ön hol lakik?"
+      en: "Where do you live? (formal)"
+    - hu: "Kérem, foglaljon helyet!"
+      en: "Please take a seat. (formal)"
+    - hu: "Önök is magyarok?"
+      en: "Are you Hungarian too? (formal, plural)"
+  pitfalls: >
+    maga is formal too, but can sound distant or rude depending on tone;
+    ön is the safe choice. Hogy van? (formal) vs. Hogy vagy? (informal).
+  exercise_types: [register_switch, translation]
+  verified_by: ""
+
+- id: future
+  title: "Future: fog + the -ni form, or just the present"
+  order: 22
+  prereqs: [past_tense, prefix_word_order]
+  rule: >
+    The future is usually just the present with a time word: Holnap moziba
+    megyek. Also, fog + the -ni form of a verb (fogok, fogsz, fog, fogunk,
+    fogtok, fognak) marks the future, often a prediction or an intention:
+    Esni fog. With a definite object (the book, it), fog takes the 'the' forms:
+    Meg fogom csinálni.
+  examples:
+    - hu: "Holnap Bécsbe utazom."
+      en: "Tomorrow I'm travelling to Vienna."
+      blank: "utazom"
+      base: "utazik"
+      gloss: "to travel"
+      task: "Put utazik (to travel) in the blank, for 'I': holnap (tomorrow) already says when, so the present form is enough."
+      also: ["utazok"]
+    - hu: "Esni fog."
+      en: "It's going to rain."
+      blank: "Esni"
+      base: "esik"
+      gloss: "to rain, to fall"
+      task: "Put esik (to rain, to fall) in the blank in its -ni form (to rain), which goes with fog for the future."
+    - hu: "Meg fogom kérdezni."
+      en: "I'll ask him."
+      blank: "fogom"
+      base: "fog"
+      gloss: "will"
+      task: "Put fog (will) in the blank, for 'I': I'll ask him, a specific person, so the 'the' form."
+  pitfalls: >
+    The usual future of van is lesz: Holnap otthon leszek ('I'll be at home
+    tomorrow'). Ott fogok lenni is possible but less common.
+  exercise_types: [cloze_verb, tense_switch, translation]
+  verified_by: ""
+
+- id: infinitive_modals
+  title: "The -ni form with akar, tud, szeret, kell, lehet"
+  order: 23
+  prereqs: [future]
+  rule: >
+    The 'to' form of a verb ends in -ni: menni (to go), olvasni (to read).
+    The verbs akar (want), tud (can, know how), szeret (like) and szeretne
+    (would like) change for the person as usual: Úszni akarok. kell (must) doesn't
+    change for the person: the person is an ending on the -ni form instead
+    (Mennem kell), and nekem can be added for emphasis (Nekem mennem kell).
+    It does change for the past: mennem kellett (I had to go).
+    lehet (it's possible, allowed) usually goes with the -ni form with no
+    ending: Itt nem lehet dohányozni. (Grammar books call the -ni form the
+    infinitive.)
+  examples:
+    - hu: "Szeretek úszni."
+      en: "I like swimming."
+      blank: "úszni"
+      base: "úszik"
+      gloss: "to swim"
+      task: "Put úszik (to swim) in the blank in its -ni form, after szeretek (I like)."
+    - hu: "Tudsz főzni?"
+      en: "Can you cook?"
+      blank: "főzni"
+      base: "főz"
+      gloss: "to cook"
+      task: "Put főz (to cook) in the blank in its -ni form, after tudsz (can you)."
+    - hu: "Haza kell mennem."
+      en: "I have to go home."
+      blank: "mennem"
+      base: "megy"
+      gloss: "to go"
+      task: "Put megy (to go) in the blank in its -ni form with the ending for 'I', because kell doesn't change for the person."
+    - hu: "Itt nem lehet dohányozni."
+      en: "You can't smoke here."
+      blank: "dohányozni"
+      base: "dohányzik"
+      gloss: "to smoke"
+      task: "Put dohányzik (to smoke) in the blank in its -ni form, after lehet (it's allowed)."
+  pitfalls: >
+    tud is ability (Tudsz főzni?). Asking permission: -hat/-het
+    (Dohányozhatok itt?) or lehet (Lehet itt dohányozni?). The -ni form with
+    person endings: mennem, menned, mennie, mennünk, mennetek, menniük.
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: hat_het
+  title: "-hat / -het: may, can (permission, possibility)"
+  order: 24
+  prereqs: [infinitive_modals]
+  rule: >
+    -hat/-het added to a verb means 'may / can' (permission or possibility),
+    and the usual endings for the person follow it: bejöhetek, leülhetsz,
+    megnézhetem.
+  examples:
+    - hu: "Bejöhetek?"
+      en: "May I come in?"
+      blank: "Bejöhetek"
+      base: "bejön"
+      gloss: "to come in"
+      task: "Put bejön (to come in) in the blank with -hat or -het (may), for 'I'."
+    - hu: "Itt leülhetsz."
+      en: "You can sit here."
+      blank: "leülhetsz"
+      base: "leül"
+      gloss: "to sit down"
+      task: "Put leül (to sit down) in the blank with -hat or -het (can, may), for 'you' (te)."
+    - hu: "Megnézhetem a fényképeket?"
+      en: "May I look at the photos?"
+      blank: "Megnézhetem"
+      base: "megnéz"
+      gloss: "to look at"
+      task: "Put megnéz (to look at) in the blank with -hat or -het (may), for 'I': it's 'the photos', specific ones."
+  pitfalls: >
+    Irregular: megy -> mehet, jön -> jöhet, eszik -> ehet, iszik -> ihat,
+    tesz -> tehet, van -> lehet.
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: imperative
+  title: "Commands and 'let's': -j"
+  order: 25
+  prereqs: [hat_het, formal_address]
+  rule: >
+    Commands and 'let's' forms add -j to the verb, then the ending for the
+    person: várj! (wait!), várjon! (formal), várjunk! (let's wait!),
+    várjatok! (to several people). After s, sz, z the j becomes that
+    consonant: olvass!, nézz! After a short vowel + t the t becomes ss: fut
+    -> fuss!, köt -> köss! After s or sz + t, the t goes and the s doubles:
+    fest -> fess!, választ -> válassz! After a long vowel or another
+    consonant + t it becomes -ts: tanít -> taníts!, ért -> érts! The same
+    forms follow hogy after wanting, asking, suggesting: Azt akarom, hogy
+    gyere. (Grammar books call these the imperative or subjunctive.)
+  examples:
+    - hu: "Várj egy kicsit!"
+      en: "Wait a moment!"
+      blank: "Várj"
+      base: "vár"
+      gloss: "to wait"
+      task: "Put vár (to wait) in the blank as a command to one person you call te."
+    - hu: "Kérem, jöjjön be!"
+      en: "Please come in. (formal)"
+      blank: "jöjjön"
+      base: "jön"
+      gloss: "to come"
+      task: "Put jön (to come) in the blank as a polite command, to someone you call ön."
+    - hu: "Menjünk haza!"
+      en: "Let's go home!"
+      blank: "Menjünk"
+      base: "megy"
+      gloss: "to go"
+      task: "Put megy (to go) in the blank as 'let's': let's go home."
+    - hu: "Mondd meg neki, hogy hívjon fel!"
+      en: "Tell him to call me."
+      blank: "hívjon"
+      base: "hív"
+      gloss: "to call"
+      task: "Put hív (to call) in the blank, for 'he', in the command form that follows hogy (tell him to call me)."
+  pitfalls: >
+    'Don't' commands use ne, not nem: Ne várj! Irregular: gyere (come), menj
+    (go), egyél (eat), igyál (drink), legyél (be), tegyél (put), higgy
+    (believe), láss (see). The 'you' command with a definite object has a
+    short form: nézd!, mondd!
+  exercise_types: [cloze_verb, transformation, translation]
+  verified_by: ""
+
+- id: conditional
+  title: "'Would': -na / -ne, -ná / -né"
+  order: 26
+  prereqs: [imperative]
+  rule: >
+    'Would' is -na/-ne plus the ending for the person: várnék, várnál, várna,
+    várnánk, várnátok, várnának (plain forms); várnám, várnád, várná ...
+    ('the' forms). Verbs ending in -ít or two consonants put an extra vowel
+    before it: mondana, segítene. Polite requests: Szeretnék egy kávét.
+    Imagined 'if' sentences use ha (if) + the 'would' form in both halves:
+    Ha lenne időm, eljönnék. (Grammar books call this the conditional.)
+  examples:
+    - hu: "Szeretnék egy kávét."
+      en: "I'd like a coffee."
+      blank: "Szeretnék"
+      base: "szeret"
+      gloss: "to like"
+      task: "Put szeret (to like) in the blank in the 'would' form, for 'I': I'd like."
+    - hu: "Ha lenne időm, eljönnék."
+      en: "If I had time, I'd come."
+      blank: "eljönnék"
+      base: "eljön"
+      gloss: "to come along"
+      task: "Put eljön (to come along) in the blank in the 'would' form, for 'I': I'd come."
+    - hu: "Segítenél?"
+      en: "Would you help?"
+      blank: "Segítenél"
+      base: "segít"
+      gloss: "to help"
+      task: "Put segít (to help) in the blank in the 'would' form, for 'you' (te): would you help?"
+  pitfalls: >
+    Real 'if' sentences use the ordinary forms, not the 'would' form: Ha
+    lesz időm, eljövök. The 'I' plain form ends in -nék whatever the verb's
+    vowels: várnék, kérnék. van -> lenne.
+  exercise_types: [cloze_verb, translation]
+  verified_by: ""
+
+- id: postpositions
+  title: "Next to, under, before, after: mellett, alatt, előtt, után ..."
+  order: 27
+  prereqs: [pronouns_with_cases]
+  rule: >
+    Words like mellett (next to), alatt (under), előtt (in front of,
+    before), után (after), mögött (behind), között (between) and fölött
+    (above) come after the noun, which takes no ending (but may be plural
+    or have a my/your/his-her ending: a házak között, a házam előtt). With
+    me, you, him and so on they take an ending for the person: mellettem,
+    előtted. (Grammar books call these postpositions.)
+  examples:
+    - hu: "A bolt a posta mellett van."
+      en: "The shop is next to the post office."
+    - hu: "Vacsora után sétálunk."
+      en: "After dinner we go for a walk."
+    - hu: "Ki ül melletted?"
+      en: "Who's sitting next to you?"
+      blank: "melletted"
+      base: "mellett"
+      gloss: "next to"
+      task: "Put mellett (next to) in the blank with the ending for 'you' (te): next to you."
+  pitfalls: >
+    Some have three forms: mellett (where? beside), mellé (where to? to
+    beside), mellől (where from? from beside): Leülök melléd.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: comparison
+  title: "Bigger, biggest: -bb and leg-"
+  order: 28
+  prereqs: [plural_k]
+  rule: >
+    The '-er' form (taller, more expensive) is -bb after a vowel, and a
+    final a or e becomes á or é: drága -> drágább, fekete -> feketébb. After
+    a consonant: -abb / -ebb, matching the word's vowels (magas ->
+    magasabb, okos -> okosabb, fehér -> fehérebb). 'Than' is mint, or the
+    -nál/-nél ending. The 'most' form is leg- + the '-er' form: a
+    legmagasabb (the tallest). (Grammar books call these the comparative and
+    superlative.)
+  examples:
+    - hu: "Péter magasabb, mint Anna."
+      en: "Péter is taller than Anna."
+      blank: "magasabb"
+      base: "magas"
+      gloss: "tall"
+      task: "Put magas (tall) in the blank in its '-er' form, taller (-bb, -abb or -ebb)."
+    - hu: "Ez a legjobb étterem a városban."
+      en: "This is the best restaurant in the city."
+      blank: "legjobb"
+      base: "jó"
+      gloss: "good"
+      task: "Put jó (good) in the blank in its 'most' form, the best (leg- plus the '-er' form)."
+    - hu: "Ma melegebb van, mint tegnap."
+      en: "It's warmer today than yesterday."
+      blank: "melegebb"
+      base: "meleg"
+      gloss: "warm"
+      task: "Put meleg (warm) in the blank in its '-er' form, warmer (-bb, -abb or -ebb)."
+  pitfalls: >
+    Irregular: nagy -> nagyobb, jó -> jobb, sok -> több, szép -> szebb,
+    kicsi -> kisebb, nehéz -> nehezebb, könnyű -> könnyebb, hosszú ->
+    hosszabb, lassú -> lassabb (lassúbb is also correct).
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: e_possessive
+  title: "-é (whose) and -ék (and family)"
+  order: 29
+  prereqs: [possessive_sg]
+  rule: >
+    -é means 'the one belonging to', standing for the thing owned: Kié ez a
+    könyv? – Péteré. -ék means a person and their family or group:
+    Kovácsék (the Kovács family), Péterék (Péter and his family or friends).
+  examples:
+    - hu: "Kié ez a táska? – Annáé."
+      en: "Whose bag is this? – Anna's."
+      blank: "Annáé"
+      base: "Anna"
+      gloss: "a woman's name"
+      task: "Put Anna (a woman's name) in the blank with -é: the one belonging to Anna."
+    - hu: "Ez az autó a szomszédé."
+      en: "This car is the neighbour's."
+      blank: "szomszédé"
+      base: "szomszéd"
+      gloss: "neighbour"
+      task: "Put szomszéd (neighbour) in the blank with -é: the one belonging to the neighbour."
+    - hu: "Szombaton Péteréknél vacsorázunk."
+      en: "On Saturday we're having dinner at Péter and his family's place."
+      blank: "Péteréknél"
+      base: "Péter"
+      gloss: "a man's name"
+      task: "Put Péter (a man's name) in the blank with -ék (Péter and his family), then the ending for 'at' someone's place (-nál or -nél)."
+  pitfalls: >
+    Final a/e lengthens before -é and -ék: Anna -> Annáé, Annáék.
+  exercise_types: [cloze_suffix, translation]
+  verified_by: ""
+
+- id: participles
+  title: "Describing with verbs: -ó/-ő, -t/-tt, -va/-ve"
+  order: 30
+  prereqs: [past_tense, verb_prefixes]
+  rule: >
+    A verb can describe a noun, standing before it: -ó/-ő is the present
+    form (az olvasó fiú, the boy who is reading), -t/-tt the past form (a
+    megírt levél, the written letter) and -andó/-endő the future form (a
+    megoldandó feladat, the task to be solved). The -va/-ve form says how or
+    in what state something is done or is: Nevetve mondta. Az ajtó nyitva
+    van.
+    (Grammar books call the -ó/-ő, -t/-tt and -andó/-endő forms
+    participles.)
+  examples:
+    - hu: "Az asztalon fekvő könyv az enyém."
+      en: "The book lying on the table is mine."
+    - hu: "A tegnap vett kenyér már száraz."
+      en: "The bread bought yesterday is already dry."
+    - hu: "Nevetve jött be."
+      en: "She came in laughing."
+    - hu: "A bolt vasárnap zárva van."
+      en: "The shop is closed on Sundays."
+  pitfalls: >
+    nyitva van, zárva van describe a state: Az ajtó nyitva van (the door is
+    open), not *Az ajtó nyitott van.
+  exercise_types: [transformation, translation]
+  verified_by: ""

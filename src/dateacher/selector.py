@@ -1,0 +1,370 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Choose what the next lesson practises (design doc §5.2).
+
+Debt comes first, in the controller. Then each lesson draws grammar (about
+grammar_ratio of the time) or vocabulary to go first:
+  grammar first: an overdue point (drills for forms missed before first), else a new
+     point, else a point practised ahead of its time (with a new exercise each time,
+     at most early_grammar_per_day times a day each); failing all three, as below.
+  vocabulary first, in order:
+     1. an overdue item: a word, else grammar (one of the most overdue, at random)
+     2. something new: a word (fewer than new_words_per_day today), else a point
+     3. a review that isn't due yet, so a lesson is never empty
+A new grammar point needs each prerequisite answered right without a hint at least once
+after its introduction, fewer than new_grammar_per_day today, recent grammar accuracy above the
+gate, and words_per_point words met (nouns, verbs and adjectives, not set phrases) for
+each point open, itself included: grammar comes in words the learner knows (design §1),
+so someone starting from nothing meets words first, and grammar's share grows with them.
+Grammar is only chosen when a checked exercise is ready for it, and never a point marked
+Known. Once the grammar course is started (grammar/course.py), a new point of the course
+opens only from a lesson done. Words marked
+Known are never chosen, nor words flagged and not yet decided on in the review
+list, nor the item just shown, nor (unless nothing else is left) the other side of what
+was just reviewed: a word's other direction, a sentence's dictation, which would be
+answered from what was on screen.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import sqlite3
+from dataclasses import dataclass, field
+from datetime import datetime, time
+
+from . import db, textnorm
+
+OVERDUE_POOL = 5
+EARLY_POOL = 20
+ACCURACY_WINDOW = 20
+ACCURACY_MIN_REVIEWS = 5
+
+
+@dataclass
+class Mix:
+    new_words_per_day: int = 10
+    grammar_ratio: float = 0.7
+    new_grammar_per_day: int = 2
+    accuracy_gate: float = 0.8
+    course_ratio: float = 0.25
+    new_sentences_per_day: int = 6
+    # Words met for each grammar point open: all 30 at 300 words, the few hundred the
+    # design assumed a learner starts with.
+    words_per_point: int = 10
+    # A point practised ahead of its time at most this often a day: more is drilling.
+    early_grammar_per_day: int = 3
+    # A word counts as known once remembered this many days (or marked Known): until then,
+    # the same word from another deck waits (_SAME_WORD_WAITS).
+    known_days: float = 7
+
+
+@dataclass
+class Choice:
+    item_id: int
+    new: bool
+    reason: str
+    kind: str = "vocab"
+    exercise_id: int | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+# An exercise made of phrases (a reply card, a polite-or-informal situation) is usable once
+# they're met, in a lesson or marked Known: payload "needs", every one of these word-list
+# keys, and "needs_any", at least one (a reply that doesn't fit, to choose against).
+# Any other question waits while it's built on a word the learner doesn't know: payload
+# "waits_for", kept up to date by the exercise writer (factory._recheck).
+_MET = ("EXISTS (SELECT 1 FROM vocab v WHERE v.key={} AND (v.known=1 OR EXISTS (SELECT 1 "
+        "FROM items vi WHERE vi.kind='vocab' AND vi.ref_id=v.id AND "
+        "vi.fsrs_state IS NOT NULL)))")
+USABLE = ("e.status='ready' AND json_type(e.payload, '$.waits_for') IS NULL "
+          "AND NOT EXISTS (SELECT 1 FROM json_each(e.payload, '$.needs') n "
+          f"WHERE NOT {_MET.format('n.value')}) AND (coalesce(json_array_length(e.payload, "
+          "'$.needs_any'), 0) = 0 OR EXISTS (SELECT 1 FROM json_each(e.payload, "
+          f"'$.needs_any') n WHERE {_MET.format('n.value')}))")
+
+# A word flagged as wrong waits for the review list's decision, like a flagged exercise.
+_VOCAB = ("FROM items i JOIN vocab v ON v.id = i.ref_id "
+          "WHERE i.kind='vocab' AND v.kind!='letter' AND v.known=0 AND i.suspended=0 "
+          "AND v.id NOT IN "
+          "(SELECT vocab_id FROM flags WHERE resolution IS NULL AND vocab_id IS NOT NULL) ")
+_GRAMMAR = ("FROM items i WHERE i.kind='grammar' AND i.suspended=0 AND i.ref_id NOT IN "
+            "(SELECT id FROM grammar_points WHERE known=1) AND EXISTS "
+            f"(SELECT 1 FROM exercises e WHERE e.item_id=i.id AND {USABLE}) ")
+# A dictation only once its sentence has a stretch of a recording to play: one that
+# couldn't be placed (or isn't yet, during the import) waits rather than ask you to type
+# what you can't hear.
+_COURSE = ("FROM items i WHERE i.kind IN ('sentence','question') AND i.suspended=0 AND "
+           "(i.direction != 'listen' OR EXISTS (SELECT 1 FROM sentences s JOIN texts t ON "
+           "t.id=s.text_id, json_each(s.spans) sp WHERE s.id=i.ref_id AND "
+           "json_extract(t.audio, '$.\"' || sp.key || '\"') IS NOT NULL)) ")
+_BASE = {"vocab": _VOCAB, "grammar": _GRAMMAR, "course": _COURSE}
+# The same word in another deck is a card of its own, but it isn't new while you are
+# learning that word from the other deck (started, not marked Known, not yet remembered
+# known_days): it waits until that one is done, so the same word never comes as new twice
+# in a row. (? = known_days.)
+_SAME_WORD_WAITS = (
+    "AND NOT EXISTS (SELECT 1 FROM vocab w WHERE w.key=v.key AND w.id != v.id "
+    "    AND w.known=0 AND EXISTS (SELECT 1 FROM items wi WHERE wi.kind='vocab' "
+    "        AND wi.ref_id=w.id AND wi.fsrs_state IS NOT NULL) "
+    "    AND coalesce((SELECT max(json_extract(wi.fsrs_state, '$.stability')) FROM items wi "
+    "        WHERE wi.kind='vocab' AND wi.ref_id=w.id AND wi.fsrs_state IS NOT NULL), 0) < ?) ")
+_NOT_TWIN = "AND NOT (i.kind=? AND i.ref_id=?)"
+
+
+def _midnight(now: datetime) -> str:
+    return db.iso(datetime.combine(now.astimezone().date(), time.min).astimezone())
+
+
+def introduced_today(conn: sqlite3.Connection, now: datetime) -> int:
+    """New words met today (a course's new sentences have an allowance of their own)."""
+    return conn.execute(
+        "SELECT count(*) FROM reviews r JOIN items i ON i.id=r.item_id WHERE i.kind='vocab' "
+        "AND r.result='introduced' AND r.answered_at >= ?", (_midnight(now),)).fetchone()[0]
+
+
+def grammar_introduced_today(conn: sqlite3.Connection, now: datetime) -> int:
+    return conn.execute(
+        "SELECT count(*) FROM items WHERE kind='grammar' AND introduced_at >= ?",
+        (_midnight(now),)).fetchone()[0]
+
+
+def grammar_accuracy(conn: sqlite3.Connection) -> float | None:
+    """How well recent grammar went. Not counting dictations: a miss there is about
+    hearing, not the grammar point."""
+    results = [r[0] for r in conn.execute(
+        "SELECT r.result FROM reviews r JOIN items i ON i.id=r.item_id WHERE i.kind='grammar' "
+        "AND r.result IN ('correct','variant','accent','understood','wrong') "
+        "AND r.mode NOT IN ('listen', 'respond', 'reply') "
+        "ORDER BY r.id DESC LIMIT ?", (ACCURACY_WINDOW,))]
+    if len(results) < ACCURACY_MIN_REVIEWS:
+        return None
+    return sum(1 for r in results if r in ("correct", "variant")) / len(results)
+
+
+# The syllabus's own examples first (checked by hand, and the point's plainest case: a
+# házban / a kertben), then the AI's.
+# One answered wrong first (it was asked: used_at), to try it again; then the syllabus's
+# own examples, then the rest as they were written.
+EXERCISE_ORDER = "ORDER BY (used_at IS NULL), (generator_model != 'syllabus'), id"
+
+
+def ready_exercise(conn: sqlite3.Connection, item_id: int) -> int | None:
+    """The point's next exercise: ready, and made of phrases met if it's made of any."""
+    row = conn.execute(f"SELECT e.id FROM exercises e WHERE e.item_id=? AND {USABLE} "
+                       f"{EXERCISE_ORDER} LIMIT 1", (item_id,)).fetchone()
+    return row[0] if row else None
+
+
+CONTENT_POS = {"noun", "verb", "adjective"}
+
+
+def words_met(conn: sqlite3.Connection) -> int:
+    """Words met in a lesson (or ticked Known) that exercises are written in: nouns,
+    verbs and adjectives. Not greetings and set phrases (ten of those met said nothing
+    about being ready for a házban / kertben). A word with no part of speech (some decks
+    give none) counts, unless it's one of the first steps."""
+    from . import frequency
+    steps = {textnorm.normalize_answer(s["hu"]) for s in frequency.first_steps()}
+    count = 0
+    for hu, pos in conn.execute(
+            "SELECT v.hu, v.pos FROM vocab v WHERE v.kind='word' AND (v.known=1 OR "
+            "EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id AND "
+            "i.fsrs_state IS NOT NULL))"):
+        if set(pos.split("/")) & CONTENT_POS or (
+                not pos and textnorm.normalize_answer(hu) not in steps):
+            count += 1
+    return count
+
+
+def recalled_points(conn: sqlite3.Connection) -> set[str]:
+    """Grammar points answered right at least once after their introduction (whose first
+    exercise comes with the rule), without a hint: only these are prerequisites met. An
+    answer finished with Tab's letters shows it can be done with help; the next point
+    waits for one done alone."""
+    return {r[0] for r in conn.execute(
+        "SELECT DISTINCT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+        "JOIN reviews r ON r.item_id=i.id WHERE i.kind='grammar' "
+        "AND r.result IN ('correct','variant') AND r.hint_used=0 "
+        "AND r.mode NOT IN ('listen', 'respond', 'reply') "
+        "AND r.id > (SELECT min(r0.id) FROM reviews r0 WHERE r0.item_id=i.id)")}
+
+
+def _new_grammar(conn: sqlite3.Connection, now: datetime, mix: Mix, skip: int) -> int | None:
+    if grammar_introduced_today(conn, now) >= mix.new_grammar_per_day:
+        return None
+    accuracy = grammar_accuracy(conn)
+    if accuracy is not None and accuracy < mix.accuracy_gate:
+        return None
+    # A point made of first steps (polite or informal, the reply cards) doesn't wait for
+    # words, nor make the next point wait for more: it opens with its first exercise
+    # whose phrases are met (USABLE, in the query).
+    introduced = {r[0] for r in conn.execute(
+        "SELECT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+        "WHERE i.kind='grammar' AND i.introduced_at IS NOT NULL AND g.opens_with='[]'")}
+    words_ready = words_met(conn) >= mix.words_per_point * (len(introduced) + 1)
+    recalled = recalled_points(conn)
+    from .grammar import course
+    lessons = course.load()
+    in_course, allowed = course.course_points(lessons), course.open_points(conn, lessons)
+    for item_id, prereqs, opens_with, key in conn.execute(
+            "SELECT i.id, g.prereqs, g.opens_with, g.key FROM items i JOIN grammar_points g "
+            "ON g.id=i.ref_id WHERE i.kind='grammar' AND i.suspended=0 AND g.known=0 "
+            "AND i.fsrs_state IS NULL AND i.id != ? "
+            f"AND EXISTS (SELECT 1 FROM exercises e WHERE e.item_id=i.id AND {USABLE}) "
+            "ORDER BY g.ord", (skip,)):
+        if allowed is not None and key in in_course and key not in allowed:
+            continue                     # the course leads: this comes with its lesson
+        if not json.loads(opens_with) and not words_ready:
+            continue
+        if all(p in recalled for p in json.loads(prereqs)):
+            return item_id
+    return None
+
+
+def steps_met(conn: sqlite3.Connection, phrases: list[str]) -> bool:
+    """Every one of these (first steps, by their Hungarian) met in a lesson or Known."""
+    for hu in phrases:
+        if not conn.execute(
+                "SELECT 1 FROM vocab v WHERE v.key=? AND (v.known=1 OR EXISTS (SELECT 1 "
+                "FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id AND "
+                "i.fsrs_state IS NOT NULL))", (textnorm.normalize_answer(hu),)).fetchone():
+            return False
+    return True
+
+
+def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
+              exclude: int | None = None, rng: random.Random | None = None) -> Choice | None:
+    """The next lesson: something due (catching up comes first), else something new
+    (within the day's limits), else practice ahead of time."""
+    if isinstance(mix, int):
+        mix = Mix(new_words_per_day=mix)
+    rng = rng or random.Random()
+    skip = exclude if exclude is not None else -1
+    stamp = db.iso(now)
+    grammar_first = rng.random() < mix.grammar_ratio
+    # (kind, ref_id) of the item just reviewed: its twin waits. Not after a word's first
+    # meeting: then its recall comes next on purpose.
+    twin: list = ["", -1]
+    row = conn.execute("SELECT kind, ref_id FROM items WHERE id=?", (skip,)).fetchone()
+    last = conn.execute("SELECT result FROM reviews WHERE item_id=? ORDER BY id DESC LIMIT 1",
+                        (skip,)).fetchone()
+    if row and not (last and last[0] == "introduced"):
+        twin = [row[0], row[1]]
+    relaxed = False                     # the last try: see the end
+
+    def overdue(kind: str) -> Choice | None:
+        if kind == "grammar":
+            # Drills for forms missed before come first among grammar.
+            drill = conn.execute(
+                "SELECT id FROM items WHERE kind='form' AND suspended=0 AND due_at <= ? "
+                "AND id != ? ORDER BY due_at LIMIT 1", (stamp, skip)).fetchone()
+            if drill:
+                return Choice(drill[0], False, "drill", "form")
+        base = _BASE[kind]
+        rows = conn.execute(
+            f"SELECT i.id {base} AND i.fsrs_state IS NOT NULL AND i.due_at <= ? AND i.id != ? "
+            f"{_NOT_TWIN} ORDER BY i.due_at LIMIT ?",
+            (stamp, skip, *twin, OVERDUE_POOL)).fetchall()
+        return Choice(rng.choice(rows)[0], False, "due", kind) if rows else None
+
+    def new(kind: str) -> Choice | None:
+        if kind == "grammar":
+            item = _new_grammar(conn, now, mix, skip)
+            return Choice(item, True, "new", "grammar") if item else None
+        if kind == "course":
+            from .courses import progress
+            if progress.introduced_today(conn, _midnight(now)) >= mix.new_sentences_per_day:
+                return None
+            item = progress.next_new(conn, skip)
+            return Choice(item, True, "new", "course") if item else None
+        if introduced_today(conn, now) >= mix.new_words_per_day:
+            return None
+        # A word known one way (from Anki, say) is learnt the other way first.
+        half = conn.execute(
+            f"SELECT i.id {_VOCAB} AND i.fsrs_state IS NULL "
+            "AND EXISTS (SELECT 1 FROM items j WHERE j.kind='vocab' AND j.ref_id=v.id "
+            "            AND j.id != i.id AND j.fsrs_state IS NOT NULL) "
+            f"{_SAME_WORD_WAITS}AND i.id != ? {_NOT_TWIN} ORDER BY v.intro_order LIMIT 1",
+            (mix.known_days, skip, *twin)).fetchone()
+        if half:
+            return Choice(half[0], True, "new", "vocab")
+        row = conn.execute(
+            f"SELECT i.id {_VOCAB} AND i.direction='hu_en' "
+            "AND NOT EXISTS (SELECT 1 FROM items j WHERE j.kind='vocab' AND j.ref_id=v.id "
+            "                AND j.fsrs_state IS NOT NULL) "
+            f"{_SAME_WORD_WAITS}AND i.id != ? ORDER BY v.intro_order LIMIT 1",
+            (mix.known_days, skip)).fetchone()
+        return Choice(row[0], True, "new", "vocab") if row else None
+
+    def early(kind: str) -> Choice | None:
+        base = _BASE[kind]
+        cap, args = "", ()
+        if kind == "grammar" and not relaxed:
+            # A point already practised enough today waits.
+            cap = ("AND (SELECT count(*) FROM reviews r WHERE r.item_id=i.id AND "
+                   "r.answered_at >= ?) < ? ")
+            args = (_midnight(now), mix.early_grammar_per_day)
+        rows = conn.execute(
+            f"SELECT i.id {base} AND i.fsrs_state IS NOT NULL AND i.id != ? {_NOT_TWIN} "
+            f"{cap}ORDER BY i.due_at LIMIT ?", (skip, *twin, *args, EARLY_POOL)).fetchall()
+        return Choice(rng.choice(rows)[0], False, "early", kind) if rows else None
+
+    order: tuple[str, ...] = ("grammar", "vocab") if grammar_first else ("vocab", "grammar")
+    if conn.execute("SELECT 1 FROM texts LIMIT 1").fetchone():
+        # Courses take about course_ratio of the lessons, and the rest when nothing else
+        # is due. (No course: no extra draw, so the rest is chosen as before.)
+        order = ("course", *order) if rng.random() < mix.course_ratio else (*order, "course")
+    plan = [(step, kind) for step in (overdue, new, early) for kind in order]
+    if order[0] == "grammar":
+        # Grammar's draw: grammar at every step before anything else, so its share is
+        # about grammar_ratio whenever there is grammar to practise.
+        plan = [(step, "grammar") for step in (overdue, new, early)] + [
+            p for p in plan if p[1] != "grammar"]
+    # Nothing found: once more without the twin's wait and the daily limit on a point
+    # ahead of its time (early() reads `relaxed`), so a lesson is never empty while
+    # anything is left.
+    for relaxed in (False, True):
+        if relaxed:
+            twin[:] = ["", -1]
+        for step, kind in plan:
+            choice = step(kind)
+            if choice:
+                if choice.kind == "grammar":
+                    choice.exercise_id = ready_exercise(conn, choice.item_id)
+                return choice
+    return None
+
+
+def due_now(conn: sqlite3.Connection, now: datetime) -> int:
+    """How many lessons' time has come: reviews due, grammar due with an exercise
+    ready, drills due."""
+    stamp = db.iso(now)
+    total = sum(conn.execute(f"SELECT count(*) {base} AND i.fsrs_state IS NOT NULL "
+                             "AND i.due_at <= ?", (stamp,)).fetchone()[0]
+                for base in _BASE.values())
+    return total + conn.execute("SELECT count(*) FROM items WHERE kind='form' AND "
+                                "suspended=0 AND due_at <= ?", (stamp,)).fetchone()[0]
+
+
+def counts(conn: sqlite3.Connection, now: datetime) -> dict[str, int]:
+    stamp = db.iso(now)
+    due = conn.execute(f"SELECT count(*) {_VOCAB} AND i.fsrs_state IS NOT NULL AND i.due_at <= ?",
+                       (stamp,)).fetchone()[0]
+    due += conn.execute(
+        "SELECT count(*) FROM items WHERE kind='grammar' "
+        "AND suspended=0 AND fsrs_state IS NOT NULL AND due_at <= ?", (stamp,)).fetchone()[0]
+    due += conn.execute(f"SELECT count(*) {_COURSE} AND i.fsrs_state IS NOT NULL "
+                        "AND i.due_at <= ?", (stamp,)).fetchone()[0]
+    words = conn.execute("SELECT count(*) FROM vocab WHERE kind != 'letter'").fetchone()[0]
+    known = conn.execute("SELECT count(*) FROM vocab WHERE known=1").fetchone()[0]
+    learning = conn.execute(
+        "SELECT count(DISTINCT ref_id) FROM items WHERE kind='vocab' AND fsrs_state IS NOT NULL"
+    ).fetchone()[0]
+    grammar = conn.execute(
+        "SELECT count(*) FROM items WHERE kind='grammar' AND fsrs_state IS NOT NULL").fetchone()[0]
+    ready = conn.execute("SELECT count(*) FROM exercises e JOIN items i ON i.id=e.item_id "
+                         "WHERE e.status='ready' AND i.suspended=0 AND "
+                         "json_type(e.payload, '$.waits_for') IS NULL").fetchone()[0]
+    return {"due": due, "words": words, "known": known, "learning": learning,
+            "new_today": introduced_today(conn, now), "grammar": grammar, "ready": ready}

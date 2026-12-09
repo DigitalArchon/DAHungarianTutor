@@ -1,0 +1,559 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Grammar lessons (tray menu): the grammar course, done when the learner chooses.
+
+A lesson is a few pages that teach a handful of points (what an ending is, the vowels
+it matches, in / into / out of...), with questions on each point straight after its pages
+(course.practice_plan) and the rest at the end. Questions use each point's own examples
+first, then exercises the AI wrote. Finishing brings its points into the
+pop-up lessons, which then review them; once the course is started, new grammar comes only from
+lessons done (grammar/course.py). A lesson done can be read and practised again at any
+time, its points marked Known or not.
+
+Keys: Enter checks the answer, then goes on; Tab gives a hint; in the pages, Alt+Left
+and Alt+Right (or the buttons) go back and on.
+"""
+
+from __future__ import annotations
+
+import html
+import sqlite3
+from collections.abc import Callable
+
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QScrollArea,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .. import config, db, lessons
+from ..grammar import course
+from .accents import AccentKeys
+from .lesson_window import result_line
+
+OVERVIEW, PAGE, PRACTICE, SUMMARY = range(4)
+STATE_WORDS = {"new": "not met yet", "learning": "learning", "learned": "learned",
+               "known": "Known"}
+HOW_IT_WORKS = (
+    "Read about a point, then try a couple of questions on it while it's fresh. "
+    "Afterwards the grammar comes up in your usual lessons. Once you've "
+    "done a lesson, new grammar questions come only from lessons you've done: when "
+    "you've learned them, you'll be told which lesson is next.")
+
+
+def page_html(page: course.Page) -> str:
+    """A page as rich text: its paragraphs (lines starting "- " as a list), then its
+    examples, the Hungarian first. Everything from the file is escaped."""
+    parts = []
+    for block in page.text.split("\n\n"):
+        lines = [ln.strip() for ln in block.strip().splitlines() if ln.strip()]
+        if not lines:
+            continue
+        if all(ln.startswith("- ") for ln in lines):
+            items = "".join(f"<li>{html.escape(ln[2:])}</li>" for ln in lines)
+            parts.append(f"<ul>{items}</ul>")
+        else:
+            parts.append(f"<p>{html.escape(' '.join(lines))}</p>")
+    if page.examples:
+        rows = "".join(
+            f"<tr><td style='padding:3px 14px 3px 0'><b>{html.escape(e.hu)}</b></td>"
+            f"<td style='padding:3px 14px 3px 0'>{html.escape(e.en)}</td>"
+            f"<td style='padding:3px 0'><i>{html.escape(e.note)}</i></td></tr>"
+            for e in page.examples)
+        parts.append(f"<table width='100%'>{rows}</table>")     # notes wrap, not run off
+    return "".join(parts)
+
+
+class GrammarWindow(QWidget):
+    changed = Signal()                # a lesson done or a point marked: counts change
+
+    def __init__(self, conn: sqlite3.Connection, settings: Callable[[], config.Config],
+                 scheduler: Callable[[], object]):
+        super().__init__()
+        self.setWindowTitle("DAHungarianTutor: grammar lessons")
+        self.resize(900, 640)
+        self.conn = conn
+        self.settings = settings
+        self.scheduler = scheduler
+        self.lessons = course.load()
+        self.lesson: course.Lesson | None = None
+        self.page_index = 0
+        self.questions: list[tuple[int, int]] = []
+        self.question = 0
+        # Reading stops for questions: {page index: questions behind the learner past it}.
+        self.stops: dict[int, int] = {}
+        self.current: lessons.Lesson | None = None
+        # The answer checked and not yet recorded: (text, result, who marked it).
+        self.pending: tuple[str, str, str | None] | None = None
+        self.score = [0, 0, 0]                           # right, asked, with a hint
+
+        self.list = QListWidget()
+        self.list.setAccessibleName("Grammar lessons")
+        # Titles wrap, never cut short: a title is only read in full.
+        self.list.setWordWrap(True)
+        self.list.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setMinimumWidth(240)
+        self.list.currentRowChanged.connect(self._choose)
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self._overview_page())
+        self.stack.addWidget(self._reading_page())
+        self.stack.addWidget(self._practice_page())
+        self.stack.addWidget(self._summary_page())
+        lay = QHBoxLayout(self)
+        lay.addWidget(self.list, 1)
+        lay.addWidget(self.stack, 3)
+
+    # -- the list -----------------------------------------------------------------------
+
+    def refresh(self) -> None:
+        row = max(self.list.currentRow(), 0)
+        done = set(course.done(self.conn))
+        nxt = course.next_lesson(self.conn, self.lessons)
+        self.list.blockSignals(True)
+        self.list.clear()
+        for lesson in self.lessons:
+            state = ("done" if lesson.key in done
+                     else "next" if nxt is not None and lesson.key == nxt.key else "")
+            text = f"{lesson.number}. {lesson.title}" + (f"  ({state})" if state else "")
+            item = QListWidgetItem(text)
+            item.setData(Qt.ItemDataRole.UserRole, lesson.key)
+            self.list.addItem(item)
+        self.list.blockSignals(False)
+        if not done and nxt is not None:
+            row = self.lessons.index(nxt)
+        self.list.setCurrentRow(min(row, len(self.lessons) - 1))
+        self._choose(self.list.currentRow())
+
+    def _choose(self, row: int) -> None:
+        if not 0 <= row < len(self.lessons):
+            return
+        self.lesson = self.lessons[row]
+        self._show_overview()
+
+    # -- overview -----------------------------------------------------------------------
+
+    def _overview_page(self) -> QWidget:
+        page = QWidget()
+        self.title = QLabel(objectName="courseTitle")
+        self.title.setWordWrap(True)
+        self.how = QLabel(HOW_IT_WORKS, objectName="dim")
+        self.how.setWordWrap(True)
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        self.points = QListWidget()
+        self.points.setAccessibleName("The grammar points in this lesson")
+        self.points.setWordWrap(True)
+        self.points.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.points.currentRowChanged.connect(self._point_chosen)
+        self.known_button = QPushButton("Mark Known")
+        self.known_button.setToolTip("Known: its questions don't come up in your lessons; "
+                                     "you can still practise it here")
+        self.known_button.clicked.connect(self._toggle_known)
+        self.start_button = QPushButton("Start the lesson")
+        self.start_button.setDefault(True)
+        self.start_button.clicked.connect(self._start)
+        self.practise_button = QPushButton("Just the questions")
+        self.practise_button.clicked.connect(self._practise)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.start_button)
+        buttons.addWidget(self.practise_button)
+        buttons.addStretch(1)
+        buttons.addWidget(self.known_button)
+        lay = QVBoxLayout(page)
+        lay.addWidget(self.title)
+        lay.addWidget(self.how)
+        lay.addWidget(self.status)
+        lay.addWidget(QLabel("What it teaches", objectName="heading"))
+        lay.addWidget(self.points, 1)
+        lay.addLayout(buttons)
+        return page
+
+    def _how(self) -> tuple[str, float]:
+        lr = self.settings().learning
+        return lr.grammar_known, float(lr.known_vocab_stability_days)
+
+    def _show_overview(self) -> None:
+        lesson = self.lesson
+        if lesson is None:
+            return
+        done = lesson.key in course.done(self.conn)
+        self.title.setText(f"Lesson {lesson.number}: {lesson.title}")
+        self.how.setVisible(not course.started(self.conn))
+        nxt = course.next_lesson(self.conn, self.lessons)
+        if done:
+            self.status.setText("Done. Read it again, or practise its questions, whenever "
+                                "you like.")
+        elif nxt is not None and nxt.key == lesson.key:
+            self.status.setText("This is your next lesson.")
+        else:
+            self.status.setText(f"Lesson {nxt.number} comes first, but you can start here."
+                                if nxt is not None else "")
+        how, days = self._how()
+        titles = dict(self.conn.execute("SELECT key, title FROM grammar_points"))
+        self.points.clear()
+        for key in lesson.points:
+            state = course.point_state(self.conn, key, how, days)
+            item = QListWidgetItem(f"{titles.get(key, key)}  ({STATE_WORDS[state]})")
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            self.points.addItem(item)
+        self.points.setCurrentRow(0)
+        self.start_button.setText("Read it again" if done else "Start the lesson")
+        self.practise_button.setEnabled(bool(course.practice(self.conn, lesson)))
+        self.stack.setCurrentIndex(OVERVIEW)
+
+    def _point_chosen(self, row: int) -> None:
+        item = self.points.item(row)
+        if item is None:
+            self.known_button.setEnabled(False)
+            return
+        known = course.point_state(self.conn, item.data(Qt.ItemDataRole.UserRole)) == "known"
+        self.known_button.setEnabled(True)
+        self.known_button.setText("Undo Known" if known else "Mark Known")
+
+    def _toggle_known(self) -> None:
+        item = self.points.currentItem()
+        if item is None:
+            return
+        key = item.data(Qt.ItemDataRole.UserRole)
+        known = course.point_state(self.conn, key) == "known"
+        try:
+            course.set_known(self.conn, key, not known)
+        except sqlite3.OperationalError:
+            self.status.setText("Not saved: the word list is busy (an import?). Try again "
+                                "in a moment.")
+            return
+        row = self.points.currentRow()
+        self._show_overview()
+        self.points.setCurrentRow(row)
+        self.changed.emit()
+
+    # -- reading ------------------------------------------------------------------------
+
+    def _reading_page(self) -> QWidget:
+        page = QWidget()
+        self.where = QLabel(objectName="dim")
+        self.page_title = QLabel(objectName="heading")
+        self.page_title.setWordWrap(True)
+        self.text = QLabel()
+        self.text.setTextFormat(Qt.TextFormat.RichText)
+        self.text.setWordWrap(True)
+        self.text.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.text)
+        self.back_button = QPushButton("Back")
+        self.back_button.setShortcut("Alt+Left")
+        self.back_button.clicked.connect(lambda: self._turn(-1))
+        self.on_button = QPushButton("Next page")
+        self.on_button.setShortcut("Alt+Right")
+        self.on_button.setDefault(True)
+        self.on_button.clicked.connect(lambda: self._turn(1))
+        leave = QPushButton("Lessons")
+        leave.clicked.connect(self._show_overview)
+        buttons = QHBoxLayout()
+        buttons.addWidget(leave)
+        buttons.addStretch(1)
+        buttons.addWidget(self.back_button)
+        buttons.addWidget(self.on_button)
+        lay = QVBoxLayout(page)
+        lay.addWidget(self.where)
+        lay.addWidget(self.page_title)
+        lay.addWidget(scroll, 1)
+        lay.addLayout(buttons)
+        return page
+
+    def _start(self) -> None:
+        if self.lesson is None:
+            return
+        self.page_index = 0
+        self._prepare_questions()
+        # A point's first questions come while it's fresh, straight after its pages.
+        self.questions, self.stops = course.practice_plan(self.conn, self.lesson)
+        self._show_page()
+
+    def _show_page(self) -> None:
+        lesson = self.lesson
+        page = lesson.pages[self.page_index]
+        last = self.page_index == len(lesson.pages) - 1
+        self.where.setText(f"Lesson {lesson.number} · page {self.page_index + 1} of "
+                           f"{len(lesson.pages)}")
+        self.page_title.setText(page.title)
+        self.text.setText(page_html(page))
+        self.back_button.setEnabled(self.page_index > 0)
+        if self._stopping():
+            self.on_button.setText("Try a few questions")
+        elif last:
+            self.on_button.setText("Finish with questions" if self.question < len(self.questions)
+                                   else "Done")
+        else:
+            self.on_button.setText("Next page")
+        self.stack.setCurrentIndex(PAGE)
+        self.on_button.setFocus()
+
+    def _turn(self, step: int) -> None:
+        lesson = self.lesson
+        index = self.page_index + step
+        if index < 0:
+            return
+        if step > 0 and self._stopping():
+            self._ask()
+            return
+        if index >= len(lesson.pages):
+            if self.question < len(self.questions):
+                self._ask()
+            else:
+                self._summary()
+            return
+        self.page_index = index
+        self._show_page()
+
+    # -- practice -----------------------------------------------------------------------
+
+    def _practice_page(self) -> QWidget:
+        page = QWidget()
+        self.progress = QLabel(objectName="dim")
+        self.prompt = QLabel(objectName="lessonPrompt")
+        self.prompt.setWordWrap(True)
+        self.instruction = QLabel(objectName="lessonInstruction")
+        self.instruction.setWordWrap(True)
+        self.answer = QLineEdit()
+        self.answer.setPlaceholderText("Type your answer…")
+        AccentKeys(self.answer)
+        self.answer.returnPressed.connect(self._enter)
+        self.answer.installEventFilter(self)
+        self.result = QLabel(objectName="lessonResult")
+        self.result.setTextFormat(Qt.TextFormat.RichText)
+        self.result.setWordWrap(True)
+        self.explain = QLabel()
+        self.explain.setWordWrap(True)
+        self.hint_button = QPushButton("Hint (Tab)")
+        self.hint_button.clicked.connect(self._hint)
+        self.check_button = QPushButton("Check")
+        self.check_button.clicked.connect(self._enter)
+        self.right_button = QPushButton("I was right")
+        self.right_button.setToolTip("Your wording wasn't one the app knows: count it right")
+        self.right_button.clicked.connect(self._was_right)
+        leave = QPushButton("Lessons")
+        leave.clicked.connect(self._leave_practice)
+        buttons = QHBoxLayout()
+        buttons.addWidget(leave)
+        buttons.addStretch(1)
+        buttons.addWidget(self.hint_button)
+        buttons.addWidget(self.right_button)
+        buttons.addWidget(self.check_button)
+        lay = QVBoxLayout(page)
+        lay.addWidget(self.progress)
+        lay.addWidget(self.prompt)
+        lay.addWidget(self.instruction)
+        lay.addWidget(self.answer)
+        lay.addWidget(self.result)
+        lay.addWidget(self.explain)
+        lay.addStretch(1)
+        lay.addLayout(buttons)
+        return page
+
+    def eventFilter(self, obj, event) -> bool:
+        if (obj is self.answer and event.type() == QEvent.Type.KeyPress
+                and event.key() == Qt.Key.Key_Tab):
+            self._hint()
+            return True
+        return super().eventFilter(obj, event)
+
+    def _prepare_questions(self) -> None:
+        self.questions = course.practice(self.conn, self.lesson)
+        self.question = 0
+        self.score = [0, 0, 0]
+        self.current, self.pending = None, None
+        self.stops = {}
+
+    def _stopping(self) -> bool:
+        """This page's questions aren't answered yet (going back to it doesn't repeat them)."""
+        return self.question < self.stops.get(self.page_index, 0)
+
+    def _practise(self) -> None:
+        if self.lesson is None:
+            return
+        self._prepare_questions()
+        if not self.questions:
+            self._summary()
+            return
+        self._ask()
+
+    def _ask(self) -> None:
+        item, exercise = self.questions[self.question]
+        try:
+            lesson = lessons.build(self.conn, item, exercise_id=exercise)
+        except (LookupError, TypeError, sqlite3.OperationalError):
+            self._next_question()               # gone meanwhile: the next one
+            return
+        if lesson.new_point and "\n" in lesson.instruction:
+            # The rule's first sentence came with the pages: not again here.
+            lesson.instruction = lesson.instruction.split("\n", 1)[1]
+        lesson.shown_at = db.now()
+        self.current, self.pending = lesson, None
+        self.progress.setText(f"Lesson {self.lesson.number} · question {self.question + 1} "
+                              f"of {len(self.questions)}")
+        self.prompt.setText(lesson.prompt)
+        self.instruction.setText(lesson.instruction)
+        self.answer.clear()
+        self.answer.setReadOnly(False)
+        self.result.clear()
+        self.explain.clear()
+        self.result.hide()
+        self.explain.hide()
+        self.right_button.hide()
+        self.hint_button.setEnabled(True)
+        self.check_button.setText("Check")
+        self.stack.setCurrentIndex(PRACTICE)
+        self.answer.setFocus()
+
+    def _hint(self) -> None:
+        lesson = self.current
+        if lesson is None or self.pending is not None:
+            return
+        lesson.hints += 1
+        self.instruction.setText(f"{lesson.instruction} — hint: {lesson.hint()}")
+
+    def _enter(self) -> None:
+        if self.current is None:
+            return
+        if self.pending is not None:
+            self._next_question()
+            return
+        text = self.answer.text().strip()
+        if not text:
+            return
+        g = lessons.grade_answer(self.current, text)
+        self.pending = (text, g.result, None)
+        words, grade, said = result_line(g, self.current.mode)
+        self.result.setText(words)
+        self.result.setAccessibleName(said)
+        self.result.setProperty("grade", grade)
+        self.result.style().unpolish(self.result)
+        self.result.style().polish(self.result)
+        self.result.show()
+        explanation = self.current.explanation
+        if g.result == "wrong":
+            # The right answer is on the result line: what the ending typed says, here.
+            note = lessons.ending_note(self.current, text)
+            explanation = "\n".join(x for x in (note, explanation) if x)
+        self.explain.setText(explanation)
+        self.explain.setVisible(bool(explanation))
+        # A translation in other words than the app's: the learner may say it was right.
+        self.right_button.setVisible(g.result == "wrong" and self.current.translation)
+        self.answer.setReadOnly(True)
+        self.hint_button.setEnabled(False)
+        self.check_button.setText("Next")
+        self.check_button.setFocus()
+
+    def _was_right(self) -> None:
+        if self.pending is not None:
+            self.pending = (self.pending[0], "correct", "self")
+            self.result.setText("Counted as right.")
+            self.result.setProperty("grade", "correct")
+            self.result.style().unpolish(self.result)
+            self.result.style().polish(self.result)
+            self.right_button.hide()
+
+    def _save(self) -> bool:
+        """The answer into the reviews: the points come up in the usual lessons."""
+        if self.current is None or self.pending is None:
+            return True
+        text, result, model = self.pending
+        try:
+            lessons.record(self.conn, self.current, text, self.scheduler(),
+                           result=result if model else None, grader_model=model)
+        except sqlite3.OperationalError:
+            self.explain.setText("Not saved: the word list is busy (an import?). Press "
+                                 "Next again in a moment.")
+            self.explain.show()
+            return False
+        self.score[1] += 1
+        self.score[0] += result in ("correct", "variant")
+        self.score[2] += self.current.hints > 0
+        return True
+
+    def _next_question(self) -> None:
+        if not self._save():
+            return
+        self.current, self.pending = None, None
+        self.question += 1
+        if (self.stops.get(self.page_index) == self.question
+                and self.page_index + 1 < len(self.lesson.pages)):
+            self.page_index += 1                 # back to reading
+            self._show_page()
+        elif self.question >= len(self.questions):
+            self._summary()
+        else:
+            self._ask()
+
+    def _leave_practice(self) -> None:
+        """Back to the lessons; an answer already checked is kept."""
+        if self.pending is not None:
+            self._save()
+        self.current, self.pending = None, None
+        self.refresh()
+
+    # -- summary ------------------------------------------------------------------------
+
+    def _summary_page(self) -> QWidget:
+        page = QWidget()
+        self.summary_title = QLabel(objectName="courseTitle")
+        self.summary_text = QLabel()
+        self.summary_text.setWordWrap(True)
+        self.next_button = QPushButton()
+        self.next_button.clicked.connect(self._go_next)
+        back = QPushButton("Lessons")
+        back.clicked.connect(self.refresh)
+        buttons = QHBoxLayout()
+        buttons.addWidget(back)
+        buttons.addStretch(1)
+        buttons.addWidget(self.next_button)
+        lay = QVBoxLayout(page)
+        lay.addWidget(self.summary_title)
+        lay.addWidget(self.summary_text)
+        lay.addStretch(1)
+        lay.addLayout(buttons)
+        return page
+
+    def _summary(self) -> None:
+        lesson = self.lesson
+        try:
+            course.finish(self.conn, lesson.key)
+        except sqlite3.OperationalError:
+            pass                                 # done again next time
+        right, asked, hinted = self.score
+        lines = []
+        if asked:
+            lines.append(f"You answered {right} of {asked} right"
+                         + (f" ({hinted} with a hint)." if hinted else "."))
+        lines.append("Its grammar now comes up in your usual lessons, a question at a time. "
+                     "Press K on one you know well, and it won't come up again.")
+        nxt = course.next_lesson(self.conn, self.lessons)
+        if nxt is not None:
+            lines.append(f"New grammar comes with the next lesson: {nxt.number}. "
+                         f"{nxt.title}. Take it when these feel easy; there's no hurry.")
+        self.summary_title.setText(f"Lesson {lesson.number} done")
+        self.summary_text.setText("\n\n".join(lines))
+        self.next_button.setVisible(nxt is not None)
+        if nxt is not None:
+            self.next_button.setText(f"Lesson {nxt.number}: {nxt.title}")
+        self.stack.setCurrentIndex(SUMMARY)
+        self.changed.emit()
+
+    def _go_next(self) -> None:
+        nxt = course.next_lesson(self.conn, self.lessons)
+        if nxt is None:
+            return
+        self.refresh()
+        self.list.setCurrentRow(self.lessons.index(nxt))

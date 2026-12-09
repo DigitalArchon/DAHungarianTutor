@@ -1,0 +1,257 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The grammar course (grammar/course.py, gui/grammar_window.py): lessons the learner
+chooses, a handful of points each, taught in pages and then practised. Once one is done
+the course leads: new points come only from lessons done, the pop-ups review them, and
+when everything done is learned the next lesson is suggested, once."""
+import json
+import re
+from datetime import UTC, datetime
+
+import pytest
+from PySide6.QtCore import Qt
+
+from dateacher import config, db, lessons, selector, srs
+from dateacher.grammar import course, syllabus
+
+NOW = datetime(2026, 12, 6, 12, tzinfo=UTC)
+PHRASE_POINTS = {"polite_or_informal", "listen_and_answer"}
+EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
+
+
+@pytest.fixture
+def synced(conn):
+    points = syllabus.load()
+    syllabus.sync(conn, points)
+    syllabus.sync_examples(conn, points)
+    return conn
+
+
+def _answer(conn, item, eid, text=None, hints=0):
+    lesson = lessons.build(conn, item, exercise_id=eid)
+    lesson.shown_at, lesson.hints = db.now(), hints
+    lessons.record(conn, lesson, lesson.accepted[0] if text is None else text,
+                   srs.make_scheduler(fuzz=False))
+
+
+def _words(conn, n=60):
+    for i in range(n):
+        conn.execute("INSERT INTO vocab(key, hu, en, pos, known, created_at, updated_at) "
+                     "VALUES(?, ?, 'x', 'noun', 1, 'x', 'x')", (f"szó{i}", f"szó{i}"))
+
+
+def test_the_shipped_course_teaches_every_point_once_in_order():
+    lessons_ = course.load()
+    points = {p.key: p for p in syllabus.load()}
+    taught = [p for lesson in lessons_ for p in lesson.points]
+    assert sorted(taught) == sorted(set(points) - PHRASE_POINTS)       # each once
+    seen: set[str] = set()
+    for lesson in lessons_:
+        assert 2 <= len(lesson.pages) <= 4 and lesson.title
+        for point in lesson.points:
+            assert set(points[point].prereqs) <= seen | set(lesson.points[:lesson.points.index(
+                point)]), (lesson.key, point)                        # taught before
+            seen.add(point)
+        for page in lesson.pages:
+            assert page.title and page.text and not EMOJI.search(page.text + page.title)
+            assert len(page.text.split()) <= 160, (lesson.key, page.title)
+    assert lessons_[0].number == 1 and "ending" in lessons_[0].pages[0].text.lower()
+
+
+def test_every_lesson_has_questions_without_any_ai(synced):
+    for lesson in course.load():
+        assert course.practice(synced, lesson), lesson.key            # the syllabus's own
+
+
+def test_before_the_course_points_open_by_themselves(synced):
+    _words(synced)
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0)
+    c = selector.next_item(synced, NOW, mix)
+    assert c.item_id == course.item_for(synced, "vowel_harmony") and c.new
+
+
+def test_once_started_new_points_come_only_from_lessons_done(synced):
+    _words(synced)
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0, new_grammar_per_day=9)
+    first, second = course.load()[:2]
+    for item, eid in course.practice(synced, first):                 # lesson 1, answered
+        _answer(synced, item, eid)
+    course.finish(synced, first.key)
+    assert course.started(synced) and course.next_lesson(synced, course.load()) == second
+    # vowel_harmony is recalled and the words are there, but present_indefinite is
+    # lesson 2's: the course leads.
+    assert "vowel_harmony" in selector.recalled_points(synced)
+    opened = {selector.next_item(synced, NOW, mix).item_id for _ in range(5)}
+    assert course.item_for(synced, "present_indefinite") not in opened
+    course.finish(synced, second.key)
+    assert selector._new_grammar(synced, NOW, mix, -1) == course.item_for(
+        synced, "present_indefinite")
+
+
+def test_a_known_point_isnt_asked_and_the_next_lesson_is_suggested_once(synced):
+    first = course.load()[0]
+    for item, eid in course.practice(synced, first):
+        _answer(synced, item, eid)
+    course.finish(synced, first.key)
+    item = course.item_for(synced, "vowel_harmony")
+    assert course.point_state(synced, "vowel_harmony") == "learning"
+    assert course.advice(synced, course.load()) == ""
+    course.set_known(synced, "vowel_harmony", True)
+    assert course.point_state(synced, "vowel_harmony") == "known"
+    synced.execute("UPDATE items SET due_at='2000-01-01T00:00:00+00:00' WHERE id=?", (item,))
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0)
+    assert all(c is None or c.item_id != item
+               for c in [selector.next_item(synced, NOW, mix) for _ in range(5)])
+    said = course.advice(synced, course.load())
+    assert "2. Verbs" in said and "Grammar lessons" in said
+    assert course.advice(synced, course.load()) == ""                # once
+    # The course can still practise it.
+    assert course.practice(synced, first)
+
+
+def test_learned_by_answers_counts_unless_only_known_counts(synced):
+    first = course.load()[0]
+    course.finish(synced, first.key)
+    item = course.item_for(synced, "vowel_harmony")
+    synced.execute("UPDATE items SET fsrs_state=? WHERE id=?",
+                   (json.dumps({"stability": 30.0}), item))
+    assert course.point_state(synced, "vowel_harmony", "both", 7) == "learned"
+    assert course.all_learned(synced, course.load(), "both", 7)
+    assert course.point_state(synced, "vowel_harmony", "button", 7) == "learning"
+    assert not course.all_learned(synced, course.load(), "button", 7)
+
+
+def test_the_setting_is_checked():
+    cfg = config.Config()
+    cfg.learning.grammar_known = "sometimes"
+    assert any("grammar_known" in p for p in cfg.validate())
+    assert cfg.learning.grammar_known == "both"
+
+
+# -- the window -------------------------------------------------------------------------
+
+@pytest.fixture
+def window(synced, qtbot):
+    from dateacher.gui.grammar_window import GrammarWindow
+    w = GrammarWindow(synced, lambda: config.Config(),
+                      lambda: srs.make_scheduler(fuzz=False))
+    qtbot.addWidget(w)
+    w.refresh()
+    w.show()
+    return w
+
+
+def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
+    w = window
+    assert w.list.currentRow() == 0 and "(next)" in w.list.item(0).text()
+    assert w.how.isVisible()                               # how the course works, at first
+    assert "Endings match" in w.points.item(0).text() and "not met yet" in w.points.item(0).text()
+    w.start_button.click()
+    assert w.stack.currentIndex() == 1 and "page 1 of" in w.where.text()
+    w.on_button.click()
+    assert w.stack.currentIndex() == 1 and w.page_index == 1
+    w.on_button.click()
+    assert w.stack.currentIndex() == 2 and "question 1 of" in w.progress.text()
+    asked = len(w.questions)
+    for n in range(asked):
+        if n == 0:
+            qtbot.keyClick(w.answer, Qt.Key.Key_Tab)      # a hint on the first
+            assert "hint:" in w.instruction.text()
+        w.answer.setText(w.current.accepted[0])
+        w._enter()
+        assert w.result.property("grade") == "correct"
+        w._enter()                                         # Next
+        if n == 1:
+            assert w.stack.currentIndex() == 1 and w.page_index == 2
+            assert not course.done(synced)
+            w.back_button.click()                         # rereading doesn't repeat a review
+            while w.stack.currentIndex() == 1:
+                w.on_button.click()
+    assert w.stack.currentIndex() == 3
+    assert f"{asked} of {asked} right (1 with a hint)" in w.summary_text.text()
+    assert "Lesson 2" in w.next_button.text()
+    assert course.done(synced) == ["endings_and_vowels"]
+    assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == asked
+    assert synced.execute("SELECT fsrs_state IS NOT NULL FROM items WHERE id=?", (
+        course.item_for(synced, "vowel_harmony"),)).fetchone()[0]
+    w.next_button.click()
+    assert w.list.currentRow() == 1 and not w.how.isVisible()
+    assert "(done)" in w.list.item(0).text() and "(next)" in w.list.item(1).text()
+
+
+def test_every_page_names_points_its_lesson_teaches_and_not_the_last():
+    for lesson in course.load():
+        assert all(not p.practise or i < len(lesson.pages) - 1
+                   for i, p in enumerate(lesson.pages)), lesson.key
+        named = [k for p in lesson.pages for k in p.practise]
+        assert set(named) <= set(lesson.points) and named, lesson.key
+        assert named[0] == lesson.points[0], lesson.key
+
+
+def test_questions_come_straight_after_the_pages_that_teach_their_point(window, synced):
+    w = window
+    for row, lesson in enumerate(w.lessons):
+        w.list.setCurrentRow(row)
+        w.start_button.click()
+        assert w.stops, lesson.key
+        asked_at: dict[int, set[int]] = {}
+        while w.stack.currentIndex() != 3:
+            if w.stack.currentIndex() == 1:
+                stopping = w._stopping()
+                assert (w.on_button.text() == "Try a few questions") == stopping
+                page = w.page_index
+                w.on_button.click()
+                continue
+            asked_at.setdefault(page if stopping else -1, set()).add(w.current.item_id)
+            w.answer.setText(w.current.accepted[0])
+            w._enter()
+            w._enter()                                     # Next
+        for page, items in asked_at.items():
+            if page >= 0:
+                wanted = {course.item_for(synced, k) for k in lesson.pages[page].practise}
+                assert items <= wanted, (lesson.key, page)
+        assert -1 in asked_at or len(w.questions) == sum(
+            len(v) for v in asked_at.values()), lesson.key
+
+
+def test_a_wrong_translation_can_be_counted_right(window, synced):
+    w = window
+    w.list.setCurrentRow(1)                                    # verbs: translations too
+    w.practise_button.click()
+    while not w.current.translation:
+        w.answer.setText(w.current.accepted[0])
+        w._enter()
+        w._enter()
+    w.answer.setText("Valami egészen más.")
+    w._enter()
+    assert w.result.property("grade") == "wrong" and w.right_button.isVisible()
+    assert w.current.accepted[0] in w.result.text()            # the right one, said once
+    w.right_button.click()
+    w._enter()
+    assert synced.execute("SELECT result, grader_model FROM reviews ORDER BY id DESC "
+                          "LIMIT 1").fetchone()[:] == ("correct", "self")
+
+
+def test_known_can_be_marked_and_undone_in_the_window(window, synced):
+    w = window
+    w.known_button.click()
+    assert course.point_state(synced, "vowel_harmony") == "known"
+    assert "(Known)" in w.points.item(0).text() and w.known_button.text() == "Undo Known"
+    w.known_button.click()
+    assert course.point_state(synced, "vowel_harmony") == "new"
+
+
+def test_page_text_is_escaped_and_lists_are_lists():
+    from dateacher.gui.grammar_window import page_html
+    page = course.Page("t", "One <b>line</b>.\n\n- a\n- b",
+                       (course.Example("a <házban>", "in", "note"),))
+    out = page_html(page)
+    assert "&lt;b&gt;" in out and "<ul><li>a</li><li>b</li></ul>" in out
+    assert "a &lt;házban&gt;" in out
+
+
+def test_both_past_tense_lessons_explain_the_prefixed_form():
+    lesson = next(entry for entry in course.load() if entry.key == "past_and_prefixes")
+    rule = next(p.rule for p in syllabus.load() if p.key == "past_tense")
+    for text in (" ".join(page.text for page in lesson.pages), rule):
+        assert all(form in text for form in ("futottam", "elfutottam", "szerettem"))
