@@ -945,6 +945,59 @@ def test_i_dont_know_shows_the_answer_counts_it_missed_and_explains(ctl, qtbot, 
     assert w.answered and "How it's built" in w.deep.text() and len(asked) == 1
 
 
+@pytest.mark.parametrize("late", [False, True], ids=["explained", "explained-late"])
+def test_got_it_after_i_dont_know_keeps_the_word_missed(ctl, qtbot, monkeypatch, late):
+    """I don't know, the explanation, then Got it to close: the miss stands. Got it
+    records nothing more, whether the explanation came before it or only after, and a
+    word that was known before is due again soon and no longer counts as known."""
+    import threading
+    from datetime import UTC, datetime
+
+    from fsrs import Card, State
+
+    from dateacher import explain, srs
+    from dateacher.grammar import generator
+    release = threading.Event()
+
+    def ask(model, prompt, timeout=explain.TIMEOUT):
+        release.wait(10)
+        return dict(EXPLAINED), "anthropic:test-model"
+
+    monkeypatch.setattr(explain, "ask", ask)
+    if not late:
+        release.set()
+    w = ctl.window
+    _recall_lesson(ctl, qtbot)
+    item = ctl.lesson.item_id
+    now = datetime.now(UTC)
+    remembered = Card(state=State.Review, stability=30.0, difficulty=5.0, due=now,
+                      last_review=now - timedelta(days=30), step=None)
+    ctl.conn.execute("UPDATE items SET fsrs_state=?, due_at=? WHERE id=?",
+                     (remembered.to_json(), db.iso(now), item))
+    assert "kutya" in generator.known_words(ctl.conn)
+    before = ctl.conn.execute("SELECT count(*) FROM reviews").fetchone()[0]
+
+    w.dont_know_button.click()
+    assert w.answered and w.got_it.isVisible()
+    if not late:
+        qtbot.waitUntil(lambda: "How it's built" in w.deep.text(), timeout=3000)
+    qtbot.mouseClick(w.got_it, Qt.MouseButton.LeftButton)
+    assert ctl.lesson is None and not w.isVisible()
+    if late:
+        release.set()                                 # the explanation comes after Got it
+        key = explain.key_for(ctl.conn, lessons.build(ctl.conn, item))
+        qtbot.waitUntil(lambda: explain.cached(ctl.conn, key) is not None, timeout=3000)
+
+    rows = ctl.conn.execute("SELECT item_id, result, rating, grader_model FROM reviews "
+                            "ORDER BY id").fetchall()[before:]
+    assert [tuple(r) for r in rows] == [(item, "wrong", 1, "dont_know")]
+    state = ctl.conn.execute("SELECT fsrs_state FROM items WHERE id=?", (item,)).fetchone()[0]
+    card = Card.from_json(state)
+    assert card.stability < ctl.cfg.learning.known_vocab_stability_days
+    assert card.due - now < timedelta(days=1) and card.state == srs.State.Relearning
+    assert "kutya" not in generator.known_words(ctl.conn)
+
+
 def test_explain_after_an_answer_and_when_the_ai_fails(ctl, qtbot, monkeypatch):
     from dateacher import explain
     from dateacher.ai.client import AIError
