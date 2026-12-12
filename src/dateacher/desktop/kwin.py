@@ -18,7 +18,7 @@ import logging
 from pathlib import Path
 
 from .. import paths
-from . import dbus
+from . import LESSON_TITLE, dbus
 from .service import APP_ID, OBJECT_PATH
 
 log = logging.getLogger(__name__)
@@ -26,8 +26,6 @@ log = logging.getLogger(__name__)
 PLUGIN = "dateacher-helper"
 KWIN = "org.kde.KWin"
 SCRIPTING = ("/Scripting", "org.kde.kwin.Scripting")
-# The lesson window's title (gui/lesson_window.py uses this): how the script knows it.
-LESSON_TITLE = "DAHungarianTutor: lesson"
 MARGIN = 24
 
 SCRIPT = r"""

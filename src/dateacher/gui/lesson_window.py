@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import lessons, sounds
-from ..desktop.kwin import LESSON_TITLE
+from ..desktop import LESSON_TITLE
 from . import icons, theme, unsure
 from .accents import HUNGARIAN_LETTERS, LetterBar
 from .recorder import RecordControls, Recorder

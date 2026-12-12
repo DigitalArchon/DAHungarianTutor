@@ -21,7 +21,7 @@ from importlib import resources
 from pathlib import Path
 
 from .. import APP_NAME, paths
-from .service import APP_ID
+from . import APP_ID
 
 FILE = f"{APP_ID}.desktop"
 
@@ -109,10 +109,17 @@ def ensure_app_entry() -> None:
 
 
 def autostart_enabled() -> bool:
+    if os.name == "nt":
+        from . import windows
+        return bool(windows.login_entry())
     return autostart_path().exists()
 
 
 def set_autostart(on: bool) -> None:
+    if os.name == "nt":
+        from . import windows
+        windows.set_login(on)
+        return
     path = autostart_path()
     if on:
         paths.atomic_write(path, entry(hidden=False, autostart=True).encode("utf-8"), mode=0o644)
@@ -126,5 +133,10 @@ def set_autostart(on: bool) -> None:
 def refresh_autostart() -> None:
     """"Start at login", if it is on, starts this copy: after an update the old file
     has gone, and the entry would silently start nothing."""
+    if os.name == "nt":
+        from . import windows
+        if (current := windows.login_entry()) and current != windows.login_command():
+            windows.set_login(True)
+        return
     if autostart_enabled():
         _write_if_changed(autostart_path(), entry(hidden=False, autostart=True).encode("utf-8"))

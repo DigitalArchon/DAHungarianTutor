@@ -12,14 +12,20 @@ hasn't come in NOTIFY_LIMIT seconds is reported as failed (notify_failed).
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 
 from PySide6.QtCore import QObject, QSocketNotifier, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 
-from ..desktop import entries, keybindings, kwin, probe
-from ..desktop.service import Listener, Service
+from ..desktop import entries, probe
+
+if os.name == "nt":
+    from ..desktop import windows
+else:
+    from ..desktop import keybindings, kwin
+    from ..desktop.service import Service
 
 log = logging.getLogger(__name__)
 CHECK_LIMIT = 10.0
@@ -28,7 +34,7 @@ NOTIFY_LIMIT_MS = 10_000
 SERVICE_WATCH_MS = 60_000      # how often to see that the D-Bus thread still runs
 
 
-class Desktop(QObject, Listener):
+class Desktop(QObject):
     action = Signal(int, str)          # notification id, action key
     closed = Signal(int, int)          # notification id, reason
     hotkey = Signal()
@@ -66,18 +72,25 @@ class Desktop(QObject, Listener):
         self.service: Service | None = None
         self.watch = QTimer(self, interval=SERVICE_WATCH_MS)
         self.watch.timeout.connect(self._service_alive)
+        self.shortcut = None
+        self.tray = None
+        self.balloon = None
         if start_service:
-            self._start_service()
+            if self.kind == "windows":
+                self.shortcut = windows.hotkey_filter(self.hotkey.emit)
+            else:
+                self._start_service()
+                self.watch.start()
             # The desktop entries are files: written off this thread, and not on the D-Bus
             # one either (it may be waiting on the bus, or not run at all without one).
             threading.Thread(target=self._write_entries, name="dateacher-entries",
                              daemon=True).start()
-            self.watch.start()
 
     @staticmethod
     def _write_entries() -> None:
         try:
-            entries.ensure_app_entry()
+            if os.name != "nt":
+                entries.ensure_app_entry()
             entries.refresh_autostart()
         except OSError as exc:
             log.info("desktop entries: %s", exc)
@@ -136,6 +149,9 @@ class Desktop(QObject, Listener):
 
     def set_hotkey(self, text: str) -> None:
         self.hotkey_text = text.strip()
+        if self.shortcut is not None:
+            self.hotkey_info.emit(self.shortcut.bind(self.hotkey_text))
+            return
         if self.notifier:
             self.notifier.setEnabled(False)
             self.notifier = None
@@ -182,10 +198,28 @@ class Desktop(QObject, Listener):
 
     # -- notifications -----------------------------------------------------------------------
 
+    def attach_tray(self, tray) -> None:
+        self.tray = tray
+        tray.messageClicked.connect(self._message_clicked)
+
+    def _message_clicked(self) -> None:
+        if self.balloon is not None:
+            nid, self.balloon = self.balloon, None
+            self.action.emit(nid, "default")
+
     def notify(self, summary: str, body: str, actions: list[tuple[str, str]]) -> int | None:
         """Send a notification; `sent` (token, id) follows, however late, or
         `notify_failed` (token) when it can't be sent or its id hasn't come in
         NOTIFY_LIMIT_MS. None if there's no bus."""
+        if self.kind == "windows":
+            # Never interrupt a film or game with the lesson window, even
+            # when the shell suppresses the notification. The lesson waits.
+            self.notify_token += 1
+            self.balloon = self.notify_token
+            if self.tray is not None and self.tray.supportsMessages():
+                self.tray.showMessage(summary, body)
+            self.sent.emit(self.notify_token, self.notify_token)
+            return self.notify_token
         if not self._service_alive():
             return None
         self.notify_token += 1
@@ -203,6 +237,8 @@ class Desktop(QObject, Listener):
             self.notify_failed.emit(token)
 
     def close_notification(self, nid: int) -> None:
+        if self.balloon == nid:
+            self.balloon = None
         if nid and self._service_alive():
             self.service.close_notification(nid)
 
@@ -225,8 +261,11 @@ class Desktop(QObject, Listener):
 
         def work() -> None:
             try:
-                activity = probe.probe_dbus(kind, wayland, corner,
-                                            kwin_fullscreen if self.kde_wayland else None)
+                if kind == "windows":
+                    activity = windows.probe()
+                else:
+                    activity = probe.probe_dbus(kind, wayland, corner,
+                                                kwin_fullscreen if self.kde_wayland else None)
             except Exception as exc:  # never let a probe kill the thread silently
                 activity = probe.Activity(notes=[f"probe failed: {exc}"])
             self._probe_done.emit(serial, activity)
@@ -256,6 +295,8 @@ class Desktop(QObject, Listener):
     def quit(self) -> None:
         self.quitting = True
         self.watch.stop()
+        if self.shortcut is not None:
+            self.shortcut.close()
         if self.x11:
             self.x11.close()
             self.x11 = None

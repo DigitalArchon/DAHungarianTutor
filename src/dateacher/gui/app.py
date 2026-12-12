@@ -54,8 +54,7 @@ from .. import (
 from ..ai import keys as ai_keys
 from ..ai import roles
 from ..ai.client import AIError, NoKey
-from ..desktop import probe
-from ..desktop.service import APP_ID
+from ..desktop import APP_ID, probe
 from ..grammar import course as grammar_course
 from ..grammar import factory as grammar_factory
 from ..grammar import grader as ai_grader
@@ -256,6 +255,8 @@ class Controller(QObject):
         self.tray.setContextMenu(self._menu())
         self.tray.activated.connect(self._tray_clicked)
         self.tray.show()
+        if getattr(self.desktop, "kind", "") == "windows":
+            self.desktop.attach_tray(self.tray)
 
         self.timer = QTimer(self)
         self.timer.setInterval(TICK_MS)

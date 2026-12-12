@@ -21,7 +21,9 @@ import os
 from dataclasses import dataclass, field
 
 from .. import proc
-from . import dbus, kwin
+
+if os.name != "nt":
+    from . import dbus, kwin
 
 log = logging.getLogger(__name__)
 SUBPROCESS_TIMEOUT = 2.0
@@ -42,6 +44,8 @@ class Activity:
 
 
 def desktop_kind() -> str:
+    if os.name == "nt":
+        return "windows"
     names = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
     for kind in ("kde", "cinnamon", "gnome"):
         if kind in names:

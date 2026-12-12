@@ -10,6 +10,7 @@ field; closing it with changes not saved asks first.
 from __future__ import annotations
 
 import copy
+import os
 import threading
 import time
 
@@ -311,6 +312,10 @@ class SettingsDialog(QDialog):
         whint = QLabel("On KDE Plasma (Wayland) a small KWin script keeps the lesson window in "
                        "its corner and out of the taskbar. Other Wayland desktops place it "
                        "themselves; drag it to move it.", objectName="dim")
+        if os.name == "nt":
+            self.hotkey.setToolTip("For example Ctrl+Alt+H or Ctrl+F9. Empty turns it off.")
+            whint.setText("Click a lesson notification to answer. You can also find the tutor "
+                          "under the arrow beside the clock.")
         whint.setWordWrap(True)
         window.addRow(whint)
 

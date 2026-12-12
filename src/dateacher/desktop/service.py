@@ -40,12 +40,11 @@ from jeepney import (
 )
 from jeepney.bus_messages import message_bus
 
-from . import dbus
+from . import APP_ID, dbus
 
 log = logging.getLogger(__name__)
 
 # Stable desktop identity for existing login entries, shortcuts and portal permissions.
-APP_ID = "org.digitalarchon.DATeacher"
 OBJECT_PATH = "/org/digitalarchon/DATeacher"
 PORTAL = "org.freedesktop.portal.Desktop"
 PORTAL_PATH = "/org/freedesktop/portal/desktop"
