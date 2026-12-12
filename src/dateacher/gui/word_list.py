@@ -27,6 +27,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -76,30 +77,44 @@ class WordModel(QAbstractTableModel):
         self.conn = conn
         self.rows: list[dict] = []
         self.order: tuple[int, Qt.SortOrder] = (-1, Qt.SortOrder.AscendingOrder)
+        # False: one row per word, as lessons have it (the same word in several decks is
+        # one card). True: every deck's copy of it, each with the shared card's progress.
+        self.copies = False
 
     def reload(self) -> None:
         self.beginResetModel()
         now = db.iso(db.now())
+        # card: the study card a row's progress, Known tick, flags and place in the order
+        # are kept on (a copy's own are left as they were when it was linked).
+        source = ("vocab v LEFT JOIN card_links l ON l.member=v.id"
+                  if self.copies else "study_vocab v")
+        card = "coalesce(l.card, v.id)" if self.copies else "v.id"
         self.rows = [dict(r) | {"search": textnorm.strip_accents(
             f"{r['hu']} {r['en']}").casefold()} for r in self.conn.execute(
-            """SELECT v.id, v.hu, v.en, v.kind, v.pos, v.known, v.intro_order, v.deck,
-                      (SELECT min(due_at) FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id
-                          AND i.fsrs_state IS NOT NULL) AS due,
-                      EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id
+            f"""SELECT v.id, {card} AS card, v.hu, v.en, v.kind, v.pos,
+                      (SELECT intro_order FROM vocab k WHERE k.id={card}) AS intro_order,
+                      v.deck, (SELECT known FROM vocab k WHERE k.id={card}) AS known,
+                      (SELECT min(due_at) FROM items i WHERE i.kind='vocab'
+                          AND i.ref_id={card} AND i.fsrs_state IS NOT NULL) AS due,
+                      EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND i.ref_id={card}
                           AND i.suspended=1) AS taken_out,
-                      EXISTS (SELECT 1 FROM flags f WHERE f.vocab_id=v.id
+                      EXISTS (SELECT 1 FROM flags f WHERE f.vocab_id={card}
                           AND f.resolution IS NULL) AS flagged
-               FROM study_vocab v ORDER BY v.intro_order""")]
+               FROM {source} ORDER BY intro_order, {card}, v.id != {card}, v.id""")]
         contributors = {}
-        for card, deck_name in self.conn.execute(
+        for card_id, deck_name in self.conn.execute(
                 "SELECT l.card, v.deck FROM card_links l JOIN vocab v ON v.id=l.member"):
-            contributors.setdefault(card, set()).add(deck_name)
+            contributors.setdefault(card_id, set()).add(deck_name)
         for n, r in enumerate(self.rows):
-            r["contributors"] = contributors.get(r["id"], ())
+            r["contributors"] = contributors.get(r["card"], ())
             r["n"] = n                                  # the order with no column chosen
             _set_status(r, now)
         self._sorted()
         self.endResetModel()
+
+    def cards(self) -> list[dict]:
+        """One row per study card (in the every-copy view, the card's own row)."""
+        return [r for r in self.rows if r["id"] == r["card"]]
 
     def sort(self, column: int, order=Qt.SortOrder.AscendingOrder) -> None:
         """Sorted here, in one go: sorted by the proxy, each click asked for a word's sort
@@ -181,12 +196,15 @@ class WordModel(QAbstractTableModel):
         except sqlite3.OperationalError:
             return False   # an import holds the database; the caller says so
         now = db.iso(db.now())
-        for row in rows:
-            r = self.rows[row]
+        cards = {self.rows[row]["card"] for row in rows}
+        for row, r in enumerate(self.rows):
+            if r["card"] not in cards:
+                continue                      # every copy of a word shares its Known tick
             r["known"] = int(known)
             _set_status(r, now)
             self.dataChanged.emit(self.index(row, 0), self.index(row, len(COLUMNS) - 1))
-            self.known_changed.emit(r["id"], known)
+        for card in cards:
+            self.known_changed.emit(card, known)
         return True
 
 
@@ -269,7 +287,10 @@ class WordFilter(QSortFilterProxyModel):
         r = self.sourceModel().rows[row]
         if self.text and self.text not in r["search"]:
             return False
-        if self.deck and r["deck"] != self.deck and self.deck not in r["contributors"]:
+        # One word a row: a deck's words are those it has a copy of, its card or not.
+        # Every copy a row: that deck's own copies.
+        if self.deck and r["deck"] != self.deck and (
+                self.sourceModel().copies or self.deck not in r["contributors"]):
             return False
         m = self.mode
         return (m == "All"
@@ -550,6 +571,12 @@ class WordListWindow(QWidget):
         self.unmark = QPushButton("&Unmark selected")
         self.unmark.setToolTip("Take Known off the selected words: they're asked again")
         self.unmark.clicked.connect(lambda: self._mark(False))
+        # A word in several decks is one card in lessons, and one row here; ticked, a row
+        # for each deck's copy of it, to compare what each deck says.
+        self.copies = QCheckBox("Show &all copies")
+        self.copies.setToolTip("A word that is in several decks is one card. Tick this to "
+                               "see each deck's copy of it as a row of its own.")
+        self.copies.toggled.connect(self._show_copies)
         self.counter = QLabel(objectName="dim")
 
         self.table = QTableView()
@@ -594,6 +621,7 @@ class WordListWindow(QWidget):
         bar.addWidget(self.search, 1)
         bar.addWidget(self.filter)
         bar.addWidget(self.decks)
+        bar.addWidget(self.copies)
         bar.addWidget(self.remove)
         bar.addWidget(self.mark)
         bar.addWidget(self.unmark)
@@ -658,6 +686,10 @@ class WordListWindow(QWidget):
         self.table.setColumnWidth(5, min(max(width, 80), 260))
         self._deck_chosen()
 
+    def _show_copies(self, on: bool) -> None:
+        self.model.copies = on
+        self.refresh()
+
     def _deck_chosen(self, *_) -> None:
         name = self.decks.currentData() or ""
         self.proxy.set(deck=name)
@@ -668,7 +700,7 @@ class WordListWindow(QWidget):
         name = self.decks.currentData() or ""
         if not name or name == db.OUR_DECK or self.remover is not None:
             return
-        only = [r for r in self.model.rows if r["deck"] == name and not r["contributors"]]
+        only = [r for r in self.model.cards() if r["deck"] == name and not r["contributors"]]
         studied = sum(1 for r in only if r["known"] or r["due"])
         mine = (f" You have studied {studied:,} of those words.") if studied else ""
         answer = QMessageBox.question(
@@ -707,16 +739,19 @@ class WordListWindow(QWidget):
 
     def _count(self) -> None:
         rows = self.model.rows
-        known = sum(1 for r in rows if r["known"])
-        learning = sum(1 for r in rows if r["status"].startswith("Learning"))
-        self.counter.setText(
-            f"Showing {self.proxy.rowCount()} of {len(rows)} · {known} known · "
-            f"{learning} learning · tick Known for words you'll never forget")
+        cards = self.model.cards()
+        known = sum(1 for r in cards if r["known"])
+        learning = sum(1 for r in cards if r["status"].startswith("Learning"))
+        shown = (f"Showing {self.proxy.rowCount():,} of {len(rows):,} copies "
+                 f"({len(cards):,} words)" if self.model.copies
+                 else f"Showing {self.proxy.rowCount():,} of {len(rows):,}")
+        self.counter.setText(f"{shown} · {known:,} known · {learning:,} learning · "
+                             "tick Known for words you'll never forget")
 
     def _selected(self, current: QModelIndex, _previous: QModelIndex) -> None:
         if current.isValid():
             r = self.proxy.data(current, Qt.ItemDataRole.UserRole)
-            self.detail.show_word(r["id"])
+            self.detail.show_word(r["card"])      # a copy: the card it is part of
 
     def _mark(self, known: bool) -> None:
         rows = sorted({self.proxy.mapToSource(i).row()

@@ -4,6 +4,7 @@
 import json
 
 import pytest
+from PySide6.QtCore import Qt
 
 from conftest import easy, magyarok
 from dateacher import addons, corrections, db, decks, lessons, paths
@@ -73,6 +74,35 @@ def test_removing_a_deck_puts_a_copy_of_the_word_list_aside_first(tmp_path, monk
     assert {"removed": {"deck": "MagyarOK+", "words": 2}} in out
     assert list(paths.backups_dir().glob("dateacher-*.db"))
     assert main(["remove-deck", db.OUR_DECK]) == 2               # ours: refused
+
+
+def test_the_word_list_shows_each_word_once_or_every_decks_copy(two_decks, qapp):
+    from dateacher.gui import word_list
+    from dateacher.gui.media import PictureFetcher
+    conn = two_decks
+    wl = word_list.WordListWindow(conn, PictureFetcher(conn))
+    wl.refresh()
+    rows = lambda: [(wl.proxy.index(r, 1).data(), wl.proxy.index(r, 5).data())  # noqa: E731
+                    for r in range(wl.proxy.rowCount())]
+    assert sorted(rows()) == [("ház", db.OUR_DECK), ("kutya", "MagyarOK+")]
+    assert wl.counter.text().startswith("Showing 2 of 2 ·")
+    wl.copies.setChecked(True)                                  # each deck's copy
+    assert sorted(rows()) == [("ház", db.OUR_DECK), ("ház", "MagyarOK+"),
+                              ("kutya", "MagyarOK+")]
+    assert wl.counter.text().startswith("Showing 3 of 3 copies (2 words)")
+    theirs = next(r for r in range(3) if rows()[r] == ("ház", "MagyarOK+"))
+    ours = word(conn, db.OUR_DECK, "ház")["id"]
+    wl.table.selectRow(theirs)                                  # a copy shows its card
+    assert wl.detail.vocab_id == ours
+    # Known on a copy is the word's: every copy of it shows it, and lessons skip it.
+    wl.model.setData(wl.proxy.mapToSource(wl.proxy.index(theirs, 0)),
+                     Qt.CheckState.Checked.value, Qt.ItemDataRole.CheckStateRole)
+    assert [r["known"] for r in wl.model.rows if r["card"] == ours] == [1, 1]
+    assert conn.execute("SELECT known FROM study_vocab WHERE id=?", (ours,)).fetchone()[0]
+    wl.decks.setCurrentIndex(wl.decks.findData("MagyarOK+"))
+    assert sorted(rows()) == [("ház", "MagyarOK+"), ("kutya", "MagyarOK+")]
+    wl.copies.setChecked(False)
+    assert sorted(rows()) == [("ház", db.OUR_DECK), ("kutya", "MagyarOK+")]   # shared ház
 
 
 def test_the_word_list_shows_one_deck_and_removes_only_one_you_imported(two_decks, qapp,

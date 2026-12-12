@@ -462,6 +462,10 @@ without accents. A word appears once across all your decks. The **Deck** column
 shows which deck supplies its wording. Choose a deck in **All decks** to see
 every word it contributes to, including shared cards.
 
+Tick **Show all copies** to see each deck's copy of a word as a row of its own,
+to compare what each deck says. The copies of a word sit together, and share its
+progress and its Known tick; choosing a deck then shows only that deck's copies.
+
 - **Sort** by clicking a column's heading, and click again for the other way.
   Words sort by their letters, as in a dictionary: *ágy* comes among the a's.
 - **Known**: tick it for words you'll never forget, and they're never asked
