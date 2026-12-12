@@ -46,7 +46,7 @@ from . import db, textnorm
 from .grammar import morph
 from .tts.cache import word_text
 
-VERSION = "frequency-7"          # part of db state "word_order": bump to reorder again
+VERSION = "frequency-8"          # part of db state "word_order": bump to reorder again
 LEVELS = ("A1", "A2", "B1", "B2", "C1")
 # A word with no level in the table: its level from its rank (blended).
 LEVEL_BY_RANK = (800, 2000, 5000, 10000)

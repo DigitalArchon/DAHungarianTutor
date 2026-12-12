@@ -32,6 +32,21 @@ CACHE = buildtools.default_cache()
 WORK = CACHE / "levels"
 LEVELS = ["A1", "A2", "B1", "B2", "C1"]
 BATCH = 250
+# Everyday words a beginner needs to talk about people, work, the town and the day:
+# rarely printed, so the AI levelled many later, but a course teaches them in its first
+# lessons (the order MagyarOK's textbook teaches them in was the guide, 2026-12-12).
+# They are A1 whatever the AI said.
+EVERYDAY = sorted([
+    "főnök", "hölgy", "ideges", "bent", "unalmas", "színész", "csendes", "kövér", "kényelmes",
+    "éjfél", "szakács", "belváros", "mérnök", "esernyő", "piszkos", "vidám", "lusta",
+    "szorgalmas", "jóképű", "pályaudvar", "sovány", "hétköznap", "pénztárca", "villamos",
+    "kocsma", "foglalkozás", "sportol", "gyógyszertár", "bögre", "munkaidő", "fodrász",
+    "parkoló", "zajos", "szimpatikus", "tegnapelőtt", "szemüveges", "benzinkút",
+    "háromnegyed", "forgalmas", "uszoda", "élelmiszerbolt", "bemutatkozás", "biciklizik",
+    "kávézik", "naptár", "művész", "környék", "türelmes", "nyugodt", "könyvelő",
+    "informatikus", "barátságtalan", "türelmetlen", "jókedvű", "rosszkedvű", "cukrászda",
+    "büfé", "söröző", "nemzetiség",
+])
 
 SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["levels"],
@@ -81,6 +96,11 @@ def run_batch(n: int, batch: list[tuple[str, str]], model: str) -> str:
             f"{reply.usage.get('input')} in / {reply.usage.get('output')} out")
 
 
+HEADER = ("# A learner's CEFR level for common Hungarian dictionary words (word, level),\n"
+          "# assigned by an AI model for DAHungarianTutor (tools/build_word_levels.py);\n"
+          "# everyday words a beginner needs early are A1 (EVERYDAY there).\n")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--count", type=int, default=12000)
@@ -106,11 +126,10 @@ def main() -> int:
         tokens_in += data["usage"].get("input") or 0
         tokens_out += data["usage"].get("output") or 0
     wanted = {w for w, _ in todo}
+    levels.update(dict.fromkeys(EVERYDAY, "A1"))
     rows = [f"{w}\t{levels[w]}" for w, _ in todo if w in levels]
-    OUT.write_text(
-        "# A learner's CEFR level for common Hungarian dictionary words (word, level),\n"
-        "# assigned by an AI model for DAHungarianTutor (tools/build_word_levels.py).\n"
-        + "\n".join(rows) + "\n", "utf-8")
+    rows += [f"{w}\tA1" for w in EVERYDAY if w not in wanted]
+    OUT.write_text(HEADER + "\n".join(rows) + "\n", "utf-8")
     print(f"{len(rows)} of {len(wanted)} words levelled; tokens {tokens_in} in, "
           f"{tokens_out} out")
     return 0

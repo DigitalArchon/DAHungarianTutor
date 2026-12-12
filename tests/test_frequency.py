@@ -157,3 +157,15 @@ def test_a_numbered_course_guides_the_shared_card(conn, tmp_path, monkeypatch):
     importer.import_notes(conn, [magyarok(2, "ház", "~ak", "house")], NoMedia(), tmp_path)
     card, = conn.execute("SELECT id FROM study_vocab")
     assert frequency._guide(conn) == {card["id"]: (0, 1)}
+
+
+def test_everyday_words_a_beginner_needs_are_a1():
+    """Rarely printed, so levelled late by how often they are, but needed early (jobs,
+    people, the town): the shipped table has them as A1, as the build tool says."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import build_word_levels
+    levels = frequency.levels()
+    assert all(levels.get(w) == 0 for w in build_word_levels.EVERYDAY)
+    assert {"pályaudvar", "fodrász", "tegnapelőtt", "esernyő"} <= set(build_word_levels.EVERYDAY)

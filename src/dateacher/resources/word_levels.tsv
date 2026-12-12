@@ -1,5 +1,6 @@
 # A learner's CEFR level for common Hungarian dictionary words (word, level),
-# assigned by an AI model for DAHungarianTutor (tools/build_word_levels.py).
+# assigned by an AI model for DAHungarianTutor (tools/build_word_levels.py);
+# everyday words a beginner needs early are A1 (EVERYDAY there).
 a	A1
 van	A1
 az	A1
@@ -679,7 +680,7 @@ csodálatos	A2
 baba	A2
 igazán	A2
 bolt	A1
-nyugodt	B1
+nyugodt	A1
 lista	A2
 s	B1
 könyvtár	A2
@@ -873,7 +874,7 @@ száz	A1
 szerencsés	A2
 tenger	A1
 soká	B1
-főnök	A2
+főnök	A1
 hasonlít	B1
 diák	A1
 megtud	B1
@@ -923,7 +924,7 @@ csatlakozik	B1
 tör	B1
 program	A1
 készült	B1
-hölgy	A2
+hölgy	A1
 esküvő	A2
 péntek	A1
 édes	A1
@@ -972,7 +973,7 @@ mindegyik	A2
 szerelmes	A2
 szokás	B1
 értem	A2
-környék	B1
+környék	A1
 folyik	B1
 keresztül	B1
 hamar	A2
@@ -981,7 +982,7 @@ cukor	A1
 persze	A2
 hihetetlen	B1
 friss	A2
-ideges	A2
+ideges	A1
 harc	B1
 betegség	A2
 hajlandó	B1
@@ -1006,7 +1007,7 @@ jelenik	B1
 mellé	A2
 elmúlik	B1
 korán	A1
-bent	A2
+bent	A1
 élő	B1
 mozi	A1
 végül	A2
@@ -1165,7 +1166,7 @@ tárgy	B1
 szóló	B1
 segített	B1
 vers	A2
-unalmas	A2
+unalmas	A1
 oktatás	B1
 meglátogat	A2
 felett	A2
@@ -1249,7 +1250,7 @@ ing	A1
 házas	A2
 szia	A1
 gyalog	A2
-színész	A2
+színész	A1
 támogat	B1
 nyúl	B1
 bánik	B1
@@ -1314,7 +1315,7 @@ meglep	B1
 túlságos	B2
 barátságos	A2
 növény	A2
-csendes	A2
+csendes	A1
 hős	B1
 édesapa	A1
 felnőtt	A2
@@ -1323,7 +1324,7 @@ tükör	A2
 emel	B1
 régebb	B1
 ünnepel	A2
-kövér	A2
+kövér	A1
 megszerez	B1
 hiányoz	A2
 közé	A2
@@ -1356,7 +1357,7 @@ parancs	B1
 ítél	B2
 videó	A2
 padló	A2
-művész	A2
+művész	A1
 érdek	B1
 ellik	C1
 feltesz	A2
@@ -1426,7 +1427,7 @@ anyu	A1
 só	A1
 nemzetközi	B1
 ideg	B1
-kényelmes	A2
+kényelmes	A1
 bűnös	B1
 felismer	B1
 eldönt	A2
@@ -1508,7 +1509,7 @@ január	A1
 következik	A2
 ezúttal	B1
 szemét	A2
-éjfél	A2
+éjfél	A1
 olaj	A2
 ahogyan	B1
 polgármester	B1
@@ -1851,7 +1852,7 @@ méltó	B2
 menekül	B1
 mindenféle	B1
 bútor	A2
-szakács	A2
+szakács	A1
 alapvető	B2
 szelet	A2
 felhő	A2
@@ -1904,7 +1905,7 @@ kutatás	B1
 menő	B1
 nagymama	A1
 hajnal	B1
-belváros	A2
+belváros	A1
 meztelen	B1
 szomjas	A1
 fiók	A2
@@ -1985,7 +1986,7 @@ tánc	A2
 nagyjából	B1
 önkéntes	B1
 mégsem	B1
-mérnök	A2
+mérnök	A1
 csatorna	B1
 bevall	B1
 érzékeny	B1
@@ -2056,7 +2057,7 @@ használt	A2
 néhányan	A2
 csökken	B1
 oroszlán	A2
-türelmes	B1
+türelmes	A1
 napi	A2
 mostantól	B1
 kimond	B1
@@ -2066,7 +2067,7 @@ költségvetés	B2
 november	A1
 erőszak	B2
 legyőz	B1
-esernyő	A2
+esernyő	A1
 mell	B1
 hatékony	B2
 műanyag	A2
@@ -2106,7 +2107,7 @@ nyers	B1
 készpénz	A2
 tehén	A2
 bomba	B1
-piszkos	A2
+piszkos	A1
 pozitív	B1
 modell	B1
 szürke	A1
@@ -2139,7 +2140,7 @@ láng	B1
 rohan	B1
 becsül	B2
 ellene	B1
-vidám	A2
+vidám	A1
 egyenlő	B1
 képest	B1
 kivéve	B1
@@ -2153,7 +2154,7 @@ akkori	B1
 értesít	B1
 tuti	B1
 szőnyeg	A2
-lusta	A2
+lusta	A1
 lenyűgöző	B2
 teremt	B2
 sül	A2
@@ -2164,7 +2165,7 @@ megerősít	B2
 dátum	A2
 lelkes	B1
 saláta	A1
-szorgalmas	A2
+szorgalmas	A1
 itteni	B1
 takarít	A2
 angyal	B1
@@ -2463,7 +2464,7 @@ mostanra	B1
 vadászik	B1
 szavazat	B2
 látszott	B1
-jóképű	A2
+jóképű	A1
 pad	A2
 tört	B1
 ekkora	B1
@@ -2521,7 +2522,7 @@ romlik	B1
 klassz	A2
 ráz	B1
 búj	B1
-pályaudvar	A2
+pályaudvar	A1
 tárca	B1
 könyörög	B2
 mérkőzés	B1
@@ -2558,7 +2559,7 @@ akarat	B2
 szakma	A2
 határidő	B1
 halk	A2
-sovány	A2
+sovány	A1
 hazajön	A2
 üzletember	A2
 meghallgat	A2
@@ -2842,7 +2843,7 @@ forog	B1
 mostani	B1
 net	A2
 kiállítás	A2
-hétköznap	A2
+hétköznap	A1
 álláspont	B2
 köszönhetően	B2
 megesik	B2
@@ -2963,7 +2964,7 @@ meghall	A2
 igazol	B2
 haldoklik	B2
 órás	B1
-naptár	A2
+naptár	A1
 zsidó	B1
 heti	A2
 rajz	A2
@@ -2980,7 +2981,7 @@ művel	B2
 elismerés	B2
 elvár	B1
 kommunikáció	B1
-pénztárca	A2
+pénztárca	A1
 ekkor	B1
 laptop	A2
 évad	B1
@@ -3050,7 +3051,7 @@ körbe	B1
 kimarad	B1
 kém	B2
 megőriz	B1
-villamos	A2
+villamos	A1
 másképp	B1
 kiválaszt	A2
 sárgarépa	A2
@@ -3247,13 +3248,13 @@ olvasható	B1
 várható	B1
 őrület	B1
 kényelmetlen	A2
-kocsma	A2
+kocsma	A1
 ajánlott	B1
 hibáz	B1
 visszakap	A2
 fizetett	B1
 középkor	B1
-türelmetlen	B1
+türelmetlen	A1
 vonatkozik	B2
 tapasztal	B1
 enyhe	B1
@@ -3275,7 +3276,7 @@ kormányzat	B2
 kiejtés	A2
 szoftver	B1
 sikertelen	B1
-kávézik	A2
+kávézik	A1
 háromszáz	A1
 otthagy	A2
 eltéved	A2
@@ -3358,7 +3359,7 @@ feleszik	C1
 kölcsönad	A2
 terrorista	B2
 megszeg	B2
-foglalkozás	A2
+foglalkozás	A1
 nevelés	B1
 riasztó	B1
 vágta	C1
@@ -3633,7 +3634,7 @@ meghalad	B2
 tartós	B1
 kampány	B2
 végleges	B1
-könyvelő	B1
+könyvelő	A1
 halloween	A2
 máshova	A2
 patak	B1
@@ -3714,7 +3715,7 @@ ered	B2
 megőrül	B1
 ének	A2
 széf	B1
-biciklizik	A2
+biciklizik	A1
 érett	B1
 bizony	B1
 pulcsi	A2
@@ -3819,7 +3820,7 @@ törött	B1
 elérés	B2
 egymillió	A2
 enyh	C1
-gyógyszertár	A2
+gyógyszertár	A1
 elvág	B1
 említett	B2
 éneklés	A2
@@ -4063,7 +4064,7 @@ olvasta	A2
 bámulatos	B2
 utasítást	B1
 értékelés	B1
-bögre	A2
+bögre	A1
 táplálék	B1
 sáros	B1
 felkeres	B1
@@ -4194,7 +4195,7 @@ körülnéz	A2
 összeszed	B1
 úgyis	B1
 telihold	B1
-munkaidő	A2
+munkaidő	A1
 ront	B1
 kitartás	B1
 megvág	B1
@@ -4424,7 +4425,7 @@ kongresszus	B2
 célpont	B1
 összeomlik	B1
 várhatóan	B1
-fodrász	A2
+fodrász	A1
 sas	B1
 borul	B2
 jelenség	B2
@@ -4530,7 +4531,7 @@ billentyűzet	B1
 notebook	B1
 köré	B1
 borbély	B2
-parkoló	A2
+parkoló	A1
 távollét	B2
 sért	B1
 ókor	B2
@@ -4706,7 +4707,7 @@ ismertet	B2
 sav	B2
 székhely	B2
 ugrott	B1
-sportol	A2
+sportol	A1
 bab	A2
 köröm	A2
 sonka	A2
@@ -5175,7 +5176,7 @@ gyakornok	B1
 koncentráció	B2
 kikér	B1
 fehérje	B1
-zajos	A2
+zajos	A1
 olvasást	A2
 hátrahagy	B2
 kihalt	B2
@@ -5460,7 +5461,7 @@ humor	B1
 ugyanis	B1
 baloldal	B2
 rosszindulatú	B2
-szimpatikus	A2
+szimpatikus	A1
 adást	B1
 mérhető	B2
 ketté	B1
@@ -5571,7 +5572,7 @@ tartalom	B1
 köhögés	A2
 energikus	B1
 műt	B2
-tegnapelőtt	A2
+tegnapelőtt	A1
 termelő	B2
 ige	A2
 leány	B1
@@ -5767,7 +5768,7 @@ telefonszámatelefon	A1
 újból	B1
 felvált	B2
 zsiráf	A2
-szemüveges	A2
+szemüveges	A1
 szívélyes	B2
 mosás	A2
 eltérőek	B2
@@ -5783,7 +5784,7 @@ kérésére	B1
 nősül	B2
 acél	B2
 pályafutás	B2
-benzinkút	A2
+benzinkút	A1
 tequila	B1
 fürge	B2
 szemtanúszem	B2
@@ -6011,7 +6012,7 @@ vádlott	B2
 csípő	B1
 repülést	A2
 mellékes	B2
-barátságtalan	B1
+barátságtalan	A1
 hasztalan	B2
 beleegyez	B1
 istálló	B2
@@ -6133,7 +6134,7 @@ kinevez	B2
 felhős	A2
 borzalom	B2
 öltözet	B2
-háromnegyed	A2
+háromnegyed	A1
 háromnégy	A2
 értékesít	B2
 csapódik	B2
@@ -6455,11 +6456,11 @@ pörkölt	A2
 részesült	B2
 igényes	B1
 hűtlen	B1
-forgalmas	A2
+forgalmas	A1
 juh	B1
 háziasszony	B1
 tizenkettő	A1
-uszoda	A2
+uszoda	A1
 visszaesik	B2
 szarvasmarha	B2
 hosszas	B2
@@ -8520,7 +8521,7 @@ kimúlik	C1
 személygépkocsitokszemély	B2
 zöldpaprika	A2
 megkönnyebbülés	B1
-élelmiszerbolt	A2
+élelmiszerbolt	A1
 előléptetés	B1
 lehajol	B1
 humorérzékehumor	B1
@@ -11099,7 +11100,7 @@ lézeres	B2
 szobrászművész	B2
 világörökségi	B2
 teljesség	B2
-bemutatkozás	A2
+bemutatkozás	A1
 megnövekedett	B2
 megnövekedik	B2
 időközben	B1
@@ -11696,7 +11697,7 @@ szenzációs	B1
 rejlő	B2
 kezdődően	B2
 adódóan	B2
-informatikus	B1
+informatikus	A1
 feltehetőleg	B2
 társkeresőtárs	B1
 háromszoros	B1
@@ -12000,3 +12001,9 @@ fölső	B1
 vihorászik	C1
 nekikezd	B2
 kémkedik	B2
+büfé	A1
+cukrászda	A1
+jókedvű	A1
+nemzetiség	A1
+rosszkedvű	A1
+söröző	A1
