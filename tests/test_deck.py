@@ -378,8 +378,10 @@ def test_the_decks_computer_voices_and_example_recordings_go_in_with_it(conn, tm
             {"id": "word-ház", "kind": "word", "hu": "ház", "en": "house",
              "meanings": ["house"], "pos": "noun", "forms": "házak, házat", "note": "",
              "audio": ["tts-reka-0000000000000001.mp3"],
+             "audio_unsure": ["tts-reka-0000000000000001.mp3"],
              "examples": [{"hu": "A ház nagy.", "en": "The house is big.", "source": "own",
-                           "audio": "tts-levente-0000000000000002.mp3"},
+                           "audio": "tts-levente-0000000000000002.mp3",
+                           "audio_unsure": True},
                           {"hu": "Ez egy ház.", "en": "This is a house.", "source": "own",
                            "audio": "tts-missing-0000000000000003.mp3"}]}]
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
@@ -398,13 +400,25 @@ def test_the_decks_computer_voices_and_example_recordings_go_in_with_it(conn, tm
     examples = dict(zip(lesson.more, lesson.more_audio, strict=True))
     assert examples["A ház nagy. — The house is big."] == first["audio"]
     assert examples["Ez egy ház. — This is a house."] == ""
-    shown = lesson_window.more_text(list(zip(lesson.more, lesson.more_audio, strict=True)))
+    # Not checked by a person yet (a computer voice heard back unclearly): marked.
+    assert lesson.unsure_audio == [said]
+    assert dict(zip(lesson.more, lesson.more_unsure, strict=True)) == {
+        **dict.fromkeys(lesson.more, False), "A ház nagy. — The house is big.": True}
+    shown = lesson_window.more_text(list(zip(lesson.more, lesson.more_audio,
+                                             lesson.more_unsure, strict=True)))
     assert shown.count('href="play:') == 1 and f'href="play:{first["audio"]}"' in shown
+    assert shown.count('href="unsure:"') == 1
     w = lesson_window.LessonWindow()
     heard = []
     w.play_example.connect(heard.append)
     w.more.linkActivated.emit(f"play:{first['audio']}")
+    w.more.linkActivated.emit("unsure:")                     # says why, plays nothing
     assert heard == [first["audio"]]
+    w.show_unsure(True)
+    assert not w.unsure_mark.isHidden() and "no person has checked" in w.unsure_mark.toolTip()
     detail = word_list.WordDetail(conn, PictureFetcher(conn))
     detail.show_word(v["id"])
     assert f'href="play:{first["audio"]}"' in detail.body.text()
+    assert 'href="unsure:"' in detail.body.text() and detail.unsure_mark.isHidden()
+    detail.audio.started.emit(said)                          # the unchecked one plays
+    assert not detail.unsure_mark.isHidden()

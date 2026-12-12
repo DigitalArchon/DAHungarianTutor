@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 
 from .. import APP_NAME, corrections, db, deck, decks, lessons, textnorm
 from ..grammar import review
-from . import icons, theme
+from . import icons, theme, unsure
 from .accents import LetterBar
 from .media import AudioPlayer, PictureFetcher
 
@@ -339,6 +339,12 @@ class EditWordDialog(QDialog):
 
 
 class WordDetail(QFrame):
+    def _link(self, href: str) -> None:
+        if href.startswith("play:"):
+            self.audio.play_aside(href.removeprefix("play:"))
+        else:
+            unsure.show_tip(href, self.body)
+
     changed = Signal(int)
 
     def __init__(self, conn: sqlite3.Connection, pictures: PictureFetcher):
@@ -355,6 +361,10 @@ class WordDetail(QFrame):
         self.play.setToolTip("Play; press again for the next recording")
         self.play.setAccessibleName("Play the recording")
         self.play.clicked.connect(self.audio.play_next)
+        self.unsure_mark = unsure.Mark()
+        self.unchecked: set[str] = set()           # this word's recordings not checked yet
+        self.audio.started.connect(lambda name: self.unsure_mark.show_for(
+            name in self.unchecked))
         self.picture = QLabel()
         self.picture.setFixedHeight(120)
         self.picture.setAlignment(Qt.AlignmentFlag.AlignLeft)
@@ -364,12 +374,13 @@ class WordDetail(QFrame):
         # Selectable, and an example's play link works (LinksAccessibleByMouse).
         self.body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse
                                           | Qt.TextInteractionFlag.LinksAccessibleByMouse)
-        self.body.linkActivated.connect(
-            lambda link: self.audio.play_aside(link.removeprefix("play:")))
+        self.body.linkActivated.connect(self._link)
+        self.body.linkHovered.connect(lambda link: unsure.show_tip(link, self.body))
         self.body.setAlignment(Qt.AlignmentFlag.AlignTop)
         head = QHBoxLayout()
         head.addWidget(self.word, 1)
         head.addWidget(self.play, 0, Qt.AlignmentFlag.AlignTop)
+        head.addWidget(self.unsure_mark, 0, Qt.AlignmentFlag.AlignTop)
         inner = QWidget()
         lay = QVBoxLayout(inner)
         lay.addLayout(head)
@@ -420,6 +431,8 @@ class WordDetail(QFrame):
         dim, warn = theme.colour("text_dim"), theme.colour("warning")
         self.word.setText(v["hu"])
         self.audio.load(json.loads(v["audio"]))
+        self.unchecked = set(lessons.unsure(self.conn, self.audio.files))
+        self.unsure_mark.show_for(False)
         self.play.setVisible(self.audio.has_audio())
         self.picture.hide()
         pix = self.pictures.picture(json.loads(v["images"]),
@@ -447,7 +460,8 @@ class WordDetail(QFrame):
         if examples:
             parts.append("<p><b>Examples</b><br>" + "<br>".join(
                 (f'<a href="play:{e(x["audio"])}" style="text-decoration:none">'
-                 f'{icons.img("play", "accent", 14)}</a>&nbsp;' if x.get("audio") else "")
+                 f'{icons.img("play", "accent", 14)}</a>&nbsp;'
+                 + (unsure.link() if x.get("audio_unsure") else "") if x.get("audio") else "")
                 + f"{e(x['hu'])}" + (f" <i style='color:{dim}'>— {e(x['en'])}</i>"
                                      if x.get("en") else "") for x in examples[:6]) + "</p>")
         sources = self.conn.execute(

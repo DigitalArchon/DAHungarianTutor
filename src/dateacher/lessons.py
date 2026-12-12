@@ -42,9 +42,12 @@ class Lesson:
     en: str
     explanation: str
     more: list[str] = field(default_factory=list)
-    # Each line of `more`'s recording, "" for none (an example the deck has recorded).
+    # Each line of `more`'s recording, "" for none (an example the deck has recorded),
+    # and whether no person has checked it yet (a computer voice heard back unclearly).
     more_audio: list[str] = field(default_factory=list)
+    more_unsure: list[bool] = field(default_factory=list)
     audio: list[str] = field(default_factory=list)
+    unsure_audio: list[str] = field(default_factory=list)   # of `audio`: not checked yet
     images: list[str] = field(default_factory=list)
     shown_at: datetime | None = None
     started_at: datetime | None = None      # the first key pressed in the answer
@@ -130,6 +133,19 @@ def _audio(conn: sqlite3.Connection, v: sqlite3.Row) -> list[str]:
     return [name] if name else []
 
 
+def unsure(conn: sqlite3.Connection, names: list[str]) -> list[str]:
+    """Of these recordings, those no person has checked yet (db: unsure_audio)."""
+    if not names:
+        return []
+    marks = ",".join("?" * len(names))
+    try:
+        found = {r[0] for r in conn.execute(
+            f"SELECT name FROM unsure_audio WHERE name IN ({marks})", names)}
+    except sqlite3.OperationalError:
+        return []                                 # busy: shown without the mark
+    return [n for n in names if n in found]
+
+
 def _study_item(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row:
     """Follow a change of source even if the import finished mid-lesson."""
     item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
@@ -176,14 +192,17 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
     if v["forms"]:
         more.append(f"Forms: {v['forms']}")
     more_audio = [""] * len(more)
+    more_unsure = [False] * len(more)
     for ex in examples[:3]:
         more.append(f"{ex['hu']}" + (f" — {ex['en']}" if ex.get("en") else ""))
         more_audio.append(ex.get("audio", ""))
+        more_unsure.append(bool(ex.get("audio") and ex.get("audio_unsure")))
+    audio = _audio(conn, v)
 
     common = dict(
         item_id=item_id, vocab_id=v["id"], hu=v["hu"], en=v["en"],
-        more=more, more_audio=more_audio, audio=_audio(conn, v),
-        images=json.loads(v["images"]),
+        more=more, more_audio=more_audio, more_unsure=more_unsure, audio=audio,
+        unsure_audio=unsure(conn, audio), images=json.loads(v["images"]),
     )
     kind = "phrase" if v["kind"] == "phrase" else (pos or "word")
     note = f"\n{v['note']}" if v["note"] else ""
@@ -457,11 +476,14 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
     examples = json.loads(v["examples"])
     more = [f"{ex['hu']} — {ex.get('en', '')}" for ex in examples[:3]]
     more_audio = [ex.get("audio", "") for ex in examples[:3]]
+    more_unsure = [bool(ex.get("audio") and ex.get("audio_unsure")) for ex in examples[:3]]
     hidden = {g.casefold() for g in corrections.grader_meanings(conn, v["deck"], v["key"])}
     meanings = [m for m in json.loads(v["meanings"]) if m.casefold() not in hidden]
     if len(meanings) > 1:
         more.insert(0, "Also: " + "; ".join(meanings[1:5]))
         more_audio.insert(0, "")
+        more_unsure.insert(0, False)
+    audio = _audio(conn, v)
     item = conn.execute("SELECT id FROM items WHERE kind='vocab' AND ref_id=? LIMIT 1",
                         (vocab_id,)).fetchone()
     return Lesson(item_id=item[0] if item else 0, vocab_id=vocab_id, mode="phrase",
@@ -469,8 +491,8 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
                   tag="useful phrase", accepted=[v["hu"]], english_answer=False,
                   hu=v["hu"], en=v["en"], explanation=v["en"] + (f" — {v['note']}"
                                                                  if v["note"] else ""),
-                  more=more, more_audio=more_audio, audio=_audio(conn, v),
-                  images=json.loads(v["images"]))
+                  more=more, more_audio=more_audio, more_unsure=more_unsure, audio=audio,
+                  unsure_audio=unsure(conn, audio), images=json.loads(v["images"]))
 
 
 def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:

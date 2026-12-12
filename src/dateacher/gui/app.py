@@ -229,6 +229,7 @@ class Controller(QObject):
         self.voice_made.connect(self._voice_made)
         w.recording_started.connect(self.audio.stop)
         w.play_example.connect(self.audio.play_aside)
+        self.audio.started.connect(self._audio_started)
         w.dont_know.connect(self._dont_know)
         w.explain_requested.connect(self._explain)
         w.ask_requested.connect(self._ask)
@@ -740,6 +741,13 @@ class Controller(QObject):
         # sentence met for the first time is heard before it's typed).
         if lesson.mode in ("listen", "respond", "phrase", "read", "new"):
             self.audio.play_next()
+
+    def _audio_started(self, name: str) -> None:
+        """The red mark beside Play while a recording no person has checked plays (an
+        example's has its own mark in More)."""
+        lesson = getattr(self, "lesson", None)
+        if lesson is not None:
+            self.window.show_unsure(name in lesson.unsure_audio)
 
     def _owed(self) -> int:
         """How many lessons are owed (Next gives these first): missed ones (the debt), the

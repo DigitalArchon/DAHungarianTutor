@@ -58,6 +58,10 @@ SHAPES: dict[str, str] = {
     "mic": ('<rect x="5.5" y="1.25" width="5" height="8.5" rx="2.5" fill="{fg}"/>'
             f'<path d="M3.25 7.5 A4.75 4.75 0 0 0 12.75 7.5 M8 12.25 V14.75 '
             f'M5.25 14.75 H10.75" {_LINE} stroke-width="1.5"/>'),
+    # An exclamation mark in a circle: a computer voice not yet checked by a person.
+    "unsure": ('<circle cx="8" cy="8" r="6.75" fill="{fg}"/>'
+               f'<path d="M8 4.5 V8.75" {_CUT} stroke-width="1.9"/>'
+               '<circle cx="8" cy="11.4" r="1.05" fill="{bg}"/>'),
     "stop": '<rect x="3.5" y="3.5" width="9" height="9" rx="1.75" fill="{fg}"/>',
     "play": f'<path d="M5 2.75 L13.25 8 L5 13.25 Z" {_SOLID}/>',
     "close": f'<path d="M4 4 L12 12 M12 4 L4 12" {_LINE} stroke-width="1.8"/>',
@@ -92,7 +96,7 @@ SHAPES: dict[str, str] = {
 
 # The colour (a theme colour's name) each icon has unless one is given.
 COLOURS = {"correct": "success", "accent": "warning", "wrong": "error", "hint": "accent",
-           "pencil": "warning", "check": "success"}
+           "pencil": "warning", "check": "success", "unsure": "error"}
 
 _icons: dict[tuple[Path, Path], QIcon] = {}
 

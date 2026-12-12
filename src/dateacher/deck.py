@@ -222,6 +222,18 @@ def _with_recordings(examples: list[dict], stored: dict[str, str]) -> list[dict]
     return out
 
 
+def _unsure_names(cards: list[dict]) -> set[str]:
+    """The media names (as stored: the file's sha1) of the word recordings the deck
+    marks unsure ("audio_unsure": computer voices no person has checked yet)."""
+    out = set()
+    for card in cards:
+        for name in card.get("audio_unsure", []):
+            data = _DeckMedia().media_bytes(name)
+            if data:
+                out.add(hashlib.sha1(data).hexdigest() + Path(name).suffix.lower())
+    return out
+
+
 def install(conn: sqlite3.Connection) -> int:
     """Put the shipped deck in (see the module's notes). Returns how many cards."""
     from .anki import importer
@@ -241,9 +253,13 @@ def install(conn: sqlite3.Connection) -> int:
     stored: dict[str, str] = {}               # a shipped recording -> its name in media
     for card in cards:
         _with_recordings(card.get("examples") or [], stored)
+    unsure = _unsure_names(cards)
     with db.transaction(conn):
         suspend_retired(conn, retired)
         conn.execute("DELETE FROM deck_cards WHERE card NOT LIKE 'fsi-%'")   # FSI's: fsi.py
+        conn.execute("DELETE FROM unsure_audio")
+        conn.executemany("INSERT OR IGNORE INTO unsure_audio(name) VALUES(?)",
+                         [(n,) for n in unsure])
         for card in cards:
             row = conn.execute(
                 "SELECT v.* FROM vocab_sources s JOIN vocab v ON v.id=s.vocab_id "

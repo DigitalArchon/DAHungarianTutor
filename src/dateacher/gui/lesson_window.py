@@ -46,7 +46,7 @@ from PySide6.QtWidgets import (
 
 from .. import lessons, sounds
 from ..desktop.kwin import LESSON_TITLE
-from . import icons, theme
+from . import icons, theme, unsure
 from .accents import HUNGARIAN_LETTERS, LetterBar
 from .recorder import RecordControls, Recorder
 
@@ -135,6 +135,9 @@ class LessonWindow(QWidget):
         self.play_button.setAccessibleName("Play the recording")
         self.play_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.play_button.clicked.connect(self.replay)
+        # Beside Play while the recording playing is a computer voice no person has
+        # checked yet: a red mark that says so when the mouse is on it.
+        self.unsure_mark = unsure.Mark()
         # Someone else saying it: a fast speaker who swallows half the words is real
         # Hungarian, and another voice can show what was said.
         self.voice_button = QPushButton(objectName="iconButton")
@@ -176,6 +179,7 @@ class LessonWindow(QWidget):
         # four lines. The tag goes on the instruction's row instead.
         top = QHBoxLayout()
         top.addWidget(self.play_button, 0, Qt.AlignmentFlag.AlignTop)
+        top.addWidget(self.unsure_mark, 0, Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.voice_button, 0, Qt.AlignmentFlag.AlignTop)
         top.addWidget(self.recording, 0, Qt.AlignmentFlag.AlignTop)
         top.addWidget(self.prompt, 1)
@@ -227,8 +231,8 @@ class LessonWindow(QWidget):
         self.more.setWordWrap(True)
         # Rich text: an example the deck has recorded has a play link before it.
         self.more.setTextFormat(Qt.TextFormat.RichText)
-        self.more.linkActivated.connect(
-            lambda link: self.play_example.emit(link.removeprefix("play:")))
+        self.more.linkActivated.connect(self._more_link)
+        self.more.linkHovered.connect(lambda link: unsure.show_tip(link, self.more))
         # The AI's explanation: it can be long, so it scrolls rather than growing the
         # window off the screen.
         self.deep = QLabel(objectName="lessonDeep")
@@ -388,8 +392,10 @@ class LessonWindow(QWidget):
         self.owed = 0
         # Not what the explanation line already shows (a new sentence's word by word).
         recorded = lesson.more_audio or [""] * len(lesson.more)
-        more = [(m, a) for m, a in zip(lesson.more, recorded, strict=False)
+        unchecked = lesson.more_unsure or [False] * len(lesson.more)
+        more = [(m, a, u) for m, a, u in zip(lesson.more, recorded, unchecked, strict=False)
                 if m.strip() != lesson.explanation.strip()]
+        self.show_unsure(False)
         self.more.setText(more_text(more))
         self.more_button.setEnabled(bool(more))
         self.flag_button.setEnabled(True)
@@ -446,6 +452,16 @@ class LessonWindow(QWidget):
             PICTURE, PICTURE, Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation))
         self.picture.show()
+
+    def show_unsure(self, on: bool) -> None:
+        """The red mark beside Play: the recording playing isn't checked yet."""
+        self.unsure_mark.show_for(on)
+
+    def _more_link(self, link: str) -> None:
+        if link.startswith("play:"):
+            self.play_example.emit(link.removeprefix("play:"))
+        else:
+            unsure.show_tip(link, self.more)
 
     def type_letter(self, ch: str) -> None:
         self.letters.type_letter(ch)
@@ -917,14 +933,15 @@ class LessonWindow(QWidget):
         super().moveEvent(event)
 
 
-def more_text(lines: list[tuple[str, str]]) -> str:
+def more_text(lines: list[tuple[str, str, bool]]) -> str:
     """More's lines as rich text: escaped, one a line, and before an example with a
-    recording, a play link (play:<its media name>)."""
+    recording, a play link (play:<its media name>), and the red mark if no person has
+    checked it yet."""
     out = []
-    for text, audio in lines:
+    for text, audio, unchecked in lines:
         play = (f'<a href="play:{html.escape(audio)}" style="text-decoration:none">'
                 f'{icons.img("play", "accent", 14)}</a>&nbsp;' if audio else "")
-        out.append(play + html.escape(text))
+        out.append(play + (unsure.link() if audio and unchecked else "") + html.escape(text))
     return "<br>".join(out)
 
 

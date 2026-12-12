@@ -404,6 +404,9 @@ MIGRATIONS: list = [
     lambda conn: _words_by_deck(conn),
     # 22: keep the deck sources, share one card and its progress.
     lambda conn: _shared_cards(conn),
+    # 23: recordings no person has checked yet (the deck's computer voices a transcriber
+    # couldn't confirm): shown with a mark until reviewed.
+    "CREATE TABLE IF NOT EXISTS unsure_audio (name TEXT PRIMARY KEY)",
 ]
 
 _COURSES = """

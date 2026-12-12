@@ -85,6 +85,8 @@ class AudioPlayer(QObject):
     next (round again after the last), add() one made since (another speaker). A name
     with #start-end plays just that part (a sentence of a story)."""
 
+    started = Signal(str)                  # the recording (its media name) now playing
+
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
         # Made when something is first played: a player starts Qt's sound backend (some
@@ -172,6 +174,7 @@ class AudioPlayer(QObject):
     def _start(self, file: str) -> None:
         name, start_ms, end_ms = segment(file)
         self.play_file(paths.media_dir() / name, start_ms, end_ms)
+        self.started.emit(name)
 
     def play_file(self, path: Path, start_ms: int = 0, end_ms: int = 0) -> None:
         player = self.player
