@@ -4,7 +4,7 @@
 
 This is how DAHungarianTutor treats your data: what leaves your computer and where it goes,
 what stays, how your API keys are kept, what other programs can make it do, and what it
-can't protect you from. It describes DAHungarianTutor as of version 1.0.0b2 (December
+can't protect you from. It describes DAHungarianTutor as of version 1.0.0b3 (December
 2026). For how to use each feature, see the [manual](manual.md); the sections named below
 are the manual's.
 
@@ -105,8 +105,8 @@ comes back is kept on your computer and played from there.
   checksum written into the app: one that doesn't match is thrown away, never used. A
   download is written beside its place and moved there only once it checks out, so a
   cancelled or broken one leaves nothing behind. A file larger than 256 MB is refused.
-  Piper's archive is unpacked with Python's safe filter, so nothing in it can be placed
-  outside Piper's folder.
+  Windows uses the pinned ZIP and Linux uses the pinned tar archive. Each is
+  unpacked in a temporary folder before the engine is moved into place.
 - **Pictures that an imported deck only links to.** A deck may give a picture as a web
   address instead of a file. These are fetched after the import, and while you study, when
   a card whose picture hasn't been fetched yet comes up. **Allow web pictures during
@@ -141,8 +141,8 @@ it.
 
 No analytics, telemetry, crash reporting, update checks, accounts or advertising. The
 Hungarian dictionary, the deck, the FSI course and its recordings come inside the AppImage
-and need no network. Without an AI key, a speech provider or an import, the app reaches the
-network only for the Piper download you agreed to.
+or Windows installer and need no network. Without an AI key, a speech provider or an import,
+the app reaches the network only for the Piper download you agreed to.
 
 ## Network rules
 
@@ -156,7 +156,8 @@ network only for the Piper download you agreed to.
   `http://127.0.0.1%2e.example.com/` is a name under example.com, not this computer, and
   `http://192.168.1.50./` (with a dot after it) is a name your resolver asks for, not that
   address. An address with a space, a backslash or a control character in it is refused.
-- **Certificates are always checked.** Nothing in DAHungarianTutor turns that off.
+- **Certificates are always checked.** On Windows, the app uses the system trust
+  store to verify downloads such as Piper and its voices.
 - **Redirects.** A request that carries a key (the AI providers, NanoGPT's and Azure's
   speech) follows no redirect at all: it would send the key along to wherever it points.
   The error names the server that answered with one. Any other request (Piper's download,
@@ -173,8 +174,9 @@ network only for the Piper download you agreed to.
 
 ## API keys
 
-- **They live in your desktop's keyring** (GNOME Keyring, KWallet, or another that serves
-  the Secret Service), under the service `DATeacher`, one entry per provider:
+- **They live in your desktop's keyring** (Windows Credential Manager on Windows,
+  GNOME Keyring, KWallet or another Secret Service backend on Linux). Each provider has
+  its own entry under the service `DATeacher`.
   `provider:anthropic`, `provider:nanogpt`, `provider:openrouter` and `provider:azure`.
   They are never written to `config.toml`, the word list, a backup or a log. The key fields
   in Settings show dots, not the key.
@@ -199,6 +201,17 @@ network only for the Piper download you agreed to.
   was copied) is refused, with a message that doesn't quote it.
 
 ## What is stored on this computer
+
+**Windows 11.** The app uses `%LOCALAPPDATA%\DAHungarianTutor\data\dateacher`
+for your profile and `%LOCALAPPDATA%\DAHungarianTutor\config\dateacher` for
+settings. Restored profiles include their own settings under the data folder's
+`profiles` directory. The installer writes to
+`%LOCALAPPDATA%\Programs\DAHungarianTutor` and adds a Start menu shortcut.
+**Start at login** adds an entry under your account's
+`Software\Microsoft\Windows\CurrentVersion\Run` registry key.
+The global shortcut lasts only while the app runs.
+
+**Linux.** The table shows the default Linux locations.
 
 | What | Where |
 |---|---|
@@ -229,7 +242,11 @@ The folders use `XDG_CONFIG_HOME` and `XDG_DATA_HOME` when you set them.
 recordings in a conversation (**▶ Me** plays them from memory), the conversation itself
 (only the new words you choose to add are kept), and an **Ask** chat.
 
-**Who can read them.** Every folder the app makes is readable by you alone, and so are the
+**Who can read them.** On Windows, files inherit access permissions from the
+folder where you save them. Choose a private folder for exports and backups,
+especially on shared drives. Windows manages its own crash reporting settings.
+
+On Linux, every folder the app makes is readable by you alone, and so are the
 word list and its companion files, the copies in `backups/`, spoken sentences, media,
 settings, a profile backup and a corrections export, and what you export to share (the
 flagged items for a Hungarian speaker to mark, a bake-off's sheets): you decide who else
@@ -253,11 +270,14 @@ folders themselves.
 
 Another program can't make DAHungarianTutor do more than show a lesson or show your words:
 
-- **The single-instance socket** (how a second start, the **Lesson now** shortcut or
+- **The single-instance socket on Linux** (how a second start, the **Lesson now** shortcut or
   `--lesson-now` reaches the running app) is open to your own user only, in a folder that
   is yours and no one else can write to. It takes one message: "lesson-now" shows a lesson;
   anything else opens the word list (or the app's window, on a desktop without a tray).
-- **The D-Bus service** (`org.digitalarchon.DATeacher`, on your session bus) answers two
+- **On Windows**, a second start contacts the app through a local named pipe with
+  access limited to your user. The pipe accepts the same two requests. The instance
+  lock lives in your profile folder.
+- **The Linux D-Bus service** (`org.digitalarchon.DATeacher`, on your session bus) answers two
   calls: a ping, and KWin's report of whether the active window is fullscreen, which is
   taken only from KWin itself. Every other call is refused. Replies to notifications and
   to the shortcut portal are taken only from the desktop's own notification server and

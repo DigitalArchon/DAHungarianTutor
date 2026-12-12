@@ -38,6 +38,35 @@ Hungarian hasn't yet been checked by a native speaker. Corrections are welcome
 
 ## Installing
 
+### Windows 11 (x64 preview)
+
+1. Use `DAHungarianTutor-<version>-win-x64-Setup.exe` on an Intel or AMD PC.
+   This preview is unsigned. Check the source of the file and compare the
+   SHA-256 printed by `Get-FileHash .\DAHungarianTutor-<version>-win-x64-Setup.exe`
+   in PowerShell with the accompanying `.sha256` file. Substitute the version
+   you downloaded.
+2. Run the installer and choose **Install**. It installs for your account and
+   adds **DAHungarianTutor** to Start. Python, Qt, the dictionary and the lessons
+   come with it.
+3. Choose **Open DAHungarianTutor**. Look for its icon beside the clock or under
+   the arrow for hidden icons. The first start can take several minutes while
+   it adds the lessons and recordings. Right-click the icon for the menu.
+   **Ctrl+Alt+H** brings up a lesson.
+
+**Updating.** Choose **Quit** in the tray menu, run the new installer and open
+the new version. **Start at login** follows the version you open. Your lessons
+and settings are separate from the program. To move them between computers,
+use [Profile backup](#back-up-or-move-to-another-computer).
+
+**Removing the preview.** Turn off **Start at login** in Settings › Lesson
+window, then choose **Quit**. In File Explorer, open
+`%LOCALAPPDATA%\Programs\DAHungarianTutor` and delete the version folders
+you no longer need. After removing the last version, delete the DAHungarianTutor
+shortcut from `shell:Programs`. This keeps your progress and settings. See
+[Files and folders](#files-and-folders) for where they live.
+
+### Linux
+
 You need:
 
 - a 64-bit PC (x86_64) running Linux with glibc 2.34 or newer (Ubuntu 22.04,
@@ -284,6 +313,12 @@ Before a lesson pops up, DAHungarianTutor checks what you're doing:
 | fullscreen, or watching something that blocks the screensaver | arrives as a notification with **Answer now** and **Snooze**. Left unanswered for 45 minutes, it becomes the window once nothing is fullscreen (if your active hours end first, or the desktop doesn't confirm the notification within 10 seconds, it's snoozed instead) |
 | using a study window (grammar lessons, alphabet, conversation practice, a story, a question about a card) | waits while you use it, and for 10 minutes after you switch to another window. A recording or a story still playing counts too. A study window left open and untouched (minimised, or on another workspace) no longer holds lessons back |
 | anything else | pops up in its corner |
+
+**On Windows**, click the notification to answer. To snooze, press **Esc**
+in the lesson. Windows can hide notifications during a game or film. The tutor
+checks for a locked screen, inactivity, fullscreen windows, presentations and
+quiet time. It cannot reliably detect the Windows **Do not disturb** switch.
+Use **Pause** in the tray menu to keep lesson windows away.
 
 Snoozed and held-back lessons come first: the next lesson is taken from them,
 and the tray icon shows a yellow badge that turns red as they grow. Past 10, the
@@ -822,6 +857,13 @@ using. Later restores remove the profile they replace themselves.
 
 ## Files and folders
 
+On Windows, open `%LOCALAPPDATA%\DAHungarianTutor` in File Explorer. The data
+folder is `data\dateacher` and the settings folder is `config\dateacher`.
+Stored API keys live in Windows Credential Manager. After a restore, look under
+`data\dateacher\profiles` for the active profile and its settings.
+
+On Linux the folders are as follows.
+
 - **Data** lives under `~/.local/share/dateacher/`: your progress and imported
   lessons in an SQLite database, recordings and pictures in `media/`, and the
   copies made before each import in `backups/`.
@@ -833,6 +875,10 @@ using. Later restores remove the profile they replace themselves.
 progress.)
 
 ## Command line
+
+On Windows, open PowerShell in the version folder under
+`%LOCALAPPDATA%\Programs\DAHungarianTutor` and use
+`.\python.exe -I -X utf8 -m dateacher` in place of `DAHungarianTutor.AppImage`.
 
 | Command | What it does |
 |---|---|

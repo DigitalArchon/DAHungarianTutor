@@ -53,6 +53,15 @@ study.
 
 ## Get it
 
+**Windows 11 (x64 preview)** — Run `DAHungarianTutor-<version>-win-x64-Setup.exe`
+and choose **Install**. The installer includes Python, Qt, the dictionary and
+the lessons. Open **DAHungarianTutor** from Start and look beside the clock,
+including under the arrow for hidden icons. The preview is unsigned. See the
+[Windows instructions](docs/manual.md#windows-11-x64-preview) for checking the
+file, updating and moving your progress.
+
+### Linux
+
 DAHungarianTutor runs on 64-bit Linux (Ubuntu 22.04, Debian 12, Fedora 35 or
 newer), best on a desktop with a system tray. It comes as one AppImage file
 that holds everything it needs: there's nothing else to install.

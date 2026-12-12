@@ -30,6 +30,67 @@ timeout 500 .venv/bin/python -m pytest -n 8 -p no:cacheprovider -rfE \
 The tests run offscreen with their own temporary profiles. They use local
 sockets for test servers and a private bus for desktop integration tests.
 
+## Windows 11 installer (x64 preview)
+
+Start from a clean checkout with Git, uv and Python 3.12. Prepare the payload
+on Linux from the top of the repository.
+
+```sh
+uv sync --frozen
+.venv/bin/python packaging/windows/build.py
+```
+
+The build selects Windows wheels from the locked application dependencies.
+It checks each archive against its SHA-256, including the private Python
+runtime, Hunspell and its dictionary. Downloads are cached in
+`build/windows/cache`. The ZIP uses the commit timestamp or
+`SOURCE_DATE_EPOCH`. Only tracked files from `src/dateacher` go into the
+application package.
+
+Copy `payload.zip`, `dateacher.ico`, `Setup.cs` and `compile.cmd` from
+`build/windows` to an empty folder on Windows 11 x64. Open PowerShell there.
+The script uses the .NET Framework compiler supplied with Windows.
+
+```powershell
+.\compile.cmd
+if ($LASTEXITCODE) { throw "Compilation failed" }
+$result = Start-Process .\Setup.exe -ArgumentList '--extract check' -Wait -PassThru
+if ($result.ExitCode) { throw "Extraction failed" }
+.\check\python.exe -I -m dateacher --version
+.\check\python.exe -I -c "from dateacher.grammar import morph; assert morph.checker().spell('kutya')"
+```
+
+The extraction check needs a new folder. It leaves the Start menu alone.
+To test the installer window as well, copy `packaging/windows/test-setup.ps1`
+beside `Setup.exe` and run `.\test-setup.ps1 -Destination trial` from Windows
+PowerShell on the desktop. This checks cancellation, installation and the
+shortcut. The test puts the program and shortcut under a new `trial` folder.
+
+For a desktop check use a fresh Windows account, run the installer, open
+the tutor and let it finish preparing the cards. Check **Ctrl+Alt+H**,
+answer a lesson, open the word list from a second launch and try exporting
+and restoring a backup. Check that **Quit** removes the tray icon.
+
+For automated checks in a Windows source checkout with Python 3.12, uv
+and the extracted runtime under `check`, run the following in PowerShell.
+
+```powershell
+uv sync --frozen
+$env:PYTHONUTF8 = '1'
+$env:DATEACHER_HUNSPELL_LIB = "$PWD\check\hunspell\libhunspell-1.7-0.dll"
+$env:DATEACHER_HUNSPELL_DICT = "$PWD\check\hunspell\hu_HU"
+.\.venv\Scripts\python.exe -m pytest -n 3 -p no:cacheprovider `
+    tests/test_windows_desktop.py tests/test_platform_files.py tests/test_worker_launch.py `
+    tests/test_gui.py tests/test_gui_ui.py tests/test_audio.py tests/test_speech_download.py `
+    tests/test_profile.py::test_desktop_backup_worker_roundtrip
+```
+
+The full suite also exercises Linux desktop services and POSIX files.
+Run it on Linux as described above. Name the preview
+`DAHungarianTutor-<version>-win-x64-Setup.exe` and record its SHA-256 with
+`Get-FileHash`. The preview is unsigned. The .NET compiler can produce
+different executable hashes for identical inputs.
+
 ## The AppImage
 
 The AppImage is reproducible: the same commit gives the same bytes, whoever
