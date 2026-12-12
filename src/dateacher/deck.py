@@ -236,7 +236,11 @@ def install(conn: sqlite3.Connection) -> int:
         if nid not in shipped})
     importer.import_notes(conn, batch, _DeckMedia(), paths.media_dir(), builtin=True)
     installed = 0
+    # The examples' recordings into the media folder first, outside the transaction: a
+    # few thousand files, and the write lock is held only for the database's work.
     stored: dict[str, str] = {}               # a shipped recording -> its name in media
+    for card in cards:
+        _with_recordings(card.get("examples") or [], stored)
     with db.transaction(conn):
         suspend_retired(conn, retired)
         conn.execute("DELETE FROM deck_cards WHERE card NOT LIKE 'fsi-%'")   # FSI's: fsi.py
