@@ -41,6 +41,7 @@ from .. import paths
 from ..grammar import review
 from ..grammar.generator import fill_blank
 from . import theme
+from .accents import LetterBar
 
 FILE_LIMIT = 10.0
 REASONS = {"user": "you flagged it", "validator": "the checker disagreed",
@@ -104,6 +105,14 @@ class EditDialog(QDialog):
         self.answers = QPlainTextEdit("\n".join(entry.answers))
         self.answers.setToolTip("One per line")
         form.addRow("Accepted answers" if entry.exercise_id else "All meanings", self.answers)
+        # An exercise's sentences and answers are Hungarian: the letters type into
+        # whichever of them was last in use. A word's fields are English.
+        self.letters = None
+        if entry.exercise_id is not None:
+            hungarian = [self.fields[k] for k in ("prompt_hu", "full_sentence_hu")
+                         if k in self.fields]
+            self.letters = LetterBar(*hungarian, self.answers)
+            form.addRow("", self.letters)
         self.problem = QLabel()
         self.problem.setWordWrap(True)
         self.problem.setStyleSheet(f"color: {theme.colour('warning')}")

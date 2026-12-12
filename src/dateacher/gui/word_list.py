@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 from .. import APP_NAME, corrections, db, deck, decks, lessons, textnorm
 from ..grammar import review
 from . import icons, theme
+from .accents import LetterBar
 from .media import AudioPlayer, PictureFetcher
 
 COLUMNS = ["Known", "Hungarian", "English", "Type", "Status", "Deck"]
@@ -286,7 +287,9 @@ class EditWordDialog(QDialog):
         self.meanings = QPlainTextEdit("\n".join(json.loads(v["meanings"])))
         self.meanings.setToolTip("Every English answer that should count as right, one a line")
         self.note = QLineEdit(v["note"], placeholderText="e.g. formal; said in reply to thanks")
+        self.letters = LetterBar(self.hu)
         form.addRow("&Hungarian", self.hu)
+        form.addRow("", self.letters)
         form.addRow("&English shown", self.en)
         form.addRow("&Right answers", self.meanings)
         form.addRow("N&ote", self.note)

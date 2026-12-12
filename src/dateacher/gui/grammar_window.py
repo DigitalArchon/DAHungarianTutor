@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 
 from .. import config, db, lessons
 from ..grammar import course
-from .accents import AccentKeys
+from .accents import LetterBar
 from .lesson_window import result_line
 
 OVERVIEW, PAGE, PRACTICE, SUMMARY = range(4)
@@ -328,7 +328,9 @@ class GrammarWindow(QWidget):
         self.instruction.setWordWrap(True)
         self.answer = QLineEdit()
         self.answer.setPlaceholderText("Type your answer…")
-        AccentKeys(self.answer)
+        # Hungarian letters an English keyboard doesn't have, as in the pop-up lessons:
+        # click one, or Alt and the vowel.
+        self.letters = LetterBar(self.answer)
         self.answer.returnPressed.connect(self._enter)
         self.answer.installEventFilter(self)
         self.result = QLabel(objectName="lessonResult")
@@ -356,6 +358,7 @@ class GrammarWindow(QWidget):
         lay.addWidget(self.prompt)
         lay.addWidget(self.instruction)
         lay.addWidget(self.answer)
+        lay.addWidget(self.letters)
         lay.addWidget(self.result)
         lay.addWidget(self.explain)
         lay.addStretch(1)
@@ -407,6 +410,7 @@ class GrammarWindow(QWidget):
         self.instruction.setText(lesson.instruction)
         self.answer.clear()
         self.answer.setReadOnly(False)
+        self.letters.setVisible(not lesson.english_answer)
         self.result.clear()
         self.explain.clear()
         self.result.hide()

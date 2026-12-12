@@ -179,6 +179,23 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     assert "(done)" in w.list.item(0).text() and "(next)" in w.list.item(1).text()
 
 
+def test_grammar_questions_have_the_hungarian_letters(window, qtbot):
+    w = window
+    w.start_button.click()
+    while w.stack.currentIndex() == 1:
+        w.on_button.click()
+    assert w.stack.currentIndex() == 2 and not w.current.english_answer
+    assert w.letters.isVisible() and len(w.letters.buttons) == 9
+    qtbot.keyClicks(w.answer, "h")
+    qtbot.mouseClick(w.letters.buttons[0], Qt.MouseButton.LeftButton)          # á
+    qtbot.keyClick(w.answer, Qt.Key.Key_O, Qt.KeyboardModifier.AltModifier)    # ó
+    assert w.answer.text() == "háó"
+    w.answer.setText(w.current.accepted[0])
+    w._enter()                                         # answered: the letters type nothing
+    qtbot.mouseClick(w.letters.buttons[0], Qt.MouseButton.LeftButton)
+    assert w.answer.text() == w.current.accepted[0]
+
+
 def test_every_page_names_points_its_lesson_teaches_and_not_the_last():
     for lesson in course.load():
         assert all(not p.practise or i < len(lesson.pages) - 1

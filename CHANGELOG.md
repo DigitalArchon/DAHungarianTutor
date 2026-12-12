@@ -4,6 +4,15 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## Unreleased
+
+- **Hungarian letters everywhere you type Hungarian**: the á é í ó ö ő ú ü ű
+  buttons are now under grammar lesson questions, Ask a question, and the
+  Hungarian boxes of the word list's and the exercise review's Edit dialogs, as
+  they were in the pop-up lessons and conversation practice. In an Edit dialog,
+  Alt and a vowel in a Hungarian box now types the letter rather than jumping to
+  another field.
+
 ## 1.0.0b1 (first public beta)
 
 The first public version. It works and is well tested, but its Hungarian hasn't

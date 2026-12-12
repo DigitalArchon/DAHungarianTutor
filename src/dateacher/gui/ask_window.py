@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from .. import ask
 from ..ai.client import AIError
 from . import theme
+from .accents import LetterBar
 
 log = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ class AskWindow(QWidget):
         self.input = QLineEdit()
         self.input.setPlaceholderText("Ask anything about this card…")
         self.input.returnPressed.connect(self.send)
+        self.letters = LetterBar(self.input)     # a question may quote Hungarian
         self.send_button = QPushButton("Send")
         self.send_button.clicked.connect(self.send)
         close = QPushButton("Close")
@@ -71,12 +73,14 @@ class AskWindow(QWidget):
         lay.addWidget(self.talk, 1)
         lay.addWidget(self.status)
         lay.addLayout(row)
+        lay.addWidget(self.letters)
         self.answered.connect(self._answered)
         self._say("teacher", "What's confusing about this card? Ask in English (or "
                   "Hungarian). This chat isn't kept: it ends when you close the window.")
         if no_model:
             self.status.setText(no_model)
             self.input.setEnabled(False)
+            self.letters.setEnabled(False)
             self.send_button.setEnabled(False)
 
     def _say(self, who: str, text: str) -> None:

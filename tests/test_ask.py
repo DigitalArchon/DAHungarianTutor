@@ -61,6 +61,14 @@ def test_a_short_chat(window, qtbot):
     assert "You: Why kutya?" in text and "Teacher: Reply 2." in text
 
 
+def test_a_question_can_have_hungarian_letters(window, qtbot):
+    w, _ = window
+    qtbot.keyClicks(w.input, "Why kuty")
+    qtbot.mouseClick(w.letters.buttons[0], Qt.MouseButton.LeftButton)
+    qtbot.keyClicks(w.input, "k?")
+    assert w.input.text() == "Why kutyák?"
+
+
 def test_a_failed_question_goes_back_in_the_box(window, qtbot, monkeypatch):
     w, _ = window
 
@@ -78,6 +86,7 @@ def test_without_a_model_it_says_so(qtbot):
     w = AskWindow("dog", ask.Chat("c"), lambda: "", "Questions need an AI key: Settings › AI.")
     qtbot.addWidget(w)
     assert not w.input.isEnabled() and "Settings › AI" in w.status.text()
+    assert not w.letters.isEnabled()
 
 
 def test_an_answer_after_closing_is_dropped_and_the_chat_is_brief(window, qtbot, monkeypatch):

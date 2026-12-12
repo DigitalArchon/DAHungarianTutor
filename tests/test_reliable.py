@@ -635,6 +635,7 @@ def test_editing_a_translation_edits_what_the_learner_sees(qapp, conn, tmp_path)
     (entry,) = review.open_entries(conn)
     d = EditDialog(entry, check=lambda v: review.edit_problems(conn, entry, v))
     assert "prompt_hu" not in d.fields
+    assert d.letters.edits == [d.fields["full_sentence_hu"], d.answers]   # not the English
     assert d.fields["prompt_en"].text() == "The doctor works in the hostipal."
     d.fields["prompt_en"].setText("The doctor works in the hospital.")
     d.accept()
@@ -650,6 +651,7 @@ def test_an_edit_a_lesson_couldnt_use_is_not_saved(qapp, conn, tmp_path):
     flagged_exercise(conn, tmp_path)
     (entry,) = review.open_entries(conn)
     d = EditDialog(entry, check=lambda v: review.edit_problems(conn, entry, v))
+    assert d.letters.edits == [d.fields["prompt_hu"], d.fields["full_sentence_hu"], d.answers]
     d.answers.setPlainText("")
     d.fields["prompt_hu"].setText("Az orvos a kórházban dolgozik.")
     d.accept()

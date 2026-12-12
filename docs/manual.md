@@ -181,7 +181,9 @@ Everything works from the keyboard:
 - **á é í ó ö ő ú ü ű**: Alt and the vowel types its accented form, and pressing
   it again gives the next (Alt+O gives ó, then ö, then ő). The buttons under the
   answer box do the same with the mouse (Shift-click for a capital). An English
-  keyboard is enough.
+  keyboard is enough. The letters and the Alt keys work wherever you type
+  Hungarian: grammar lesson questions, conversation practice, Ask a question,
+  and the Hungarian boxes of the Edit dialogs.
 - **Speakers** (the button with two people, beside Play) lists every voice for
   the card: its recordings, the computer voices made for it, and those that can
   be made (made when you choose them, and kept). Play then repeats the one you
