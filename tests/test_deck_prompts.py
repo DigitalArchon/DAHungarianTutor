@@ -76,3 +76,49 @@ def test_what_a_first_steps_card_teaches_counts_as_an_answer():
     assert "I came from England." in by_hu["Angliából jöttem."]["meanings"]
     # A goodbye's example doesn't use what the steps teach as a greeting.
     assert not any("Jó estét" in e["hu"] for e in by_hu["Viszontlátásra!"]["examples"])
+
+
+def test_first_steps_accept_the_english_used_in_notes_examples_and_conversations():
+    steps = {r["hu"]: r for r in deck_rows() if r["id"].startswith("step-")}
+    for hu, alternatives in {
+        "Szia!": ["Hello", "Goodbye"],
+        "Jó napot!": ["Good afternoon"],
+        "Egy kávét kérek.": ["One coffee, please", "I'd like a coffee"],
+        "Köszönöm.": ["Thanks"],
+        "Értem.": ["I see"],
+        "Lassabban, kérem.": ["Slower, please"],
+        "Köszönöm szépen.": ["Thank you so much"],
+        "Jól vagyok, köszönöm.": ["I'm well, thanks"],
+        "Megvagyok.": ["I'm OK"],
+        "Hol van a mosdó?": ["Where's the washroom?", "Where is the restroom?"],
+        "Mennyibe kerül?": ["How much is it?"],
+        "Egy pillanat!": ["Just a moment"],
+        "Rendben.": ["OK", "Agreed"],
+        "Helló!": ["Hi"],
+        "Egészségére!": ["Enjoy!"],
+    }.items():
+        for answer in alternatives:
+            assert grade(answer, steps[hu]["meanings"], english=True).result == "correct", hu
+    assert grade("I see", steps["Nem értem."]["meanings"], english=True).result == "wrong"
+
+
+def test_first_steps_install_with_working_fill_in_questions(conn, monkeypatch):
+    from dateacher import deck, frequency, lessons
+
+    monkeypatch.setattr(deck, "cards_file", lambda: RESOURCES / "deck.jsonl")
+    head, rows = deck.load()
+    steps = [r for r in rows if r["id"].startswith("step-")]
+    monkeypatch.setattr(deck, "load", lambda: (head, steps))
+    deck.install(conn)
+    for step in frequency.first_steps():
+        if not step["frame"]:
+            continue
+        item = conn.execute(
+            "SELECT i.id FROM items i JOIN vocab v ON v.id=i.ref_id "
+            "WHERE i.kind='vocab' AND i.direction='en_hu' AND v.hu=?", (step["hu"],)
+        ).fetchone()
+        assert item is not None, step["hu"]
+        lesson = lessons.build(conn, item["id"])
+        assert step["frame"] in lesson.instruction, step["hu"]
+        assert step["frame"].replace("___", lesson.accepted[0]) == step["hu"]
+        assert lessons.grade_answer(lesson, step["hu"]).result == "correct"
