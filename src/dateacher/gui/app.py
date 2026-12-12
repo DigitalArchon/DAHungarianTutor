@@ -228,6 +228,7 @@ class Controller(QObject):
         self.voice_for: lessons.Lesson | None = None
         self.voice_made.connect(self._voice_made)
         w.recording_started.connect(self.audio.stop)
+        w.play_example.connect(self.audio.play_aside)
         w.dont_know.connect(self._dont_know)
         w.explain_requested.connect(self._explain)
         w.ask_requested.connect(self._ask)

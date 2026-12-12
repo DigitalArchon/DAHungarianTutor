@@ -361,7 +361,11 @@ class WordDetail(QFrame):
         self.body = QLabel(objectName="detailMeaning")
         self.body.setWordWrap(True)
         self.body.setTextFormat(Qt.TextFormat.RichText)
-        self.body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        # Selectable, and an example's play link works (LinksAccessibleByMouse).
+        self.body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse
+                                          | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+        self.body.linkActivated.connect(
+            lambda link: self.audio.play_aside(link.removeprefix("play:")))
         self.body.setAlignment(Qt.AlignmentFlag.AlignTop)
         head = QHBoxLayout()
         head.addWidget(self.word, 1)
@@ -442,8 +446,10 @@ class WordDetail(QFrame):
         examples = json.loads(v["examples"])
         if examples:
             parts.append("<p><b>Examples</b><br>" + "<br>".join(
-                f"{e(x['hu'])}" + (f" <i style='color:{dim}'>— {e(x['en'])}</i>"
-                                   if x.get("en") else "") for x in examples[:6]) + "</p>")
+                (f'<a href="play:{e(x["audio"])}" style="text-decoration:none">'
+                 f'{icons.img("play", "accent", 14)}</a>&nbsp;' if x.get("audio") else "")
+                + f"{e(x['hu'])}" + (f" <i style='color:{dim}'>— {e(x['en'])}</i>"
+                                     if x.get("en") else "") for x in examples[:6]) + "</p>")
         sources = self.conn.execute(
             "SELECT deck, hu, en, swapped, anki_note_id FROM vocab_sources WHERE vocab_id=? "
             "OR vocab_id IN (SELECT member FROM card_links WHERE card=?) ORDER BY deck",

@@ -357,3 +357,54 @@ def test_imports_add_media_and_missing_words_to_the_built_in_deck(conn, tmp_path
     after = lessons.build(conn, item)
     assert after.audio == lesson.audio[1:] and not after.images
     assert stats.summary(conn, db.now()).words == 3
+
+
+def test_the_decks_computer_voices_and_example_recordings_go_in_with_it(conn, tmp_path,
+                                                                       monkeypatch, qapp):
+    """A word with no person's recording has the deck's computer voices; an example has
+    its recording, put in the media folder as a word's is, and the lesson and the Words
+    list each give it a play link."""
+    from dateacher import lessons, paths
+    from dateacher.gui import lesson_window, word_list
+    from dateacher.gui.media import PictureFetcher
+    from test_gui import _silent_wav
+    voices = tmp_path / "voices"
+    voices.mkdir()
+    for name in ("tts-reka-0000000000000001.mp3", "tts-levente-0000000000000002.mp3"):
+        (voices / name).write_bytes(_silent_wav() + name.encode())
+    monkeypatch.setattr(deck, "voices_dir", lambda: voices)
+    path = tmp_path / "deck.jsonl"
+    rows = [{"deck": "DATeacher", "version": "v1", "licence": "CC BY-SA 4.0"},
+            {"id": "word-ház", "kind": "word", "hu": "ház", "en": "house",
+             "meanings": ["house"], "pos": "noun", "forms": "házak, házat", "note": "",
+             "audio": ["tts-reka-0000000000000001.mp3"],
+             "examples": [{"hu": "A ház nagy.", "en": "The house is big.", "source": "own",
+                           "audio": "tts-levente-0000000000000002.mp3"},
+                          {"hu": "Ez egy ház.", "en": "This is a house.", "source": "own",
+                           "audio": "tts-missing-0000000000000003.mp3"}]}]
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    monkeypatch.setattr(deck, "cards_file", lambda: path)
+    deck.install(conn)
+    v = conn.execute("SELECT * FROM study_vocab WHERE key='ház'").fetchone()
+    said, = json.loads(v["audio"])
+    assert (paths.media_dir() / said).read_bytes().endswith(b"tts-reka-0000000000000001.mp3")
+    first, second = json.loads(v["examples"])
+    played = (paths.media_dir() / first["audio"]).read_bytes()
+    assert played.endswith(b"tts-levente-0000000000000002.mp3")
+    assert "audio" not in second                       # its file isn't there: shown only
+    item = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                        (v["id"],)).fetchone()[0]
+    lesson = lessons.build(conn, item)
+    examples = dict(zip(lesson.more, lesson.more_audio, strict=True))
+    assert examples["A ház nagy. — The house is big."] == first["audio"]
+    assert examples["Ez egy ház. — This is a house."] == ""
+    shown = lesson_window.more_text(list(zip(lesson.more, lesson.more_audio, strict=True)))
+    assert shown.count('href="play:') == 1 and f'href="play:{first["audio"]}"' in shown
+    w = lesson_window.LessonWindow()
+    heard = []
+    w.play_example.connect(heard.append)
+    w.more.linkActivated.emit(f"play:{first['audio']}")
+    assert heard == [first["audio"]]
+    detail = word_list.WordDetail(conn, PictureFetcher(conn))
+    detail.show_word(v["id"])
+    assert f'href="play:{first["audio"]}"' in detail.body.text()

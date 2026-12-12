@@ -69,7 +69,8 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 dateacher = ["resources/*", "resources/deck_audio/*", "resources/deck_pictures/*",
-             "resources/fsi_audio/*", "resources/alphabet_audio/*"]
+             "resources/fsi_audio/*", "resources/alphabet_audio/*",
+             "resources/deck_voices/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

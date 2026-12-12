@@ -91,6 +91,7 @@ class LessonWindow(QWidget):
     flagged = Signal()
     replay = Signal()
     another_speaker = Signal()    # the same words from someone else
+    play_example = Signal(str)    # an example's recording (its media name), from More
     speaker_chosen = Signal(str)  # that one (a media name, or "voice:" and a voice to make)
     self_marked = Signal(bool)    # the grader didn't answer: the learner says right/wrong
     retry_save = Signal()         # saving the answer failed (the database was busy): again
@@ -224,6 +225,10 @@ class LessonWindow(QWidget):
         self.explain.setWordWrap(True)
         self.more = QLabel(objectName="lessonMore")
         self.more.setWordWrap(True)
+        # Rich text: an example the deck has recorded has a play link before it.
+        self.more.setTextFormat(Qt.TextFormat.RichText)
+        self.more.linkActivated.connect(
+            lambda link: self.play_example.emit(link.removeprefix("play:")))
         # The AI's explanation: it can be long, so it scrolls rather than growing the
         # window off the screen.
         self.deep = QLabel(objectName="lessonDeep")
@@ -382,8 +387,10 @@ class LessonWindow(QWidget):
         self._explain_state("ask")
         self.owed = 0
         # Not what the explanation line already shows (a new sentence's word by word).
-        more = [m for m in lesson.more if m.strip() != lesson.explanation.strip()]
-        self.more.setText("\n".join(more))
+        recorded = lesson.more_audio or [""] * len(lesson.more)
+        more = [(m, a) for m, a in zip(lesson.more, recorded, strict=False)
+                if m.strip() != lesson.explanation.strip()]
+        self.more.setText(more_text(more))
         self.more_button.setEnabled(bool(more))
         self.flag_button.setEnabled(True)
         self.flag_button.setText("Seems wrong")
@@ -908,6 +915,17 @@ class LessonWindow(QWidget):
         if self._dragging and self.isVisible():
             self.user_pos = self.pos()
         super().moveEvent(event)
+
+
+def more_text(lines: list[tuple[str, str]]) -> str:
+    """More's lines as rich text: escaped, one a line, and before an example with a
+    recording, a play link (play:<its media name>)."""
+    out = []
+    for text, audio in lines:
+        play = (f'<a href="play:{html.escape(audio)}" style="text-decoration:none">'
+                f'{icons.img("play", "accent", 14)}</a>&nbsp;' if audio else "")
+        out.append(play + html.escape(text))
+    return "<br>".join(out)
 
 
 def result_line(g: lessons.Grade, mode: str, gave_up: bool = False) -> tuple[str, str, str]:

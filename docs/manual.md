@@ -184,6 +184,9 @@ Everything works from the keyboard:
   keyboard is enough. The letters and the Alt keys work wherever you type
   Hungarian: grammar lesson questions, conversation practice, Ask a question,
   and the Hungarian boxes of the Edit dialogs.
+- **More** (M) shows the card's other meanings, its endings and its example
+  sentences. An example with a play mark before it has a recording: click the
+  mark to hear it (Words shows the same marks).
 - **Speakers** (the button with two people, beside Play) lists every voice for
   the card: its recordings, the computer voices made for it, and those that can
   be made (made when you choose them, and kept). Play then repeats the one you
@@ -872,7 +875,7 @@ DAHungarianTutor is free software under the GNU General Public License, version
 3 or later ([LICENSE](../LICENSE)). The data it ships from others keeps its own
 licence: the deck's meanings (Wiktionary's contributors) and example sentences
 (Tatoeba's contributors), the native speakers' recordings (Wikimedia Commons),
-the pictures (Google's Noto Emoji), the word tables (wordfreq) and the FSI course
+the computer voices made for the deck (Microsoft's MAI-Voice 2.1), the pictures (Google's Noto Emoji), the word tables (wordfreq) and the FSI course
 (public domain). [docs/credits.md](credits.md) credits them and says which file
 is under which licence. The AppImage also carries Qt, FFmpeg, Python and its
 libraries, Hunspell and other components, each under its own licence, listed in

@@ -43,6 +43,13 @@ def audio_dir() -> Path:
     return Path(__file__).parent / "resources" / "deck_audio"
 
 
+def voices_dir() -> Path:
+    """The computer voices made for the deck (tools/build_voices.py: MAI-Voice 2.1): its
+    words without a person's recording, and its examples. Named tts-<voice>-<hash>.mp3,
+    so they come after people's recordings (anki.mapping.is_tts)."""
+    return Path(__file__).parent / "resources" / "deck_voices"
+
+
 def pictures_dir() -> Path:
     """The deck's pictures (Noto Emoji drawings, Apache License 2.0; credits and licence
     in the folder)."""
@@ -160,7 +167,9 @@ class _DeckMedia:
     MAX = 2_000_000
 
     def media_bytes(self, name: str) -> bytes | None:
-        path = (pictures_dir() if name.endswith(".png") else audio_dir()) / name
+        folder = (pictures_dir() if name.endswith(".png")
+                  else voices_dir() if name.startswith("tts-") else audio_dir())
+        path = folder / name
         if "/" in name or not path.is_file() or path.stat().st_size > self.MAX:
             return None
         return path.read_bytes()
@@ -194,6 +203,25 @@ def suspend_retired(conn: sqlite3.Connection, words: list[int]) -> None:
             conn.execute("UPDATE items SET suspended=1 WHERE kind='vocab' AND ref_id=?", (vid,))
 
 
+def _with_recordings(examples: list[dict], stored: dict[str, str]) -> list[dict]:
+    """The examples with their recordings (each "audio" a file of voices_dir) put in the
+    media folder, as a word's are, and named as stored there; one that can't be read is
+    left off (the example is still shown)."""
+    from .anki.importer import store_media
+    out = []
+    for ex in examples:
+        name = ex.get("audio")
+        if name:
+            if name not in stored:
+                data = _DeckMedia().media_bytes(name)
+                stored[name] = (store_media(paths.media_dir(), data, ".mp3")
+                                if data else "")
+            ex = {**ex, "audio": stored[name]} if stored[name] else {
+                k: v for k, v in ex.items() if k != "audio"}
+        out.append(ex)
+    return out
+
+
 def install(conn: sqlite3.Connection) -> int:
     """Put the shipped deck in (see the module's notes). Returns how many cards."""
     from .anki import importer
@@ -208,6 +236,7 @@ def install(conn: sqlite3.Connection) -> int:
         if nid not in shipped})
     importer.import_notes(conn, batch, _DeckMedia(), paths.media_dir(), builtin=True)
     installed = 0
+    stored: dict[str, str] = {}               # a shipped recording -> its name in media
     with db.transaction(conn):
         suspend_retired(conn, retired)
         conn.execute("DELETE FROM deck_cards WHERE card NOT LIKE 'fsi-%'")   # FSI's: fsi.py
@@ -218,6 +247,7 @@ def install(conn: sqlite3.Connection) -> int:
             if row is None:
                 continue
             content = {k: card.get(k) for k in CONTENT}
+            content["examples"] = _with_recordings(card.get("examples") or [], stored)
             conn.execute("INSERT OR REPLACE INTO deck_cards(key, card, fields, version) "
                          "VALUES(?, ?, ?, ?)", (row["key"], card["id"], db.dumps(content),
                                                 head.get("version", "")))

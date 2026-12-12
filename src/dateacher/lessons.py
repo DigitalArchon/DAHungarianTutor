@@ -42,6 +42,8 @@ class Lesson:
     en: str
     explanation: str
     more: list[str] = field(default_factory=list)
+    # Each line of `more`'s recording, "" for none (an example the deck has recorded).
+    more_audio: list[str] = field(default_factory=list)
     audio: list[str] = field(default_factory=list)
     images: list[str] = field(default_factory=list)
     shown_at: datetime | None = None
@@ -173,12 +175,15 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
         more.append("Also: " + "; ".join(also[:6]))
     if v["forms"]:
         more.append(f"Forms: {v['forms']}")
+    more_audio = [""] * len(more)
     for ex in examples[:3]:
         more.append(f"{ex['hu']}" + (f" — {ex['en']}" if ex.get("en") else ""))
+        more_audio.append(ex.get("audio", ""))
 
     common = dict(
         item_id=item_id, vocab_id=v["id"], hu=v["hu"], en=v["en"],
-        more=more, audio=_audio(conn, v), images=json.loads(v["images"]),
+        more=more, more_audio=more_audio, audio=_audio(conn, v),
+        images=json.loads(v["images"]),
     )
     kind = "phrase" if v["kind"] == "phrase" else (pos or "word")
     note = f"\n{v['note']}" if v["note"] else ""
@@ -451,10 +456,12 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
     vocab_id = v["id"]
     examples = json.loads(v["examples"])
     more = [f"{ex['hu']} — {ex.get('en', '')}" for ex in examples[:3]]
+    more_audio = [ex.get("audio", "") for ex in examples[:3]]
     hidden = {g.casefold() for g in corrections.grader_meanings(conn, v["deck"], v["key"])}
     meanings = [m for m in json.loads(v["meanings"]) if m.casefold() not in hidden]
     if len(meanings) > 1:
         more.insert(0, "Also: " + "; ".join(meanings[1:5]))
+        more_audio.insert(0, "")
     item = conn.execute("SELECT id FROM items WHERE kind='vocab' AND ref_id=? LIMIT 1",
                         (vocab_id,)).fetchone()
     return Lesson(item_id=item[0] if item else 0, vocab_id=vocab_id, mode="phrase",
@@ -462,7 +469,8 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
                   tag="useful phrase", accepted=[v["hu"]], english_answer=False,
                   hu=v["hu"], en=v["en"], explanation=v["en"] + (f" — {v['note']}"
                                                                  if v["note"] else ""),
-                  more=more, audio=_audio(conn, v), images=json.loads(v["images"]))
+                  more=more, more_audio=more_audio, audio=_audio(conn, v),
+                  images=json.loads(v["images"]))
 
 
 def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
