@@ -23,7 +23,10 @@ guided by a course's lessons when there is one.
    across the same span by how common they are, so the commonest still lead. A course
    orders by topic, not by frequency (every MagyarOK A1 lesson's words are about as
    common as the next's), so only its order is used, never a frequency match. A short
-   lesson (under MIN_LESSON words: an introduction or alphabet lesson) doesn't guide.
+   lesson (under MIN_LESSON words: an introduction or alphabet lesson) doesn't guide,
+   unless a phrasebook has it (MagyarOK 1's useful expressions: its first chapter's
+   classroom phrases are few, and needed first). A lesson's phrases keep their
+   lesson's place, however rare their words: a phrase is learnt whole.
 Words with no rank and no level come last, in their decks' order.
 
 `reorder` runs on a worker (the factory): it reads the dictionary for every word, a
@@ -43,7 +46,7 @@ from . import db, textnorm
 from .grammar import morph
 from .tts.cache import word_text
 
-VERSION = "frequency-6"          # part of db state "word_order": bump to reorder again
+VERSION = "frequency-7"          # part of db state "word_order": bump to reorder again
 LEVELS = ("A1", "A2", "B1", "B2", "C1")
 # A word with no level in the table: its level from its rank (blended).
 LEVEL_BY_RANK = (800, 2000, 5000, 10000)
@@ -223,22 +226,26 @@ def _guide(conn: sqlite3.Connection) -> dict[int, tuple[int, int]]:
     left out."""
     from . import addons
     same = addons.lesson_courses()       # MagyarOK 1's useful expressions: MagyarOK's lessons
+    phrasebooks = {d for a in addons.catalogue() if a.phrasebook for d in a.decks}
     rows = conn.execute(
         "SELECT coalesce(l.card, s.vocab_id), s.deck FROM vocab_sources s "
         "LEFT JOIN card_links l ON l.member=s.vocab_id").fetchall()
     courses: dict[str, list[tuple[int, int, int]]] = {}
+    kept: set[tuple[int, int]] = set()          # (level, lesson)s a phrasebook has
     for vid, deck in rows:
         found = lesson_of(deck)
         if found:
             course, level, lesson = found
             courses.setdefault(same.get(course, course), []).append((level, lesson, vid))
+            if course in phrasebooks:
+                kept.add((level, lesson))
     if not courses:
         return {}
     course = max(courses.values(), key=lambda notes: len({n[2] for n in notes}))
     size: dict[tuple[int, int], int] = {}
     for level, lesson, _ in course:
         size[(level, lesson)] = size.get((level, lesson), 0) + 1
-    lessons = sorted(k for k, n in size.items() if n >= MIN_LESSON)
+    lessons = sorted(k for k, n in size.items() if n >= MIN_LESSON or k in kept)
     place = {key: i for i, key in enumerate(lessons)}
     out: dict[int, tuple[int, int]] = {}
     for level, lesson, vid in course:
@@ -310,7 +317,7 @@ def arrange(entries: list[Entry]) -> list[Entry]:
                                          else 0, e.old))
             for n, e in enumerate(mine):
                 stage = slot[lesson] + (n + 0.5) / len(mine)
-                if e.rank is not None:
+                if e.rank is not None and not e.phrase:
                     # Much rarer than its place (zeneszerző among the first lesson's
                     # family words): partway to where its commonness would put it.
                     by_rank = span * (bisect.bisect_left(ranked, sort_rank(e)) + 0.5) / len(ranked)

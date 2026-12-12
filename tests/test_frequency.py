@@ -112,6 +112,26 @@ def test_a_short_first_lesson_doesnt_guide(conn, tmp_path):
     assert order.index("teniszütő") > order.index(main[-1])   # not first: by its rarity
 
 
+@needs_hunspell
+def test_a_phrasebooks_short_first_chapter_still_comes_first(conn, tmp_path):
+    """MagyarOK 1's useful expressions: the first chapter's few classroom phrases come
+    first, in its order, however rare their words; the deck itself isn't needed."""
+    from conftest import note
+    lesson = "MagyarOK 1 hasznos kifejezések::MagyarOK A1+: {}. Lecke"
+
+    def phrase(nid, hu, chapter):
+        return note(nid, "Basic", lesson.format(chapter), {"Hungarian": hu, "English": hu})
+
+    first = ["Fogalmam sincs.", "Külföldi vagyok.", "Nem beszélek magyarul."]
+    second = [f"A {w} itt van." for w in _plain_words(1500, 35)]
+    notes = [phrase(100 + i, p, 1) for i, p in enumerate(first)]
+    notes += [phrase(300 + i, p, 2) for i, p in enumerate(second)]
+    importer.import_notes(conn, notes, NoMedia(), tmp_path)
+    frequency.reorder(conn)
+    order = _intro(conn)
+    assert max(order.index(p) for p in first) < min(order.index(p) for p in second)
+
+
 def test_a_phrase_of_words_met_comes_right_after_the_last_of_them():
     E = frequency.Entry
 
