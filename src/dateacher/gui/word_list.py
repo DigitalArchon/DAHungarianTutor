@@ -103,15 +103,17 @@ class WordModel(QAbstractTableModel):
                FROM {source} ORDER BY intro_order, {card}, v.id != {card}, v.id""")]
         contributors = {}
         linked_english = {}
+        built_in = {r["card"] for r in self.rows if r["deck"] == db.OUR_DECK}
         for card_id, deck_name, en, meanings in self.conn.execute(
                 "SELECT l.card, v.deck, v.en, v.meanings FROM card_links l "
                 "JOIN vocab v ON v.id=l.member"):
             contributors.setdefault(card_id, set()).add(deck_name)
-            if not self.copies:
+            # Match lessons.card_meanings without querying once per word.
+            if not self.copies and (card_id not in built_in or deck_name == db.OUR_DECK):
                 linked_english.setdefault(card_id, []).extend([en, *json.loads(meanings)])
         for n, r in enumerate(self.rows):
             r["contributors"] = contributors.get(r["card"], ())
-            if r["card"] in linked_english and r["deck"] != db.OUR_DECK:
+            if r["card"] in linked_english:
                 r["search"] += " " + textnorm.strip_accents(
                     " ".join(linked_english[r["card"]])).casefold()
             r["n"] = n                                  # the order with no column chosen

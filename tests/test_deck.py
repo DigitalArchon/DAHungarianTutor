@@ -136,7 +136,10 @@ def test_a_review_approved_over_your_correction_leaves_the_word_yours(conn, tmp_
 
 
 def test_the_decks_card_stays_with_its_meaning_when_a_word_splits_later(conn, tmp_path,
-                                                                         shipped):
+                                                                         shipped, qapp):
+    from dateacher import lessons
+    from dateacher.gui.word_list import WordModel
+
     # vár is "to wait" and "castle". Our deck has the verb; more of our own notes (the FSI
     # course, say) bring the castle and a framed verb, and the verb becomes vár#verb: the
     # card goes with it.
@@ -156,10 +159,14 @@ def test_the_decks_card_stays_with_its_meaning_when_a_word_splits_later(conn, tm
     assert (verb["en"], verb["note"]) == ("to wait", "Vár valakire: to wait for someone.")
     # The shipped card follows its note even though deck_cards still has its old key.
     assert [r[0] for r in conn.execute("SELECT id FROM study_vocab")] == [verb["id"]]
-    from dateacher import lessons
     item = conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id=?",
                         (verb["id"],)).fetchone()[0]
     assert {"castle", "to wait"} <= set(lessons.build(conn, item).accepted)
+    importer.import_notes(conn, [top2000(4, "another version", "vár")], Media(), tmp_path / "m")
+    model = WordModel(conn)
+    model.reload()
+    card, = model.rows
+    assert "castle" in card["search"] and "another version" not in card["search"]
 
 
 def test_the_decks_recordings_come_with_its_words(conn, tmp_path, shipped, monkeypatch):
