@@ -170,13 +170,13 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
         # A sound met for the first time: how it sounds, and the word it's easily
         # mistaken for, played after it with Ctrl+Space.
         from . import sounds
-        lines, compare = sounds.notes(conn, v["hu"])
-        heard_beside: list[str] = []
-        for hu in compare:
+
+        def recording(hu: str) -> list[str]:
             other = conn.execute("SELECT * FROM vocab WHERE key=?",
                                  (textnorm.normalize_answer(hu),)).fetchone()
-            if other is not None:
-                heard_beside += _audio(conn, other)[:1]
+            return _audio(conn, other) if other is not None else []
+
+        lines, heard_beside = sounds.notes(conn, v["hu"], recording if common["audio"] else None)
         return Lesson(mode="new", prompt=v["hu"], compare_audio=heard_beside,
                       instruction="\n".join([f"New {kind}: {v['en']}", *lines]),
                       tag="new · type it once", accepted=hu_answers, english_answer=False,

@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import lessons
+from .. import lessons, sounds
 from ..desktop.kwin import LESSON_TITLE
 from . import icons, theme
 from .accents import HUNGARIAN_LETTERS, LetterBar
@@ -408,10 +408,14 @@ class LessonWindow(QWidget):
     def _set_prompt(self, text: str, underline: list[str] | None = None) -> None:
         if underline:
             # A sound met for the first time, underlined where it is (sounds.py).
-            marked = html.escape(text)
-            for s in underline:
-                marked = re.sub(f"({re.escape(html.escape(s))})", r"<u>\1</u>", marked,
-                                count=1, flags=re.IGNORECASE)
+            marked = ""
+            pos = 0
+            for sound, (start, end) in sounds.first_occurrences(text).items():
+                if sound in underline:
+                    marked += html.escape(text[pos:start])
+                    marked += f"<u>{html.escape(text[start:end])}</u>"
+                    pos = end
+            marked += html.escape(text[pos:])
             self.prompt.setTextFormat(Qt.TextFormat.RichText)
             self.prompt.setText(marked)
         else:

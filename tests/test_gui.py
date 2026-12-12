@@ -1561,3 +1561,13 @@ def test_the_first_ai_offer_says_what_works_without_a_key(ctl, monkeypatch):
     assert "grammar lessons" in offline and "café conversation" in offline
     assert "API key" in paid and "café" not in paid
     ctl.ai_box.done(0)
+
+
+def test_sound_underlining_skips_letters_that_belong_to_another_sound(ctl):
+    w = ctl.window
+    w._set_prompt("Szívesen!", ["s"])
+    assert w.prompt.text() == "Szíve<u>s</u>en!"
+    w._set_prompt("Szívesen! <&>", ["sz", "s"])
+    assert w.prompt.text() == "<u>Sz</u>íve<u>s</u>en! &lt;&amp;&gt;"
+    w._set_prompt("busszal", ["sz"])
+    assert w.prompt.text() == "bu<u>ssz</u>al"

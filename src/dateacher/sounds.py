@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from collections.abc import Callable
 
 from . import db
 
@@ -24,9 +25,9 @@ SOUNDS: list[tuple[str, str, str]] = [
     ("sz", "sz sounds like the s in 'see'", "s"),
     ("zs", "zs sounds like the s in 'measure'", ""),
     ("cs", "cs sounds like the ch in 'church'", "c"),
-    ("gy", "gy is one soft sound, like the d-y in 'did you' said quickly", ""),
+    ("gy", "gy is a soft d with the middle of your tongue against the roof of your mouth", ""),
     ("ny", "ny sounds like the ny in 'canyon'", ""),
-    ("ty", "ty is one soft sound, like the t-y in 'got you' said quickly", ""),
+    ("ty", "ty is a soft t with the middle of your tongue against the roof of your mouth", ""),
     ("ly", "ly sounds like the y in 'yes', the same as j", ""),
     ("dz", "dz sounds like the ds in 'adds'", ""),
     ("s", "s sounds like the sh in 'shop'", "sz"),
@@ -40,13 +41,25 @@ SOUNDS: list[tuple[str, str, str]] = [
     ("ü", "ü is like 'ee' said with rounded lips", ""),
     ("ű", "ű is ü held longer", "ü"),
 ]
-_PATTERN = re.compile("|".join(re.escape(s) for s, _, _ in SOUNDS), re.IGNORECASE)
 _BY_SPELLING = {s: (how, like) for s, how, like in SOUNDS}
+# A doubled multi-letter consonant repeats just its first character (ssz in
+# dzsessz is a long sz). Match those before looking for a single s or c.
+_DOUBLED = {s[0] + s: s for s in _BY_SPELLING if len(s) > 1}
+_PATTERN = re.compile("|".join([*_DOUBLED, *_BY_SPELLING]), re.IGNORECASE)
+
+
+def first_occurrences(hu: str) -> dict[str, tuple[int, int]]:
+    """Where to underline each sound, keeping multi-letter spellings together."""
+    spans = {}
+    for match in _PATTERN.finditer(hu):
+        spelling = match.group().lower()
+        spans.setdefault(_DOUBLED.get(spelling, spelling), match.span())
+    return spans
 
 
 def spellings(hu: str) -> list[str]:
     """The SOUNDS spellings in a word, in order, each once (longest first: sz is not s)."""
-    return list(dict.fromkeys(m.group().lower() for m in _PATTERN.finditer(hu)))
+    return list(first_occurrences(hu))
 
 
 def met(conn: sqlite3.Connection) -> dict[str, str]:
@@ -63,19 +76,22 @@ def new_ones(conn: sqlite3.Connection, hu: str) -> list[str]:
     return [s for s in spellings(hu) if s not in known][:MAX_NOTES]
 
 
-def notes(conn: sqlite3.Connection, hu: str) -> tuple[list[str], list[str]]:
-    """(the lines to show, the Hungarian of an earlier word to play beside it) for a new
-    card of `hu`: its spellings not met yet."""
+def notes(conn: sqlite3.Connection, hu: str,
+          recording: Callable[[str], list[str]] | None = None) -> tuple[list[str], list[str]]:
+    """Sound notes and one recording to compare, if both words can be played."""
     known = met(conn)
     lines, compare = [], []
     for s in new_ones(conn, hu):
         how, like = _BY_SPELLING[s]
         line = f"Sound: {how}."
         if like and like in known:
-            # The word itself plays as the card opens: Ctrl+Space, the other, to compare.
-            line = (f"Sound: {how}, not like {like} in {known[like]} (Ctrl+Space plays "
-                    f"{known[like]} to compare, then this word again).")
-            compare.append(known[like])
+            line = f"Sound: {how}. Compare {like} in {known[like]}"
+            if not line.endswith((".", "!", "?")):
+                line += "."
+            if recording and not compare:
+                compare = recording(known[like])[:1]
+                if compare:
+                    line += " Press Ctrl+Space to hear it, then again to hear this word."
         lines.append(line)
     return lines, compare
 
