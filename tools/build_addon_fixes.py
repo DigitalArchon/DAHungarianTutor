@@ -592,6 +592,7 @@ def main() -> int:
                 if copied(e, published))
     assert still == 0, f"{still} published sentences would ship"
     _card_review(rows)
+    rows = with_fixes_by_hand(rows)
     rows, gone = importable_only(rows + aliases, importable_keys([*args.decks, *args.paid]))
     print(f"{gone} fixes and spelling links no import uses: left out")
     aliases = [r for r in rows if "alias" in r]
@@ -692,6 +693,21 @@ def pack_fix(row: dict) -> dict:
                              difflib.SequenceMatcher(None, base, hu, autojunk=False).get_opcodes()
                              if op != "equal"]
     return fixed
+
+
+BY_HAND = ROOT / "tools" / "addon_fixes_by_hand.jsonl"
+
+
+def with_fixes_by_hand(rows: list[dict]) -> list[dict]:
+    """The fixes written by hand (BY_HAND: a deck's plain error no review caught, with
+    why, which isn't shipped), over the review's for the same word, in key order."""
+    by_key = {r["key"]: r for r in rows}
+    for line in BY_HAND.read_text("utf-8").splitlines() if BY_HAND.exists() else []:
+        if line.strip():
+            fix = json.loads(line)
+            by_key[fix["key"]] = {"key": fix["key"], "fields": fix["fields"],
+                                  "source": "by-hand"}
+    return [by_key[k] for k in sorted(by_key)]
 
 
 def write(rows: list[dict]) -> None:

@@ -71,7 +71,8 @@ def test_the_catalogue_is_sound():
 
 def test_the_shipped_fixes_are_by_word():
     rows = addons.fixes()
-    assert rows and all((("key" in r or "key_hash" in r) and r["source"] == "ai-review"
+    assert rows and all((("key" in r or "key_hash" in r)
+                         and r["source"] in ("ai-review", "by-hand")
                          and (r["fields"] or "hu_edits" in r))
                         or ("alias" in r and r["target"]) for r in rows)
     # The FSI course is ours: its corrections are in its own file, none here.
@@ -354,3 +355,20 @@ def test_cancel_lets_go_of_an_add_on_import_that_wont_end(qapp, qtbot, tmp_path,
     proc.waitForFinished(5_000)
     qapp.processEvents()
     assert len(results) == 2                         # what it says is no news
+
+
+def test_a_fix_written_by_hand_ships_and_a_rebuild_keeps_it():
+    """tools/addon_fixes_by_hand.jsonl: a deck's plain error no review caught (jég, ice,
+    given another word's meaning), in the shipped fixes for the deck that has it."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import build_addon_fixes
+    fix, = [r for r in addons.fixes() if r.get("key") == "jég"]
+    assert fix["fields"]["en"] == "ice" and fix["for"] == ["shortstories"]
+    rebuilt = build_addon_fixes.with_fixes_by_hand([{"key": "jég", "fields": {"en": "x"},
+                                                     "source": "ai-review"},
+                                                    {"key": "a", "fields": {}}])
+    assert [r["key"] for r in rebuilt] == ["a", "jég"]
+    assert rebuilt[1] == {"key": "jég", "fields": {"en": "ice", "meanings": ["ice"]},
+                          "source": "by-hand"}

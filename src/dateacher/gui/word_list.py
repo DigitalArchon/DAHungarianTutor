@@ -492,7 +492,8 @@ class WordDetail(QFrame):
             parts.append(f"<p>Your edit in {e(name)}<br>{e(hu)} — {e(en)}<br>{e(note)}</p>")
         fixed = corrections.get(self.conn, v["deck"], v["key"])
         if corrections.corrected(fixed):
-            who = "you" if fixed["source"] == "user" else "the AI review you approved"
+            who = {"user": "you", "by-hand": "DAHungarianTutor's fixes for this deck"}.get(
+                fixed["source"], "the AI review you approved")
             what = [FIELD_NAMES.get(k, k) for k in corrections.corrected(fixed)]
             parts.append(f"<p style='color:{warn}'>Corrected by {who}: "
                          f"{e(', '.join(what))}</p>")
