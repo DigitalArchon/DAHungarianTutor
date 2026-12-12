@@ -114,16 +114,36 @@ def main() -> int:
     plain_text.install(app)
     question = Question(lambda answer: print(answer, flush=True))
 
-    def readable() -> None:
-        got = lines.read()
+    def received(got) -> None:
         if got is None:
             question.gone()
             app.quit()
         else:
             question.act(got)
 
-    notifier = QSocketNotifier(lines.fd, QSocketNotifier.Type.Read)
-    notifier.activated.connect(readable)
+    if os.name == "nt":
+        # QSocketNotifier only accepts sockets on Windows. The pipe reader must
+        # never block the dialog or call widgets on its own thread.
+        import threading
+
+        from PySide6.QtCore import QObject, Qt, Signal
+
+        class Reader(QObject):
+            arrived = Signal(object)
+
+            def read(self):
+                try:
+                    while (got := lines.read()) is not None:
+                        self.arrived.emit(got)
+                finally:
+                    self.arrived.emit(None)
+
+        reader = Reader()
+        reader.arrived.connect(received, Qt.ConnectionType.QueuedConnection)
+        threading.Thread(target=reader.read, daemon=True).start()
+    else:
+        notifier = QSocketNotifier(lines.fd, QSocketNotifier.Type.Read)
+        notifier.activated.connect(lambda: received(lines.read()))
     question.act(pending[pending.index("ask"):])
     return app.exec()
 

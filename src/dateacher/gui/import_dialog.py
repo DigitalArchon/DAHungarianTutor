@@ -38,7 +38,7 @@ from PySide6.QtWidgets import (
 
 from .. import config, netpolicy
 from ..anki.connect import AnkiConnect, AnkiConnectError, AnkiConnectUnavailable
-from . import icons, size, stop_process
+from . import icons, size, stop_process, workers
 
 STAGES = {"read": "Reading notes", "media": "Copying audio and pictures",
           "save": "Merging and saving words", "pictures": "Downloading web pictures",
@@ -339,8 +339,7 @@ class ImportDialog(QDialog):
         self.buffer = b""
         self.summary = {}
         self.proc = QProcess(self)
-        self.proc.setProgram(sys.executable)
-        self.proc.setArguments(args)
+        workers.configure(self.proc, sys.executable, args)
         self.proc.readyReadStandardOutput.connect(self._read)
         self.proc.finished.connect(self._finished)
         self.proc.errorOccurred.connect(self._error)

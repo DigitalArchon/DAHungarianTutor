@@ -31,7 +31,8 @@ def run(args: list[str], timeout: float, input: bytes | None = None,
         env: dict | None = None) -> Result:
     proc = subprocess.Popen(args, stdin=subprocess.PIPE if input is not None else
                             subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, env=env)
+                            stderr=subprocess.PIPE, env=env,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         out, err = proc.communicate(input=input, timeout=timeout)
     except subprocess.TimeoutExpired:

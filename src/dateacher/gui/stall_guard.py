@@ -33,6 +33,8 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QObject, QTimer
 
+from . import workers
+
 log = logging.getLogger(__name__)
 
 PROFILE_LIMIT_S = 10.0    # a share that hasn't answered in this long is gone
@@ -171,7 +173,7 @@ class StallGuard(QObject):
         # A tenth of the limit, at most a second: a stall is still seen within a second of
         # the limit, and an app left in the tray all day isn't woken four times a second.
         self.beat_ms = max(10, min(BEAT_MS, int(limit_s * 100)))
-        self.ask = ask or [sys.executable, "-I", "-m", "dateacher.gui.stalled"]
+        self.ask = ask or workers.command(sys.executable, ["-I", "-m", "dateacher.gui.stalled"])
         self.on_quit = on_quit or _quit_now
         self.beat = time.monotonic()
         self.question: subprocess.Popen | None = None
@@ -211,7 +213,8 @@ class StallGuard(QObject):
         try:
             question = subprocess.Popen(
                 self.ask, env=self._env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL)
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except OSError as exc:
             log.error("can't start the question asked if the windows stop answering: %s", exc)
             return

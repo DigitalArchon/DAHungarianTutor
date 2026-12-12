@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..profile import ACTIVATED
+from . import workers
 
 FILTER = "DAHungarianTutor backups (*.dahungariantutor *.dateacher);;All files (*)"
 # Cancel asks the worker to stop (SIGTERM: it removes what it had written); one that
@@ -69,10 +71,9 @@ class Transfer(QDialog):
         for widget in (self.message, self.bar, self.cancel_button, self.close_button):
             layout.addWidget(widget)
         self.worker = QProcess(self)
-        self.worker.setProgram(sys.executable)
-        self.worker.setArguments(["-I", "-m", "dateacher",
-                                  "restore-profile" if restore else "export-profile",
-                                  "--replace", "--", path])
+        task = "restore-profile" if restore else "export-profile"
+        workers.configure(self.worker, sys.executable,
+                          ["-I", "-m", "dateacher", task, "--replace", "--", path])
         self.activated = False          # the worker said the restored profile is in use
         # Which profile is in use before: a restore stopped before it said so is judged
         # by whether that changed (_outcome).
@@ -209,4 +210,11 @@ def restore_window(filename: str) -> None:
 
 
 def restart(*args: str) -> None:
-    os.execv(sys.executable, [sys.executable, "-I", "-m", "dateacher", *args])
+    command = [sys.executable, "-I", "-m", "dateacher", *args]
+    if os.name == "nt":
+        # execv on Windows doesn't quote arguments with spaces. Wait for this
+        # process to release its locks before opening the profile in the next one.
+        subprocess.Popen([sys.executable, "-I", "-m", "dateacher.gui.restart",
+                          str(os.getpid()), *args])
+        os._exit(0)
+    os.execv(sys.executable, command)

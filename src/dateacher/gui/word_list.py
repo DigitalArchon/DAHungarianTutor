@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 
 from .. import APP_NAME, corrections, db, deck, decks, lessons, textnorm
 from ..grammar import review
-from . import icons, theme, unsure
+from . import icons, theme, unsure, workers
 from .accents import LetterBar
 from .media import AudioPlayer, PictureFetcher
 
@@ -751,8 +751,8 @@ class WordListWindow(QWidget):
             return
         # In a worker process, as an import is: the window never waits on the disk.
         self.remover = QProcess(self)
-        self.remover.setProgram(sys.executable)
-        self.remover.setArguments(["-I", "-m", "dateacher", "remove-deck", name])
+        workers.configure(self.remover, sys.executable,
+                          ["-I", "-m", "dateacher", "remove-deck", name])
         self.remover.finished.connect(lambda code, _status: self._removed(name, code))
         self.remover.errorOccurred.connect(
             lambda error: self._removed(name, 1)

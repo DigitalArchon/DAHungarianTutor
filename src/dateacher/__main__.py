@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import resource
 import signal
 import sys
 from pathlib import Path
@@ -24,8 +23,9 @@ def _no_core_dumps() -> None:
     # limit of 1, not 0: the kernel still hands a crash to a crash collector
     # (systemd-coredump, Apport) at 0, and leaves it out only at 1.
     try:
+        import resource
         resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
-    except (ValueError, OSError):
+    except (ImportError, ValueError, OSError):
         pass
 
 

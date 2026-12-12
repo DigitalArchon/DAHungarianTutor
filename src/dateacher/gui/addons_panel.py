@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import addons, db
-from . import icons, stop_process, theme
+from . import icons, stop_process, theme, workers
 from .import_dialog import STAGES, pictures_summary, stage_text
 
 STAGES = {**STAGES, "scan": "Looking at the files in the folder"}
@@ -90,8 +90,7 @@ class AddonImport(QObject):
         self.buffer = b""
         self.result = {"imported": [], "warnings": []}
         self.proc = QProcess(self)
-        self.proc.setProgram(sys.executable)
-        self.proc.setArguments(args)
+        workers.configure(self.proc, sys.executable, args)
         self.proc.readyReadStandardOutput.connect(self._read)
         self.proc.finished.connect(self._finished)
         self.proc.errorOccurred.connect(self._error)

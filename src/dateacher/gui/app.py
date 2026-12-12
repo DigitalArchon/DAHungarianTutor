@@ -15,7 +15,7 @@ Snoozed lessons are debt too, and the next lesson is taken from the debt first.
 
 from __future__ import annotations
 
-import fcntl
+import hashlib
 import json
 import logging
 import os
@@ -44,6 +44,7 @@ from .. import (
     debt,
     explain,
     lessons,
+    locking,
     paths,
     phrase,
     selector,
@@ -80,7 +81,8 @@ TICK_MS = 15_000
 SOCKET_TIMEOUT_MS = 500
 HANDOVER_LIMIT = 10.0     # a second start waits this long for the running one to answer
 INSTANCE_NAME = "dateacher-instance"
-INSTANCE_FALLBACK = Path("/tmp") / f"dateacher-runtime-{os.getuid()}"
+INSTANCE_FALLBACK = (None if os.name == "nt" else
+                     Path("/tmp") / f"dateacher-runtime-{os.getuid()}")
 MAX_SOCKET_PATH = 100     # a socket's path must fit in 108 bytes
 NOTIFY_DISMISSED = 2      # NotificationClosed reason: closed by the user
 STATE_RETRY_MS = 30_000   # a state write the database was too busy for is tried again
@@ -1773,6 +1775,8 @@ class Controller(QObject):
 def _instance_dir() -> Path | None:
     """Where the single-instance socket and its lock go: $XDG_RUNTIME_DIR (the user's
     own, 0700), else the data folder or a short user-owned directory under /tmp."""
+    if os.name == "nt":
+        return paths.profile_root()  # created and locked before the GUI starts
     run_dir = os.environ.get("XDG_RUNTIME_DIR", "")
     candidates = [Path(run_dir)] if run_dir and os.path.isabs(run_dir) else []
     try:
@@ -1798,13 +1802,18 @@ def _claim_instance(folder: Path) -> int | None:
     """The lock that makes this process the one DAHungarianTutor: an open descriptor, kept
     until the process ends; None if another process holds it (running, or starting
     this very moment)."""
-    fd = os.open(folder / f"{INSTANCE_NAME}.lock",
-                 os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    flags = os.O_RDWR | os.O_CREAT
+    if os.name != "nt":
+        flags |= os.O_CLOEXEC | os.O_NOFOLLOW
+    fd = os.open(folder / f"{INSTANCE_NAME}.lock", flags, 0o600)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        locking.acquire(fd, exclusive=True)
     except BlockingIOError:
         os.close(fd)
         return None
+    except OSError:
+        os.close(fd)
+        raise
     return fd
 
 
@@ -1923,6 +1932,9 @@ def run(lesson_now: bool = False) -> int:
         log.error("Cannot lock DAHungarianTutor's single-instance socket: %s", exc)
         return 1
     name = str(folder / INSTANCE_NAME)
+    if os.name == "nt":
+        # Qt uses a named pipe on Windows. Its name must not contain a path.
+        name = INSTANCE_NAME + "-" + hashlib.sha256(os.fsencode(name.lower())).hexdigest()
     if lock is None:
         return _hand_over(name, message)
     # A socket left by a crash: nobody else can be listening, as we hold the lock.
@@ -1971,7 +1983,10 @@ def run(lesson_now: bool = False) -> int:
     def on_signal(*_args) -> None:
         QTimer.singleShot(0, controller.quit)
 
-    app.signal_wakeup = _signal_wakeup(app)     # kept: its sockets close with it
+    if os.name == "nt":
+        app.commitDataRequest.connect(lambda _session: controller.quit())
+    else:
+        app.signal_wakeup = _signal_wakeup(app)    # kept: its sockets close with it
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
 
@@ -1992,8 +2007,9 @@ def run(lesson_now: bool = False) -> int:
     db.merge_before_exit()
     server.close()
     logging.shutdown()
-    sys.stdout.flush()
-    sys.stderr.flush()
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None:  # pythonw has no console
+            stream.flush()
     if filename := getattr(controller, "restore_file", ""):
         profile_transfer.restart("restore-profile", "--window", "--", filename)
     if getattr(controller, "restart_after", False):
