@@ -233,6 +233,13 @@ class LessonWindow(QWidget):
         self.more.setTextFormat(Qt.TextFormat.RichText)
         self.more.linkActivated.connect(self._more_link)
         self.more.linkHovered.connect(lambda link: unsure.show_tip(link, self.more))
+        # A long list of meanings from several decks must fit on screen.
+        self.more_area = QScrollArea()
+        self.more_area.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.more_area.setWidget(self.more)
+        self.more_area.setWidgetResizable(True)
+        self.more_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.more_area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         # The AI's explanation: it can be long, so it scrolls rather than growing the
         # window off the screen.
         self.deep = QLabel(objectName="lessonDeep")
@@ -311,7 +318,7 @@ class LessonWindow(QWidget):
         body.addWidget(self.answer)
         body.addWidget(self.result)
         body.addWidget(self.explain)
-        body.addWidget(self.more)
+        body.addWidget(self.more_area)
         row = QHBoxLayout()
         row.addLayout(body, 1)
         row.addWidget(self.picture, 0, Qt.AlignmentFlag.AlignTop)
@@ -384,9 +391,10 @@ class LessonWindow(QWidget):
         self.answer.setReadOnly(False)
         self.answer.setPlaceholderText(
             "Type the Hungarian…" if not lesson.english_answer else "Type the English…")
-        for w in (self.result, self.explain, self.more, self.buttons, self.marks,
+        for w in (self.result, self.explain, self.more_area, self.buttons, self.marks,
                   self.deep_area):
             w.hide()
+        self.more_area.verticalScrollBar().setValue(0)
         self.deep.clear()
         self._explain_state("ask")
         self.owed = 0
@@ -775,9 +783,9 @@ class LessonWindow(QWidget):
             self._flag()
         elif key == Qt.Key.Key_K and self.known_button.isVisible():
             self._toggle_known()
-        elif key in SCROLL_KEYS and self.deep_area.isVisible():
-            # The AI's explanation scrolls from the keyboard too.
-            self.deep_area.verticalScrollBar().triggerAction(SCROLL_KEYS[key])
+        elif key in SCROLL_KEYS and (self.deep_area.isVisible() or self.more_area.isVisible()):
+            area = self.deep_area if self.deep_area.isVisible() else self.more_area
+            area.verticalScrollBar().triggerAction(SCROLL_KEYS[key])
         else:
             super().keyPressEvent(event)
 
@@ -830,7 +838,12 @@ class LessonWindow(QWidget):
 
     def _toggle_more(self) -> None:
         if self.answered and self.lesson and self.more_button.isEnabled():
-            self.more.setVisible(not self.more.isVisible())
+            if self.more_area.isVisible():
+                self.more_area.hide()
+            else:
+                height = self.more.heightForWidth(self.explain.width())
+                self.more_area.setFixedHeight(min(DEEP_HEIGHT, max(24, height + 4)))
+                self.more_area.show()
             self.layout().activate()   # size now, so placing in the corner is exact
             self._place()
 

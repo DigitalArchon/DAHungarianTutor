@@ -306,6 +306,41 @@ def test_a_spelling_is_one_card_with_every_meaning_and_accents_matter(conn, tmp_
     assert "fortress" in accepted("vár")[0]
 
 
+def test_linked_meanings_are_visible_searchable_and_used_in_both_directions(conn, tmp_path, qapp):
+    from dateacher.gui import word_list
+    from dateacher.gui.media import PictureFetcher
+
+    importer.import_notes(conn, [easy(1, "vár", "to wait", deck="A"),
+                                 easy(2, "kastély", "castle", deck="A")], NoMedia(), tmp_path)
+    primary = word(conn, "A", "vár")["id"]
+    corrections.accept_answer(conn, primary, "castle", english=True)
+    importer.import_notes(conn, [easy(3, "vár", "castle", deck="B")], NoMedia(), tmp_path)
+    member = word(conn, "B", "vár")["id"]
+    corrections.accept_answer(conn, member, "caslte", english=True)
+    corrections.set_fields(conn, member, {"meanings": ["castle", "fortress"]}, "user")
+    item = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                        (primary,)).fetchone()[0]
+    lesson = lessons.build(conn, item)
+    assert "Also: castle; fortress" in lesson.more
+    assert "caslte" in lesson.accepted and "caslte" not in lesson.explanation
+    assert "Also: castle; fortress" in lessons.build_phrase(conn, primary).more
+    other = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='en_hu'",
+                         (word(conn, "A", "kastély")["id"],)).fetchone()[0]
+    assert lessons.rival(conn, lessons.build(conn, other), "vár") == "vár"
+
+    wl = word_list.WordListWindow(conn, PictureFetcher(conn))
+    wl.refresh()
+    wl.search.setText("castle")
+    assert wl.proxy.rowCount() == 2
+    wl.search.setText("fortress")
+    assert wl.proxy.rowCount() == 1
+    wl.detail.show_word(primary)
+    assert "Also accepted: castle; fortress" in wl.detail.body.text()
+    decks.remove(conn, "B")
+    assert lessons.build(conn, item).accepted == ["to wait", "castle"]
+    assert lessons.rival(conn, lessons.build(conn, other), "vár") is None
+
+
 def test_anki_history_on_a_later_import_can_start_a_shared_word(two_decks, tmp_path):
     conn = two_decks
     primary = word(conn, db.OUR_DECK, "ház")["id"]

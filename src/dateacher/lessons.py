@@ -146,23 +146,38 @@ def unsure(conn: sqlite3.Connection, names: list[str]) -> list[str]:
     return [n for n in names if n in found]
 
 
-def other_meanings(conn: sqlite3.Connection, v: sqlite3.Row) -> list[str]:
-    """What the other decks with this spelling say it means, where the card is an
-    imported one (ours give every common meaning already, in our own words): a word
-    spelt like another is one card, and none of its meanings is hidden."""
-    if v["deck"] == db.OUR_DECK:
-        return []
-    have = {textnorm.normalize_answer(m) for m in [v["en"], *json.loads(v["meanings"])]}
-    out = []
-    for en, meanings in conn.execute(
-            "SELECT m.en, m.meanings FROM card_links l JOIN vocab m ON m.id=l.member "
-            "WHERE l.card=? ORDER BY m.id", (v["id"],)):
-        for m in [en, *json.loads(meanings)]:
+def card_meanings(conn: sqlite3.Connection, v: sqlite3.Row) -> tuple[list[str], list[str]]:
+    """Meanings to show and extra answers accepted by the grader. A grader-only
+    answer can be a typo, but when another deck teaches it, show it. Built-in
+    cards use only built-in sources."""
+    def source(row):
+        graded = corrections.grader_meanings(conn, row["deck"], row["key"])
+        hidden = {g.casefold() for g in graded}
+        meanings = [m for m in json.loads(row["meanings"]) if m.casefold() not in hidden]
+        return meanings, graded
+
+    meanings, graded = source(v)
+    meanings = meanings or [v["en"]]
+    have = {textnorm.normalize_answer(m) for m in [v["en"], *meanings]}
+    for row in conn.execute(
+            "SELECT m.deck, m.key, m.en, m.meanings FROM card_links l "
+            "JOIN vocab m ON m.id=l.member WHERE l.card=? ORDER BY m.id", (v["id"],)):
+        if v["deck"] == db.OUR_DECK and row["deck"] != db.OUR_DECK:
+            continue
+        linked, extra = source(row)
+        graded.extend(extra)
+        for m in [row["en"], *linked]:
             key = textnorm.normalize_answer(m)
             if m.strip() and key not in have:
                 have.add(key)
-                out.append(m)
-    return out
+                meanings.append(m)
+    extras = []
+    for m in graded:
+        key = textnorm.normalize_answer(m)
+        if key not in have:
+            have.add(key)
+            extras.append(m)
+    return meanings, extras
 
 
 def _study_item(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row:
@@ -193,11 +208,7 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
             return course_lessons.build_question(conn, item_id)
         return course_lessons.build_sentence(conn, item_id, new=new)
     v = _vocab(conn, item["ref_id"])
-    # What the AI grader accepted counts as right but isn't shown: it lets typos pass.
-    graded = corrections.grader_meanings(conn, v["deck"], v["key"])
-    hidden = {g.casefold() for g in graded}
-    meanings = [m for m in json.loads(v["meanings"]) if m.casefold() not in hidden] or [v["en"]]
-    meanings += [m for m in other_meanings(conn, v) if m.casefold() not in hidden]
+    meanings, graded = card_meanings(conn, v)
     variants = json.loads(v["hu_variants"])
     examples = json.loads(v["examples"])
     pos = v["pos"]
@@ -208,7 +219,7 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
 
     more = []
     if also:
-        more.append("Also: " + "; ".join(also[:6]))
+        more.append("Also: " + "; ".join(also))
     if v["forms"]:
         more.append(f"Forms: {v['forms']}")
     more_audio = [""] * len(more)
@@ -497,10 +508,10 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
     more = [f"{ex['hu']} — {ex.get('en', '')}" for ex in examples[:3]]
     more_audio = [ex.get("audio", "") for ex in examples[:3]]
     more_unsure = [bool(ex.get("audio") and ex.get("audio_unsure")) for ex in examples[:3]]
-    hidden = {g.casefold() for g in corrections.grader_meanings(conn, v["deck"], v["key"])}
-    meanings = [m for m in json.loads(v["meanings"]) if m.casefold() not in hidden]
-    if len(meanings) > 1:
-        more.insert(0, "Also: " + "; ".join(meanings[1:5]))
+    meanings, _ = card_meanings(conn, v)
+    also = _distinct([v["en"], *meanings])[1:]
+    if also:
+        more.insert(0, "Also: " + "; ".join(also))
         more_audio.insert(0, "")
         more_unsure.insert(0, False)
     audio = _audio(conn, v)
@@ -650,9 +661,11 @@ def rival(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> str | None:
         return None
     wanted = _english([lesson.en])
     for row in conn.execute(
-            "SELECT id, hu, en, meanings FROM study_vocab WHERE (key=? OR key LIKE ?) AND id != ?",
-            (key, key + "#%", lesson.vocab_id)):
-        if wanted & _english([row["en"], *json.loads(row["meanings"])]):
+            "SELECT id, deck, key, hu, en, meanings FROM study_vocab "
+            "WHERE key IN (?, ?) AND id != ?",
+            (key, key + "#verb", lesson.vocab_id)):
+        meanings, _ = card_meanings(conn, row)
+        if wanted & _english([row["en"], *meanings]):
             return row["hu"]
     return None
 

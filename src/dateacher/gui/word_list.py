@@ -102,11 +102,18 @@ class WordModel(QAbstractTableModel):
                           AND f.resolution IS NULL) AS flagged
                FROM {source} ORDER BY intro_order, {card}, v.id != {card}, v.id""")]
         contributors = {}
-        for card_id, deck_name in self.conn.execute(
-                "SELECT l.card, v.deck FROM card_links l JOIN vocab v ON v.id=l.member"):
+        linked_english = {}
+        for card_id, deck_name, en, meanings in self.conn.execute(
+                "SELECT l.card, v.deck, v.en, v.meanings FROM card_links l "
+                "JOIN vocab v ON v.id=l.member"):
             contributors.setdefault(card_id, set()).add(deck_name)
+            if not self.copies:
+                linked_english.setdefault(card_id, []).extend([en, *json.loads(meanings)])
         for n, r in enumerate(self.rows):
             r["contributors"] = contributors.get(r["card"], ())
+            if r["card"] in linked_english and r["deck"] != db.OUR_DECK:
+                r["search"] += " " + textnorm.strip_accents(
+                    " ".join(linked_english[r["card"]])).casefold()
             r["n"] = n                                  # the order with no column chosen
             _set_status(r, now)
         self._sorted()
@@ -445,10 +452,8 @@ class WordDetail(QFrame):
                  + "</p>"]
         if v["note"]:
             parts.append(f"<p><i>{e(v['note'])}</i></p>")
-        graded = {g.casefold()
-                  for g in corrections.grader_meanings(self.conn, v["deck"], v["key"])}
-        meanings = [m for m in json.loads(v["meanings"])
-                    if m.casefold() != v["en"].casefold() and m.casefold() not in graded]
+        meanings, _ = lessons.card_meanings(self.conn, v)
+        meanings = [m for m in meanings if m.casefold() != v["en"].casefold()]
         if meanings:
             parts.append(f"<p>Also accepted: {e('; '.join(meanings))}</p>")
         variants = json.loads(v["hu_variants"])

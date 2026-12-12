@@ -308,6 +308,22 @@ def test_lesson_record_survives_reimport_shape(ctl):
     assert any("Forms" in m for m in lesson.more)
 
 
+def test_long_lists_of_linked_meanings_can_be_read_to_the_end(ctl, qtbot):
+    w = ctl.window
+    meanings = [f"meaning number {i}" for i in range(100)]
+    ctl.conn.execute("UPDATE vocab SET meanings=? WHERE key='kutya' AND deck!='MagyarOK+'",
+                     (json.dumps(meanings),))
+    assert ctl.show_lesson()
+    w.answer.insert("kutya")
+    qtbot.keyClick(w.answer, Qt.Key.Key_Return)
+    qtbot.keyClick(w, Qt.Key.Key_M)
+    assert w.more.isVisible() and meanings[-1] in w.more.text()
+    scroll = w.more_area.verticalScrollBar()
+    qtbot.waitUntil(lambda: scroll.maximum() > 0)
+    qtbot.keyClick(w, Qt.Key.Key_End)
+    assert scroll.value() == scroll.maximum()
+
+
 def test_mp3_recordings_load(qapp, qtbot):
     """Decks' recordings are MP3; Qt's format list omits it, but FFmpeg plays it."""
     from pathlib import Path
