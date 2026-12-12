@@ -14,6 +14,9 @@ What each version of DAHungarianTutor brought, newest first.
   it: on a laptop-sized screen its buttons used to end up below the taskbar.
 - In conversation practice, the reply box has the cursor when a scene starts
   and after each turn, so what you type answers the character.
+- A new grammar point's first lesson shows how the point works (its endings and
+  forms) before you answer: the present tense asked for 'they' with the -nak/-nek
+  endings out of sight under More.
 - The Windows installer isn't signed: README and the manual say how to unblock
   it, or get past Windows' warning.
 

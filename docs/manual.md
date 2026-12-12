@@ -426,8 +426,10 @@ never invents rules): fill in an ending (*___ lakom. (Budapest)* gives
 *Budapesten*), fill in a verb form, translate, or change a sentence (to the
 formal "you", or another tense). Every exercise says exactly what to do ("Put
 Győr (a city) in the blank with the ending for 'in' (-ban or -ben)"; the whole
-sentence typed counts too), and its hint and explanation are in plain words. A
-wrong ending is told what it means ("*Házba* means 'into'; for 'in', it's
+sentence typed counts too), and its hint and explanation are in plain words. The
+first exercise of a new grammar point shows how the point works below the
+instruction (its endings and forms), so you can answer before you've practised
+it. A wrong ending is told what it means ("*Házba* means 'into'; for 'in', it's
 *házban*").
 
 Before you ever see an exercise the AI wrote:
