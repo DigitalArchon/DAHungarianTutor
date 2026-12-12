@@ -39,6 +39,7 @@
           en: "One coffee, please."
           also: ["Egy kávét kérek szépen.", "Egy kávét, kérem.", "Kérek egy kávét.",
                  "Szeretnék egy kávét.", "Egy kávét szeretnék.",
+                 "Szeretnék egy kávét, kérem.", "Csak egy kávét kérek.",
                  "Egy kávét, legyen szíves."]
           shown: false
           next: here_one
@@ -46,7 +47,7 @@
           en: "Two coffees, please."
           also: ["Két kávét kérek szépen.", "Két kávét, kérem.", "Kérek két kávét.",
                  "Szeretnék két kávét.", "Két kávét szeretnék.",
-                 "Két kávét, legyen szíves."]
+                 "Szeretnék két kávét, kérem.", "Két kávét, legyen szíves."]
           shown: false
           next: here_two
       fixes:
@@ -63,13 +64,17 @@
           en: "One, thank you."
           also: ["Egyet.", "Egyet kérek.", "Egyet, kérem.", "Egy kávét kérek.",
                  "Egyet kérek, köszönöm.", "Egyet szeretnék.", "Egy kávét szeretnék.",
-                 "Szeretnék egy kávét.", "Egyet, köszi."]
+                 "Szeretnék egy kávét.", "Szeretnék egy kávét, kérem.", "Csak egy kávét kérek.",
+                 "Kérek egy kávét.", "Egy kávét, kérem.", "Egy kávét kérek szépen.",
+                 "Egy kávét, legyen szíves.", "Egyet, köszi."]
           next: here_one
         - hu: "Kettőt, köszönöm."
           en: "Two, thank you."
           also: ["Kettőt.", "Kettőt kérek.", "Kettőt, kérem.", "Két kávét kérek.",
                  "Kettőt kérek, köszönöm.", "Kettőt szeretnék.", "Két kávét szeretnék.",
-                 "Szeretnék két kávét.", "Kettőt, köszi."]
+                 "Szeretnék két kávét.", "Szeretnék két kávét, kérem.", "Kérek két kávét.",
+                 "Két kávét, kérem.", "Két kávét kérek szépen.", "Két kávét, legyen szíves.",
+                 "Kettőt, köszi."]
           next: here_two
       fixes:
         - said: ["Egy, köszönöm.", "Egy.", "Egy kérek."]

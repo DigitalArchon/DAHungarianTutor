@@ -131,7 +131,9 @@ def test_the_window_plays_it_without_any_ai(conn, qtbot):
 
 # What the lessons teach works where a learner would say it.
 @pytest.mark.parametrize("order, then", [
-    ("Szeretnék egy kávét.", "Tessék, egy kávé."),          # first step 64
+    ("Szeretnék egy kávét.", "Tessék, egy kávé."),
+    ("Szeretnék egy kávét, kérem.", "Tessék, egy kávé."),
+    ("Csak egy kávét kérek.", "Tessék, egy kávé."),
     ("Egy kávét kérek.", "Tessék, egy kávé."),              # first step 3
     ("Egy kávét kérek szépen.", "Tessék, egy kávé."),       # the number said: one
     ("Jó napot kívánok! Szeretnék egy kávét.", "Tessék, egy kávé."),
@@ -146,6 +148,19 @@ def test_every_taught_way_of_ordering_works(cafe, order, then):
     run.start(c)
     lines, _ = said(run, c, order)
     assert lines[-1] == ("character", then) and not c.corrections
+
+
+def test_a_numbered_order_also_answers_how_many(cafe):
+    run, _ = cafe
+    for reply in run.step.replies:
+        if reply.next in ("here_one", "here_two"):
+            for order in (reply.hu, *reply.also):
+                c = conversation.Conversation(run.script.scenario())
+                scene = scripted.Run(run.script)
+                scene.start(c)
+                said(scene, c, "Kávét kérek.")
+                said(scene, c, order)
+                assert scene.step.key == reply.next and not c.corrections, order
 
 
 def test_what_doesnt_fit_says_how_to_go_on_not_that_it_is_wrong(cafe):
