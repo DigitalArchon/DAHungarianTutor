@@ -50,5 +50,12 @@ def test_a_sentence_heard_back_counts_case_and_punctuation_aside():
     assert build_voices.heard_ratio("Szia! Hogy vagy?", "szia, hogy vagy") == 1.0
     assert build_voices.heard_ratio("Egy kávét kérek.", "Egy kávét kérek!") == 1.0
     assert build_voices.heard_ratio("Holnap megyünk.", "Holnap mentünk.") < build_voices.GOOD
+    # A number in figures is the number said.
+    assert build_voices.heard_ratio("Elmúltam tizennyolc.", "Elmúltam 18.") == 1.0
+    assert build_voices.heard_ratio("Negyvenen voltak jelen.", "40-en voltak jelen.") == 1.0
+    # An abbreviation is said in full.
+    assert build_voices.spoken("A bolt 100 m-re van.") == "A bolt 100 méterre van."
+    assert build_voices.spoken("Kérek 500 g kenyeret.") == "Kérek 500 gramm kenyeret."
+    assert build_voices.spoken("tv") == "tévé" and build_voices.spoken("Ma meg.") == "Ma meg."
     assert build_voices.clip_name("reka", "ház").startswith("tts-reka-")
     assert build_voices.clip_name("reka", "ház") != build_voices.clip_name("levente", "ház")

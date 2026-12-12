@@ -17,11 +17,12 @@ study.
   screen at random gaps through the day. It waits while you're away, comes as a
   quiet notification during a film or a game, and stays out of the way while you
   study in another of its windows.
-- **Its own deck, ready to go.** 4,000 words in the order a learner needs them,
-  after the first steps (greetings, please and thank you, ordering a coffee),
-  each with a clear meaning, its endings, notes and real example sentences;
-  1,750 of them recorded by native speakers, and 562 with a picture. The FSI
-  course's words and sentences come with their recordings too.
+- **Its own deck, ready to go.** Over 4,100 words in the order a learner needs
+  them, after the first steps (greetings, please and thank you, ordering a
+  coffee), each with a clear meaning, its endings, notes and real example
+  sentences; 1,750 of them recorded by native speakers, the rest and every
+  example sentence spoken by natural computer voices, and 562 with a picture.
+  The FSI course's words and sentences come with their recordings too.
 - **Grammar in plain words.** 14 short grammar lessons explain the endings,
   verbs and word order with examples, with questions as you go. Grammar
   questions then come in your lessons, built from words you already know, and

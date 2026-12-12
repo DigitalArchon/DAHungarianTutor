@@ -18,6 +18,18 @@ What each version of DAHungarianTutor brought, newest first.
 - **Words: one row a word, or every copy**: a word that is in several decks is
   one card, and one row in Words. **Show all copies** lists each deck's copy, to
   compare what each says.
+- **167 new cards**: the essential verbs with their prefixes (rábeszél,
+  utánajár, beszól…) and everyday words and patterns a textbook teaches early
+  (olyan…, mint; részt vesz; apuka…), written for the app like the rest of the
+  deck.
+- **Every word and example sentence can be heard**: the deck's words without a
+  native speaker's recording have two natural computer voices (Réka and
+  Levente, Microsoft's MAI-Voice 2.1), and every example sentence has one, each
+  checked by listening back. A play mark before an example (in More, and in
+  Words) plays it.
+- **Everyday words sooner**: words for people, work, the town and the day
+  (főnök, fodrász, pályaudvar, tegnapelőtt, esernyő…) now come among the first
+  words instead of after the 2,500th.
 - **MagyarOK A1+ & A2+ and the Essential Verbs PDF are no longer imported**: the
   app's own deck has what was worth having from them. Found in the add-ons
   folder, they are left alone, and the import says why. If you imported them

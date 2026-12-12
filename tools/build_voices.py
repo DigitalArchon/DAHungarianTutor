@@ -76,6 +76,22 @@ def fsi_keys() -> set[str]:
     return {textnorm.normalize_answer(r.get("hu", "")) for r in rows if r.get("hu")}
 
 
+# What a person says for what a card shows: an abbreviation read out in full (a voice
+# would spell it or leave it out: "A ház 10 m magas" came back as "tíz magas").
+SAID_WORDS = {"m": "méter", "tv": "tévé", "sms": "esemes"}
+_SAID = [(re.compile(r"(\d) m-re\b"), r"\1 méterre"), (re.compile(r"(\d) m\b"), r"\1 méter"),
+         (re.compile(r"(\d) g\b"), r"\1 gramm")]
+
+
+def spoken(text: str) -> str:
+    """The words a voice is given for `text` (what a card shows)."""
+    if text in SAID_WORDS:
+        return SAID_WORDS[text]
+    for pattern, said in _SAID:
+        text = pattern.sub(said, text)
+    return text
+
+
 def clip_name(voice: str, text: str) -> str:
     digest = hashlib.sha256(f"{VOICES[voice]}\0{text}".encode()).hexdigest()[:16]
     return f"tts-{voice}-{digest}.mp3"
@@ -111,9 +127,23 @@ def _plain(text: str) -> str:
     return " ".join(text.split())
 
 
+# A number said in words: a transcriber writes it in figures ("tizennyolc" -> "18",
+# "negyvenen" -> "40-en"), so neither counts against a take.
+_NUMBER = re.compile(r"^(nulla|egy|kettő|két|három|négy|öt|hat|hét|nyolc|kilenc|tíz|tizen|"
+                     r"húsz|huszon|harminc|negyven|ötven|hatvan|hetven|nyolcvan|kilencven|"
+                     r"száz|ezer|millió)+[a-záéíóöőúüű]{0,6}$")
+
+
+_FIGURES = re.compile(r"\d[\d:.,]*(?:-?[a-záéíóöőúüű]{1,5}\b)?")   # 18, 40-en, 2:30
+
+
 def heard_ratio(said: str, heard: str) -> float:
     """How close what was heard is to what was written: case, punctuation and spacing
-    aside."""
+    aside, and numbers (a transcriber writes them in figures, a deck in words)."""
+    said, heard = said.casefold(), heard.casefold()
+    if re.search(r"\d", said + heard):
+        said, heard = (" ".join(w for w in _plain(_FIGURES.sub(" ", t)).split()
+                                if not _NUMBER.match(w)) for t in (said, heard))
     return difflib.SequenceMatcher(None, _plain(said), _plain(heard)).ratio()
 
 
@@ -174,9 +204,14 @@ def record_one(job: dict, index: Index) -> dict:
     with tempfile.TemporaryDirectory() as work:
         for n, speaker in enumerate(tries):
             wav = Path(work) / f"{n}.wav"
-            _speak(text, speaker, wav)
-            heard = _hear(wav)
-            ratio = heard_ratio(text, heard)
+            _speak(spoken(text), speaker, wav)
+            try:
+                heard = _hear(wav)
+            except Exception:
+                if job["kind"] != "word":
+                    raise
+                heard = ""        # too short to transcribe ("á"): kept, listed to hear
+            ratio = heard_ratio(spoken(text), heard)
             if best is None or ratio > best["ratio"]:
                 take = hashlib.sha256(f"{speaker}\0{text}\0{n}".encode()).hexdigest()[:20]
                 mp3 = CACHE / "clips" / f"{take}.mp3"
@@ -228,8 +263,9 @@ def report() -> list[dict]:
     out = []
     for job in plan():
         got = index.get(job["voice"], job["text"])
-        if got and got["ratio"] < GOOD:
-            out.append({**job, **got})
+        ratio = heard_ratio(spoken(job["text"]), got["heard"]) if got else 1.0
+        if ratio < GOOD:
+            out.append({**job, **got, "ratio": round(ratio, 3)})
     return out
 
 

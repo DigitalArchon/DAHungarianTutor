@@ -50,7 +50,26 @@ def test_every_recording_has_one_credit_line():
     shipped = sorted(p.name for p in (RESOURCES / "deck_audio").glob("*.mp3"))
     assert sorted(credited) == shipped
     # (só, salt, and the loanword show sound alike: one recording for both)
-    assert sorted({a for row in deck_rows() for a in row.get("audio", [])}) == shipped
+    people = {a for row in deck_rows() for a in row.get("audio", []) if not a.startswith("tts-")}
+    assert sorted(people) == shipped
+
+
+def test_every_computer_voice_is_one_a_card_or_example_plays_and_is_said_so():
+    """deck_voices/: the voices made for the deck (tools/build_voices.py), each used by a
+    card or an example, each card's after any person's recording."""
+    assert "MAI-Voice 2.1" in (RESOURCES / "deck_voices_credits.txt").read_text("utf-8")
+    shipped = {p.name for p in (RESOURCES / "deck_voices").glob("*.mp3")}
+    assert all(re.fullmatch(r"tts-(reka|levente)-[0-9a-f]{16}\.mp3", n) for n in shipped)
+    used = set()
+    for row in deck_rows():
+        audio = row.get("audio", [])
+        voices = [a for a in audio if a.startswith("tts-")]
+        assert audio[len(audio) - len(voices):] == voices, row["id"]     # people first
+        used.update(voices)
+        used.update(e["audio"] for e in row["examples"] if e.get("audio"))
+    assert used == shipped
+    assert "MAI-Voice" in json.loads((RESOURCES / "deck.jsonl").read_text(
+        "utf-8").splitlines()[0])["credits"]
 
 
 def test_the_fsi_items_name_the_course_they_come_from():
