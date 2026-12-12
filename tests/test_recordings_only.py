@@ -18,8 +18,9 @@ class Media:
         return b"ID3" + name.encode()
 
 
-def entry(nid, hu, en, audio):
-    return note(nid, "Basic", DICT, {"Front": f"{hu}[sound:{audio}]", "Back": en})
+def entry(nid, hu, en, audio, picture=""):
+    return note(nid, "Basic", DICT, {"Front": f"{hu}[sound:{audio}]",
+                                     "Back": en + (f'<img src="{picture}">' if picture else "")})
 
 
 def _import(conn, tmp_path, notes):
@@ -32,13 +33,20 @@ def words(conn):
 
 def test_its_recordings_go_onto_your_words_and_nothing_else(conn, tmp_path):
     _import(conn, tmp_path, [easy(1, "kutya", "dog"), easy(2, "macska", "cat")])
-    got = _import(conn, tmp_path, [entry(10, "kutya", "hound, cur", "kutya.mp3"),
+    items = conn.execute("SELECT count(*) FROM items").fetchone()[0]
+    got = _import(conn, tmp_path, [entry(10, "kutya", "hound, cur", "kutya.mp3", "kutya.jpg"),
                                    entry(11, "fiáker", "hackney carriage", "fiaker.mp3")])
     w = words(conn)
     assert set(w) == {"kutya", "macska"}                     # no fiáker
     assert len(json.loads(w["kutya"]["audio"])) == 1
     assert "hound" not in w["kutya"]["meanings"] and w["kutya"]["en"] == "dog"
+    assert json.loads(w["kutya"]["images"]) == []            # its pictures aren't taken
     assert got.words_new == 0
+    # No card of its own anywhere: no lessons, no source, nothing in the Words list.
+    assert conn.execute("SELECT count(*) FROM items").fetchone()[0] == items
+    assert conn.execute("SELECT count(*) FROM vocab_sources WHERE origin=?",
+                        (DICT,)).fetchone()[0] == 0
+    assert conn.execute("SELECT count(*) FROM study_vocab").fetchone()[0] == 2
     # Kept with its word: a later import of another deck keeps the recording.
     _import(conn, tmp_path, [easy(3, "ló", "horse")])
     assert len(json.loads(words(conn)["kutya"]["audio"])) == 1
