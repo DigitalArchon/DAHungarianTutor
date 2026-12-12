@@ -146,24 +146,6 @@ def test_a_question_without_an_answer_key_is_graded_from_the_text(conn, tmp_path
     assert "A pilóta repül." in lesson.ai_task
 
 
-def test_a_books_own_words_are_a_deck_of_their_own_and_stay_on_a_reimport(conn, tmp_path):
-    from conftest import core100
-    from dateacher.__main__ import _NoMedia, course_notes
-    from dateacher.anki import importer
-    c = course(tmp_path)
-    c.words = [("kimegy", "to go out"), ("kutya", "dog")]
-    importer.import_notes(conn, [core100(1, "kutya", "dog")], _NoMedia(), tmp_path)
-    importer.import_notes(conn, course_notes(c), _NoMedia(), tmp_path, builtin=True)
-    assert course_notes(c)[0].note_id == course_notes(c)[0].note_id < 0     # stable
-    rows = conn.execute("SELECT v.key, count(*) FROM vocab v JOIN vocab_sources s ON "
-                        "s.vocab_id=v.id GROUP BY v.id ORDER BY v.key").fetchall()
-    # The book and the other deck each supply a source for the same card.
-    assert conn.execute("SELECT count(*) FROM study_vocab WHERE key='kutya'").fetchone()[0] == 1
-    assert [tuple(r) for r in rows] == [("kimegy", 1), ("kutya", 1), ("kutya", 1)]
-    importer.import_notes(conn, [core100(1, "kutya", "dog")], _NoMedia(), tmp_path)
-    assert conn.execute("SELECT 1 FROM vocab WHERE key='kimegy'").fetchone()   # kept
-
-
 def test_the_stories_window_lists_texts_and_shows_sentences(conn, tmp_path, qtbot):
     from dateacher.gui.course_window import BLOCK, CourseWindow
     with conn:

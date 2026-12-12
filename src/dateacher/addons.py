@@ -59,6 +59,9 @@ class Addon:
     phrasebook: str = ""          # its name, as courses/phrasebook.py identifies it
     # Its deck's lessons are another course's (MagyarOK's): they come in that order.
     lessons_as: str = ""
+    # No longer imported (what DAHungarianTutor's own deck has replaced it with): found,
+    # it is left alone and the learner told why, as the FSI deck is.
+    retired: str = ""
 
     def has_deck(self, deck: str) -> bool:
         return any(deck.startswith(d[:-1]) if d.endswith("*") else deck == d
@@ -76,6 +79,11 @@ def catalogue() -> list[Addon]:
     return _CATALOGUE
 
 
+def offered() -> list[Addon]:
+    """The add-ons the Add-ons panel lists: not the retired ones."""
+    return [a for a in catalogue() if not a.retired]
+
+
 def by_id(addon_id: str) -> Addon | None:
     return next((a for a in catalogue() if a.id == addon_id), None)
 
@@ -83,6 +91,19 @@ def by_id(addon_id: str) -> Addon | None:
 def for_deck(deck: str) -> Addon | None:
     """The add-on an Anki deck (its top-level name) belongs to."""
     return next((a for a in catalogue() if a.has_deck(deck)), None)
+
+
+def without_retired(notes: list) -> tuple[list, list[str]]:
+    """The notes that aren't a retired add-on's, and why each retired one found isn't
+    imported (a collection can hold MagyarOK's deck beside decks of the learner's own)."""
+    kept, why = [], {}
+    for n in notes:
+        addon = for_deck(n.cards[0].deck.split("::")[0]) if n.cards else None
+        if addon is not None and addon.retired:
+            why[addon.id] = addon.retired
+        else:
+            kept.append(n)
+    return kept, list(why.values())
 
 
 def for_phrasebook(name: str) -> Addon | None:

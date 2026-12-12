@@ -228,8 +228,10 @@ Everything works from the keyboard:
 3. **Within a level, common words first**, counting every form of a word for it
    (*megyek*, *ment* and *menni* all count for *megy*). A phrase comes a little
    after its rarest word, so you've met its words first.
-4. **A course whose decks are numbered lessons** (MagyarOK's "A1+: 5. Lecke")
-   guides the order: its words keep their lesson's place.
+4. **A course whose decks are numbered lessons** ("Lesson 5", "Unit 2") guides
+   the order: its words keep their lesson's place. MagyarOK 1's useful
+   expressions come in the textbook's chapter order, the first chapter's
+   classroom phrases first.
 
 The order is worked out again by itself after an import or when new words
 arrive. A **useful phrase** comes in the first lesson after the morning, to try
@@ -540,8 +542,16 @@ only what's new or changed.
 
 Only add-ons that add something are listed: each was measured for what it gives
 the words you'll actually study. **The Hungarian Dictionary**, for example,
-adds native recordings to matching cards. When your words change,
-importing the folder again gives the new ones their recordings.
+adds native recordings to matching cards and nothing else: none of its words
+become cards. When your words change, importing the folder again gives the new
+ones their recordings.
+
+Two are **no longer imported**, because DAHungarianTutor's own deck now has
+what was worth having from them: the **MagyarOK A1+ & A2+** Anki deck (its
+recordings are computer voices, and our cards are fuller) and the **10+5 Most
+Essential Hungarian Verbs** PDF (its verbs and their prefixed forms are our own
+cards now). Found in your add-ons folder or chosen in **Import decks and
+courses…**, they are left alone, and the import says why.
 
 **MagyarOK 1's useful expressions** (the English PDF of the textbook's *hasznos
 kifejezések*, which comes with one of MagyarOK's subscriptions,
@@ -588,8 +598,8 @@ corrected is never removed by an import. Before each import the word list is
 checked and copied aside (the last three copies are kept, in `backups/`).
 
 **Courses you own** (Catch Budapest's *Hungarian Short Stories* and *Smart
-Hungarian Audio Course* zips, as downloaded, and their *Most Essential Hungarian
-Verbs* PDF) are read from your files and never shipped with DAHungarianTutor:
+Hungarian Audio Course* zips, as downloaded) are read from your files and never
+shipped with DAHungarianTutor:
 
 - their Anki decks are imported like any other;
 - each text's sentences come with their translation and word-by-word line, and

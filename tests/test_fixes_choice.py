@@ -16,9 +16,10 @@ from test_addons import make_apkg
 def folder(tmp_path, monkeypatch):
     f = tmp_path / "Hungarian"
     f.mkdir()
-    make_apkg(f / "mok.apkg", {"MagyarOK+": [("kutya", "dog"), ("macska", "cat")]})
+    make_apkg(f / "stories.apkg", {"Hungarian Short Stories": [("kutya", "dog"),
+                                                                ("macska", "cat")]})
     monkeypatch.setattr(addons, "_FIXES", [
-        {"key": "kutya", "fields": {"note": "Our fix for kutya."}, "for": ["magyarok"],
+        {"key": "kutya", "fields": {"note": "Our fix for kutya."}, "for": ["shortstories"],
          "source": "ai-review"}])
     monkeypatch.setattr(addons, "fixes", lambda: addons._FIXES)
     monkeypatch.setattr(catchbudapest, "identify", lambda path, workdir: None)
@@ -34,7 +35,8 @@ def emitted(monkeypatch):
 def test_a_folder_scan_says_which_add_ons_have_fixes_and_imports_nothing(folder, monkeypatch):
     out = emitted(monkeypatch)
     assert main(["import-folder", str(folder), "--scan-only", "--no-pictures"]) == 0
-    assert {"recognised": [{"addon": "magyarok", "name": addons.by_id("magyarok").name,
+    assert {"recognised": [{"addon": "shortstories",
+                            "name": addons.by_id("shortstories").name,
                             "fixes": 1}]} in out
     with db.connect() as conn:
         assert conn.execute("SELECT count(*) FROM vocab").fetchone()[0] == 0
@@ -60,7 +62,7 @@ def test_the_fsi_course_in_the_add_ons_folder_is_said_to_be_built_in(folder, mon
 
 
 def test_an_add_on_imported_as_is_gets_none_of_our_fixes(folder, monkeypatch):
-    assert main(["import-folder", str(folder), "--no-pictures", "--as-is", "magyarok"]) == 0
+    assert main(["import-folder", str(folder), "--no-pictures", "--as-is", "shortstories"]) == 0
     conn = db.connect()
     assert conn.execute("SELECT note FROM vocab WHERE key='kutya'").fetchone()[0] == ""
     assert conn.execute("SELECT count(*) FROM vocab_overrides").fetchone()[0] == 0
@@ -71,17 +73,17 @@ def test_with_the_fixes_they_are_its_decks_own(folder, monkeypatch):
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
     conn = db.connect()
     row = conn.execute("SELECT deck, note FROM vocab WHERE key='kutya'").fetchone()
-    assert tuple(row) == ("MagyarOK+", "Our fix for kutya.")
+    assert tuple(row) == ("Hungarian Short Stories", "Our fix for kutya.")
     assert [tuple(r) for r in conn.execute("SELECT deck, key FROM vocab_overrides")] == [
-        ("MagyarOK+", "kutya")]
+        ("Hungarian Short Stories", "kutya")]
     conn.close()
 
 
 def test_inspect_names_a_files_add_ons_and_refuses_the_fsi_course(folder, monkeypatch,
                                                                     tmp_path):
     out = emitted(monkeypatch)
-    assert main(["import-anki", "--file", str(folder / "mok.apkg"), "--inspect"]) == 0
-    assert out[0]["recognised"][0]["addon"] == "magyarok"
+    assert main(["import-anki", "--file", str(folder / "stories.apkg"), "--inspect"]) == 0
+    assert out[0]["recognised"][0]["addon"] == "shortstories"
     fake = make_apkg(tmp_path / "fsi.apkg", {"Hungarian FSI I Vocab and Basic Sentences":
                                              [("Jó napot!", "Good day!")]})
     monkeypatch.setattr(fsi, "_original", lambda: {
@@ -92,6 +94,45 @@ def test_inspect_names_a_files_add_ons_and_refuses_the_fsi_course(folder, monkey
     out.clear()
     assert main(["import-anki", "--file", str(fake), "--no-pictures"]) == 0    # nor imported
     assert out[0] == {"refused": fsi.REFUSED}
+
+
+def test_a_retired_add_on_is_refused_with_its_reason(folder, monkeypatch, tmp_path):
+    """MagyarOK's deck: no longer imported (our deck has what is worth learning from it),
+    by any way in, and said why; a collection's other decks still come in."""
+    why = addons.by_id("magyarok").retired
+    mok = make_apkg(tmp_path / "mok.apkg", {"MagyarOK+": [("egér", "mouse")]})
+    out = emitted(monkeypatch)
+    assert main(["import-anki", "--file", str(mok), "--inspect"]) == 0
+    assert out == [{"refused": why}, {"done": True}]
+    out.clear()
+    assert main(["import-anki", "--file", str(mok), "--no-pictures"]) == 0
+    assert out == [{"stage": "read", "done": 0, "total": 1},
+                   {"stage": "read", "done": 1, "total": 1}, {"refused": why}, {"done": True}]
+    both = make_apkg(tmp_path / "both.colpkg", {"MagyarOK+": [("egér", "mouse")],
+                                                "My own deck": [("ló", "horse")]})
+    out.clear()
+    assert main(["import-anki", "--file", str(both), "--no-pictures"]) == 0
+    assert {"refused": why} in out
+    (folder / "mok.apkg").write_bytes(mok.read_bytes())
+    out.clear()
+    assert main(["import-folder", str(folder), "--no-pictures"]) == 0
+    assert {"note": f"mok.apkg: {why}"} in out
+    with db.connect() as conn:
+        assert {r[0] for r in conn.execute("SELECT key FROM vocab")} == {"kutya", "macska",
+                                                                       "ló"}
+
+
+def test_the_verbs_pdf_is_refused_with_its_reason(tmp_path, monkeypatch):
+    why = addons.by_id("verbs").retired
+    pdf = tmp_path / "verbs.pdf"
+    pdf.write_bytes(b"%PDF")
+    monkeypatch.setattr(catchbudapest, "identify", lambda path, workdir: catchbudapest.VERBS)
+    out = emitted(monkeypatch)
+    assert main(["import-course", str(pdf), "--inspect"]) == 0
+    assert out == [{"refused": why}, {"done": True}]
+    out.clear()
+    assert main(["import-course", str(pdf), "--no-pictures"]) == 0
+    assert out == [{"refused": why}, {"done": True}]
 
 
 def test_the_question_ticks_each_add_on_and_unticked_means_as_is(qapp):

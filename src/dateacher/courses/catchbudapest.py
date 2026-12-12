@@ -7,8 +7,8 @@
                                    a Workbook (PDF)
   Smart Hungarian Audio Course     20 conversations in 3 speeds (MP3), the course
                                    material (PDF) and an Anki deck
-  The Most Essential Hungarian     one PDF: 15 verbs, their prefixed forms and
-  Verbs                            example sentences
+  The Most Essential Hungarian     one PDF: no longer imported (DAHungarianTutor's own
+  Verbs                            deck has its verbs); only recognised, to say so
 
 Sentences come in the order they are spoken, because audio is aligned to them.
 A story chapter's recording starts with the chapter heading (and the first
@@ -95,7 +95,6 @@ class Course:
     name: str
     texts: list[Text]
     decks: list[Path] = field(default_factory=list)     # extracted .apkg files
-    words: list[tuple[str, str]] = field(default_factory=list)   # (hu, en) outside the decks
 
 
 # ---- text clean-up ----------------------------------------------------------
@@ -996,83 +995,12 @@ def reading_summaries(sections: list[Section]) -> dict[tuple[int, int], str]:
 
 
 _VERB = re.compile(r"^\d+\s+Important Hungarian Verb\s*#\s*\d+\s*:\s*(.+)$", re.I)
-# "<verb> / <verb> (<where, what>) – <English> ...", sometimes quoted
-# ("“átszól” – ...") or with the space before the dash missing.
-_ENTRY = re.compile(r"^((?:[“\"])?[a-záéíóöőúüű][^–.]{0,80}?)\s*–\s+(.+)$")
 
 
-def verbs(sections: list[Section]) -> tuple[list[Text], list[tuple[str, str]]]:
-    """The verbs book: a text of example sentences per verb, and the verbs with
-    their prefixed forms as words (the verb's "Meaning:", and each
-    "<verb> / <verb> (<where, what>) – <English> ..." entry)."""
-    texts: list[Text] = []
-    words: list[tuple[str, str]] = []
-    current: Text | None = None
-    for sec in sections:
-        m = _VERB.match(sec.heading)
-        if m:
-            title = clean(m.group(1), hungarian=True)
-            head = title.split()[0].lower()
-            current = Text(f"verbs/{head}", VERBS, "examples", title, len(texts) + 1, [])
-            texts.append(current)
-            for part in _parts(sec.lines):
-                mm = re.match(r"^Meaning:\s*(.+)$", part.text)
-                if mm:
-                    words.append((title[0].lower() + title[1:], clean(mm.group(1))))
-                    break
-        if current is None:
-            continue
-        prefixes = "prefix" in sec.heading.lower()
-        for hu, lit, en in triplets(sec.lines):
-            mm = _ENTRY.match(hu.text) if prefixes and lit is None and not hu.italic else None
-            if mm:
-                head = re.sub(r"\s*/\s*", " / ", re.sub(r"[“”\"]", "", mm.group(1)))
-                words.append((clean(head, hungarian=True), clean(mm.group(2))))
-                continue
-            if lit is not None:
-                triple = (hu.text, lit.text, en.text if en else "")
-            elif hu.italic and en is not None:
-                pair = _sentence_groups(hu.lines)
-                if len(pair) != 2:
-                    continue
-                triple = (pair[0], pair[1], en.text)
-            else:
-                triple = _plain_triplet(hu.lines)
-                if triple is None:
-                    continue                    # an explanation
-            hu_text, literal, english = triple
-            if not _glossed(literal) and _glossed(english):
-                literal, english = english, literal     # the book swapped them
-            current.sentences.append(Sentence(clean(hu_text, hungarian=True), literal, english))
-    return [t for t in texts if t.sentences], words
-
-
-_GLOSSED = re.compile(r"\w-\w|\((?:acc|pl|inf|imp)\.\)|\[enhancement\]", re.I)
-
-
-def _glossed(text: str) -> bool:
-    """Whether a line reads like a literal translation ("store-into", "(acc.)")."""
-    return bool(_GLOSSED.search(text))
-
-
-def _sentence_groups(lines: list[Line]) -> list[str]:
-    """Lines grouped into the sentences they end (a line ending in . ? ! closes one)."""
-    groups: list[list[str]] = [[]]
-    for line in lines:
-        groups[-1].append(line.text)
-        if re.search(r"[.?!…]['’”\")]*$", line.text):
-            groups.append([])
-    return [clean(" ".join(g)) for g in groups if g]
-
-
-def _plain_triplet(lines: list[Line]) -> tuple[str, str, str] | None:
-    """A few of the verbs book's examples have the literal line in the same
-    plain style as the others: three sentences on lines of their own, the
-    middle one glossed."""
-    groups = _sentence_groups(lines)
-    if len(groups) != 3 or not _glossed(groups[1]):
-        return None
-    return groups[0], groups[1], groups[2]
+def is_verbs_book(data: bytes) -> bool:
+    """The verbs PDF (The 10+5 Most Essential Hungarian Verbs): a chapter a verb."""
+    lines = _pdf_lines(data, lambda title: bool(re.match(r"^\d+\s", title)))
+    return any(_VERB.match(sec.heading) for sec in sections_of(lines))
 
 
 # ---- reading a course as sold -----------------------------------------------
@@ -1091,16 +1019,16 @@ def _skip(entry: archive.Entry) -> bool:
 
 
 def read(path: Path, workdir: Path) -> Course:
-    """Read one course from what the user has: one of the zips as sold, an extracted folder of it,
-    or the verbs PDF. Binary parts (audio, decks) are extracted into workdir and referred to by
+    """Read one course from what the user has: one of the zips as sold, or an extracted
+    folder of it. Binary parts (audio, decks) are extracted into workdir and referred to by
     path there. Raises CourseError (a ValueError) with a plain message if it isn't one of these."""
     path = Path(path)
     workdir = Path(workdir)
     try:
         if path.is_file() and path.suffix.lower() == ".pdf":
-            if path.stat().st_size > MAX_PDF:
-                raise CourseError(f"{path.name} is larger than any course PDF")
-            return _read_verbs(path.read_bytes(), path.name)
+            raise CourseError(f"{path.name} isn't a course this app reads (the courses are "
+                              "the zips of Hungarian Short Stories and the Smart Hungarian "
+                              "Audio Course)")
         if not path.exists():
             raise CourseError(f"{path} doesn't exist")
         with archive.Tree(path, workdir, _wanted_zip) as tree:
@@ -1111,8 +1039,8 @@ def read(path: Path, workdir: Path) -> Course:
                     any("course_material" in e.name.lower() for e in entries):
                 return _read_audio_course(tree, entries, workdir)
             raise CourseError(f"{path.name} isn't one of the Catch Budapest courses this "
-                              "app knows (Hungarian Short Stories, Smart Hungarian Audio "
-                              "Course, or the verbs PDF)")
+                              "app knows (Hungarian Short Stories or the Smart Hungarian "
+                              "Audio Course)")
     except CourseError:
         raise
     except (archive.ArchiveError, pdftext.PdfError) as e:
@@ -1130,7 +1058,7 @@ def identify(path: Path, workdir: Path) -> str | None:
         if path.is_file() and path.suffix.lower() == ".pdf":
             if path.stat().st_size > MAX_PDF:
                 return None
-            return _read_verbs(path.read_bytes(), path.name).name
+            return VERBS if is_verbs_book(path.read_bytes()) else None
         with archive.Tree(path, Path(workdir), _wanted_zip) as tree:
             entries = [e for e in tree.entries if not _skip(e)]
             if any(e.name.lower().endswith(".epub") for e in entries):
@@ -1141,15 +1069,6 @@ def identify(path: Path, workdir: Path) -> str | None:
     except (CourseError, archive.ArchiveError, pdftext.PdfError, OSError):
         return None
     return None
-
-
-def _read_verbs(data: bytes, name: str) -> Course:
-    lines = _pdf_lines(data, lambda title: bool(re.match(r"^\d+\s", title)))
-    texts, words = verbs(sections_of(lines))
-    if not texts:
-        raise CourseError(f"{name} isn't the verbs book (The 15 Most Important Hungarian "
-                          "Words): no verb chapters in it")
-    return Course(VERBS, texts, [], words)
 
 
 def _decks(tree: archive.Tree, entries: list[archive.Entry], dest: Path,

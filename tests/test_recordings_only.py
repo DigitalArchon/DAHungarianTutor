@@ -72,7 +72,7 @@ def folder(tmp_path):
     from test_addons import make_apkg
     f = tmp_path / "Hungarian"
     f.mkdir()
-    make_apkg(f / "magyarok.apkg", {"MagyarOK+": [("kutya", "dog")]})
+    make_apkg(f / "stories.apkg", {"Hungarian Short Stories": [("kutya", "dog")]})
     make_apkg(f / "dict1.apkg", {DICT: [("kutya", "dog"), ("fiáker", "cab")]})
     return f
 
@@ -85,7 +85,7 @@ def test_the_folder_imports_it_last_and_again_when_your_words_change(folder, mon
     out = []
     monkeypatch.setattr("dateacher.__main__._emit", out.append)
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
-    assert [m["addon"] for m in out if "addon" in m] == ["magyarok", "dictionary"]
+    assert [m["addon"] for m in out if "addon" in m] == ["shortstories", "dictionary"]
     conn = db.connect()
     assert {r[0] for r in conn.execute("SELECT key FROM vocab")} == {"kutya"}
     conn.close()
@@ -93,10 +93,11 @@ def test_the_folder_imports_it_last_and_again_when_your_words_change(folder, mon
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
     assert not [m for m in out if "addon" in m]               # nothing changed
     # A deck brings new words: the dictionary comes again, for them.
-    make_apkg(folder / "magyarok.apkg", {"MagyarOK+": [("kutya", "dog"), ("fiáker", "cab")]})
+    make_apkg(folder / "stories.apkg", {"Hungarian Short Stories": [("kutya", "dog"),
+                                                                ("fiáker", "cab")]})
     out.clear()
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
-    assert [m["addon"] for m in out if "addon" in m] == ["magyarok", "dictionary"]
+    assert [m["addon"] for m in out if "addon" in m] == ["shortstories", "dictionary"]
     out.clear()
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
     assert not [m for m in out if "addon" in m]

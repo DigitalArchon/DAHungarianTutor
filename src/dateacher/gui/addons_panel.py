@@ -260,7 +260,7 @@ class AddonsPanel(QWidget):
         self.statuses: dict[str, tuple[str, str]] = {}         # add-on: its text, kind
         grid = QGridLayout()
         grid.setColumnStretch(0, 1)
-        for n, addon in enumerate(addons.catalogue()):
+        for n, addon in enumerate(addons.offered()):
             price = {"free": "Free", "paid": "Paid"}.get(addon.price, "")
             price_colour = theme.colour("warning" if addon.price == "paid" else "success")
             link = (f' · <a style="color:{theme.colour("accent")}" '
@@ -316,7 +316,7 @@ class AddonsPanel(QWidget):
         except sqlite3.OperationalError:
             return                                   # the import holds the database
         found = scan.get("found", {})
-        for addon in addons.catalogue():
+        for addon in addons.offered():
             self.statuses[addon.id] = status_of(addon, present, found, parts)
             self._status(addon.id)
             label = self.rows[addon.id]
@@ -327,6 +327,8 @@ class AddonsPanel(QWidget):
         if scan.get("skipped"):
             notes.append("Not needed (another file has the same add-on): "
                          + ", ".join(s["file"] for s in scan["skipped"]) + ".")
+        for item in scan.get("retired", []):
+            notes.append(f"Left alone: {item['file']}. {item['why']}")
         if scan.get("unknown"):
             notes.append("Not add-ons DAHungarianTutor knows, so left alone: "
                          + ", ".join(scan["unknown"]) + ".")

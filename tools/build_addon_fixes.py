@@ -609,7 +609,6 @@ def importable_keys(folders: list[Path]) -> dict[str, set[str]]:
     is in our own deck, its corrections in its own file (tools/fsi_corrections.jsonl)."""
     import tempfile
 
-    from dateacher.__main__ import course_notes
     from dateacher.anki.colpkg import Package, PackageError
     from dateacher.anki.mapping import candidate_from_note
     from dateacher.courses import catchbudapest
@@ -623,23 +622,25 @@ def importable_keys(folders: list[Path]) -> dict[str, set[str]]:
                         with Package(path) as package:
                             for n in addons.known_notes(package.notes()):
                                 found = addons.for_deck(n.cards[0].deck.split("::")[0])
-                                # Built in (FSI: ours) or lending recordings only: no fixes.
+                                # Built in (FSI: ours), lending recordings only, or no
+                                # longer imported: no fixes.
                                 if found is not None and not (found.recordings_only
-                                                              or found.builtin):
+                                                              or found.builtin
+                                                              or found.retired):
                                     notes.append((found.id, n))
                     except PackageError as exc:
                         raise SystemExit(f"Could not read {path}: {exc}") from exc
                 elif suffix in (".zip", ".pdf"):
                     here = Path(tempfile.mkdtemp(dir=work))
-                    if not catchbudapest.identify(path, here):
+                    name = catchbudapest.identify(path, here)
+                    found = addons.for_course(name) if name else None
+                    if not name or (found is not None and found.retired):
                         continue
                     course = catchbudapest.read(path, here)
-                    addon = next((a.id for a in addons.catalogue() if a.course == course.name),
-                                 course.name)
+                    addon = found.id if found is not None else course.name
                     for deck in course.decks:
                         with Package(deck, here) as package:
                             notes += [(addon, n) for n in package.notes()]
-                    notes += [(addon, n) for n in course_notes(course)] if course.words else []
     out: dict[str, set[str]] = {}
     for addon, n in notes:
         if c := candidate_from_note(n):

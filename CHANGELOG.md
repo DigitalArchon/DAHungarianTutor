@@ -12,6 +12,16 @@ What each version of DAHungarianTutor brought, newest first.
   they were in the pop-up lessons and conversation practice. In an Edit dialog,
   Alt and a vowel in a Hungarian box now types the letter rather than jumping to
   another field.
+- **The useful expressions in the textbook's order**: MagyarOK 1's useful
+  expressions come chapter by chapter, the first chapter's classroom phrases
+  ("Nem beszélek magyarul.") first, instead of waiting for their rarer words.
+- **Words: one row a word, or every copy**: a word that is in several decks is
+  one card, and one row in Words. **Show all copies** lists each deck's copy, to
+  compare what each says.
+- **MagyarOK A1+ & A2+ and the Essential Verbs PDF are no longer imported**: the
+  app's own deck has what was worth having from them. Found in the add-ons
+  folder, they are left alone, and the import says why. The Hungarian Dictionary
+  only ever gives recordings to words you have: none of its words become cards.
 
 ## 1.0.0b1 (first public beta)
 

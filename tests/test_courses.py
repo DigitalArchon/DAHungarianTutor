@@ -253,7 +253,6 @@ def check_short_stories(course: cb.Course, workdir: Path) -> None:
     assert second.audio["normal"].read_bytes() == b"ID3 book 1.2"
     assert [d.name for d in course.decks] == ["Kert - Anki Deck.apkg"]
     assert course.decks[0].read_bytes() == b"PK fake deck"
-    assert course.words == []
     leftovers = [p.name for p in workdir.rglob("*") if p.name.startswith((".unpack", ".part"))]
     assert leftovers == []
 
@@ -450,34 +449,6 @@ def test_workbook_questions_and_summaries():
     assert cb.reading_summaries(secs) == {(4, 1): "Kata vásárol, aztán hazamegy."}
 
 
-def test_verbs():
-    secs = cb.sections_of(lines(
-        ("h", "1 Important Hungarian Verb #1: Fut (valahova)"),
-        "Meaning: to run, to flow", "(of water)", None,
-        "Some explanation – not an entry.", None,
-        "Kata fut.", ("i", "Kata runs-she."), "Kata is running.", None,
-        ("h", "1.1 “Fut” and its prefixes:"),
-        "elfut / kifut (valahonnan) – to run away / out", None,
-        "Kata elfutott.", "Kata away-ran-she.", "Kata ran away.", None,
-        "“átfut” – to run across", None,
-        "lefut (valamiről)– to run down", None,
-        "Bence átfut az úton.", ("i", "Bence runs across the road."),
-        "Bence across-runs the road-on.", None,
-        ("i", "Fut a víz."), ("i", "Runs the water."), "The water is running."))
-    [text], words = cb.verbs(secs)
-    assert (text.key, text.title, text.kind, text.order) == ("verbs/fut", "Fut (valahova)",
-                                                             "examples", 1)
-    assert [(s.hu, s.literal, s.en) for s in text.sentences] == [
-        ("Kata fut.", "Kata runs-she.", "Kata is running."),
-        ("Kata elfutott.", "Kata away-ran-she.", "Kata ran away."),       # all plain type
-        ("Bence átfut az úton.", "Bence across-runs the road-on.",       # swapped in the book
-         "Bence runs across the road."),
-        ("Fut a víz.", "Runs the water.", "The water is running.")]      # all italic
-    assert words == [("fut (valahova)", "to run, to flow (of water)"),
-                     ("elfut / kifut (valahonnan)", "to run away / out"),
-                     ("átfut", "to run across"), ("lefut (valamiről)", "to run down")]
-
-
 # ---- the PDF layer and whole courses with PDFs ----------------------------------
 
 
@@ -506,16 +477,14 @@ def test_pdf_runs_carry_font_size_and_position():
     assert pdftext.outline(reader) == []
 
 
-def test_verbs_pdf(tmp_path):
+def test_the_verbs_pdf_is_recognised_but_not_read(tmp_path):
+    """The verbs book is no longer imported (our deck has its verbs): it is only
+    recognised, so the import can say why it leaves it alone."""
     src = tmp_path / "verbs.pdf"
     src.write_bytes(VERBS_PDF)
-    course = cb.read(src, tmp_path / "work")
-    assert course.name == cb.VERBS and course.decks == []
-    [text] = course.texts
-    assert [(s.hu, s.literal, s.en) for s in text.sentences] == [
-        ("Kata fut.", "Kata runs-she.", "Kata is running."),
-        ("Bence elfut gyorsan.", "Bence away-runs quickly.", "Bence runs away quickly.")]
-    assert course.words == [("fut (valahova)", "to run"), ("elfut", "to run away")]
+    assert cb.identify(src, tmp_path / "work") == cb.VERBS
+    with pytest.raises(cb.CourseError, match="isn't a course this app reads"):
+        cb.read(src, tmp_path / "work")
 
 
 COURSE_MATERIAL = pdf([
@@ -593,7 +562,8 @@ def test_not_a_course(tmp_path):
         cb.read(broken, tmp_path / "work")
     no_verbs = tmp_path / "other.pdf"
     no_verbs.write_bytes(pdf([body([("R", 11, "Just a letter.")])]))
-    with pytest.raises(cb.CourseError, match="isn't the verbs book"):
+    assert cb.identify(no_verbs, tmp_path / "work") is None
+    with pytest.raises(cb.CourseError, match="isn't a course this app reads"):
         cb.read(no_verbs, tmp_path / "work")
     assert not any((tmp_path / "work").rglob("*.mp3"))
 

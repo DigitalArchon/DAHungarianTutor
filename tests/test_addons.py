@@ -105,11 +105,13 @@ def test_a_folder_imports_only_the_add_ons_with_their_fixes(tmp_path, no_fixes,
                                                               monkeypatch):
     folder = tmp_path / "Hungarian"
     (folder / "ANKI").mkdir(parents=True)
-    make_apkg(folder / "ANKI" / "top.apkg", {"MagyarOK+": [("kutya", "dog"),
-                                                                    ("macska", "cat")]})
+    make_apkg(folder / "ANKI" / "top.apkg", {"Hungarian Short Stories": [("kutya", "dog"),
+                                                                         ("macska", "cat")]})
     make_apkg(folder / "mine.apkg", {"My own deck": [("ló", "horse")]})
-    make_apkg(folder / "old.colpkg", {"MagyarOK+": [("kutya", "dog")],
+    make_apkg(folder / "old.colpkg", {"Hungarian Short Stories": [("kutya", "dog")],
                                       "Something else": [("tehén", "cow")]})
+    # No longer imported: found, left alone and said why.
+    make_apkg(folder / "mok.apkg", {"MagyarOK+": [("egér", "mouse")]})
     (folder / "notes.pdf").write_bytes(b"%PDF-1.4 not a course")
     (folder / "photos.zip").write_bytes(b"PK not a course")
     (folder / "readme.txt").write_text("hello")
@@ -121,14 +123,15 @@ def test_a_folder_imports_only_the_add_ons_with_their_fixes(tmp_path, no_fixes,
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
     conn = db.connect()
     words = {r[0]: r[1] for r in conn.execute("SELECT key, note FROM vocab")}
-    assert set(words) == {"kutya", "macska"}               # not ló, not tehén
+    assert set(words) == {"kutya", "macska"}               # not ló, tehén or egér
     assert words["kutya"] == "A fix for kutya."
     assert conn.execute("SELECT count(*) FROM vocab_overrides").fetchone()[0] == 1
     scan = addons.scan_state(conn)
-    assert scan["found"] == {"magyarok": ["ANKI/top.apkg"]}
+    assert scan["found"] == {"shortstories": ["ANKI/top.apkg"]}
     assert scan["skipped"] == [{"file": "old.colpkg"}]
+    assert scan["retired"] == [{"file": "mok.apkg", "why": addons.by_id("magyarok").retired}]
     assert sorted(scan["unknown"]) == ["mine.apkg", "notes.pdf", "photos.zip"]
-    assert addons.present(conn) == {"magyarok": "complete"}
+    assert addons.present(conn) == {"shortstories": "deck"}
     assert db.get_state(conn, "addons_folder") == str(folder)
     conn.close()
 
@@ -137,9 +140,9 @@ def test_a_folder_imports_only_the_add_ons_with_their_fixes(tmp_path, no_fixes,
     monkeypatch.setattr("dateacher.__main__._emit", out.append)
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
     assert {"done": True, "imported": 0} in out
-    make_apkg(folder / "ANKI" / "top.apkg", {"MagyarOK+": [("kutya", "dog"),
-                                                                    ("macska", "cat"),
-                                                                    ("egér", "mouse")]})
+    make_apkg(folder / "ANKI" / "top.apkg", {"Hungarian Short Stories": [("kutya", "dog"),
+                                                                         ("macska", "cat"),
+                                                                         ("egér", "mouse")]})
     out.clear()
     assert main(["import-folder", str(folder), "--no-pictures"]) == 0
     assert {"done": True, "imported": 1} in out
@@ -155,7 +158,7 @@ def test_a_missing_folder_is_a_plain_error(tmp_path, monkeypatch):
 def test_addons_in_one_collection_keep_independent_import_records(tmp_path, monkeypatch):
     folder = tmp_path / "decks"
     folder.mkdir()
-    path = make_apkg(folder / "all.colpkg", {"MagyarOK+": [("kutya", "dog")],
+    path = make_apkg(folder / "all.colpkg", {"Smart Hungarian Audio Course": [("kutya", "dog")],
                                              "Hungarian Short Stories": [("ház", "house")]})
     out = []
     monkeypatch.setattr("dateacher.__main__._emit", out.append)
@@ -164,7 +167,7 @@ def test_addons_in_one_collection_keep_independent_import_records(tmp_path, monk
     assert out[-1] == {"done": True, "imported": 2}
     conn = db.connect()
     try:
-        assert addons.parts_in(conn) == {"magyarok": 1, "shortstories": 1}
+        assert addons.parts_in(conn) == {"shac": 1, "shortstories": 1}
         # An older profile remembers only the most recent add-on from the collection.
         old = addons.imported_files(conn)[str(path)]["shortstories"]
         old["addon"] = "shortstories"
@@ -178,7 +181,7 @@ def test_addons_in_one_collection_keep_independent_import_records(tmp_path, monk
 
 
 def test_the_panel_lists_what_is_in_found_and_missing(qapp, conn, tmp_path):
-    from conftest import magyarok
+    from conftest import note
     from dateacher.anki import importer
     from dateacher.gui.addons_panel import AddonImport, AddonsPanel
 
@@ -186,15 +189,21 @@ def test_the_panel_lists_what_is_in_found_and_missing(qapp, conn, tmp_path):
         def media_bytes(self, name):
             return None
 
-    importer.import_notes(conn, [magyarok(1, "kutya", "~k", "dog")], NoMedia(), tmp_path)
+    phrases = "MagyarOK 1 hasznos kifejezések::MagyarOK A1+: 1. Lecke"
+    importer.import_notes(conn, [note(1, "Basic", phrases, {"Hungarian": "Szia!",
+                                                             "English": "Hi!"})],
+                          NoMedia(), tmp_path)
     db.set_state(conn, "addons_scan", json.dumps({
         "folder": "/home/x/Hungarian", "at": "2026-12-05T01:00:00+00:00",
         "found": {"dictionary": ["dict.apkg"]}, "skipped": [],
+        "retired": [{"file": "mok.apkg", "why": "No longer imported."}],
         "unknown": ["The-500-Most-Frequent-Hungarian-Words.pdf"]}))
     panel = AddonsPanel(conn, AddonImport())
-    assert panel.statuses["magyarok"] == ("In use", "in")
+    assert panel.statuses["mok1phrases"] == ("In use", "in")
     assert panel.statuses["fsi"] == ("Built in", "in")
-    for addon_id in ("magyarok", "fsi"):                # after a drawn tick, not a ✓
+    assert "magyarok" not in panel.rows and "verbs" not in panel.rows   # not offered
+    assert "Left alone: mok.apkg. No longer imported." in panel.others.text()
+    for addon_id in ("mok1phrases", "fsi"):             # after a drawn tick, not a ✓
         shown = panel.rows[addon_id].text()
         assert "<img " in shown and "icon-check-" in shown
     assert panel.rows["dictionary"].text().startswith("Found in the folder")

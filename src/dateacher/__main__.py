@@ -111,6 +111,12 @@ def import_anki(args: argparse.Namespace) -> int:
                 return 2
         progress("read", 1, 1)
         from . import addons
+        notes, retired = addons.without_retired(notes)
+        for why in retired:
+            _emit({"refused": why})
+        if retired and not notes:
+            _emit({"done": True})
+            return 0
         # Our fixes for the cards of the add-ons it is, unless imported as they are.
         fixes = addons.note_fixes([n for n in addons.known_notes(notes) if addons.for_deck(
             n.cards[0].deck.split("::")[0]).id not in set(args.as_is or ())])
@@ -313,6 +319,11 @@ def import_course(args: argparse.Namespace) -> int:
         _picture_setting(conn, args.no_pictures)
         from .courses import phrasebook
         path = Path(args.path).expanduser()
+        why = _retired_course(path, workdir)
+        if why:
+            _emit({"refused": why})
+            _emit({"done": True})
+            return 0
         if phrasebook.identify(path):
             ok = _phrasebook_file(conn, path, not args.as_is)
         else:
@@ -347,6 +358,12 @@ def _inspect_anki(args: argparse.Namespace) -> int:
     except Exception as exc:                 # said as the import itself would say it
         _emit({"error": str(exc)})
         return 2
+    retired = sorted({a.retired for t in tops if (a := addons.for_deck(t)) and a.retired})
+    for why in retired:
+        _emit({"refused": why})
+    if retired and all((a := addons.for_deck(t)) and a.retired for t in tops):
+        _emit({"done": True})
+        return 0
     _emit({"recognised": addons.recognised(tops)})
     _emit({"done": True})
     return 0
@@ -376,6 +393,18 @@ def _stage(name: str, done: int, total: int) -> None:
     _emit({"stage": name, "done": done, "total": total})
 
 
+def _retired_course(path: Path, workdir: Path) -> str:
+    """Why this course file isn't imported, if it is a retired add-on's (the verbs PDF)."""
+    from . import addons
+    from .courses import catchbudapest
+    try:
+        name = catchbudapest.identify(path, workdir)
+    except Exception:
+        return ""                               # the import itself says what is wrong
+    addon = addons.for_course(name) if name else None
+    return addon.retired if addon is not None else ""
+
+
 def _inspect_course(path: Path, workdir: Path) -> int:
     """--inspect for a course file: the add-on it is, if it has fixes."""
     from . import addons
@@ -392,6 +421,11 @@ def _inspect_course(path: Path, workdir: Path) -> int:
     except Exception as exc:
         _emit({"error": str(exc)})
         return 2
+    addon = addons.for_course(name) if name else None
+    if addon is not None and addon.retired:
+        _emit({"refused": addon.retired})
+        _emit({"done": True})
+        return 0
     _emit({"recognised": addons.recognised({name} if name else set())})
     _emit({"done": True})
     return 0
@@ -461,12 +495,6 @@ def _course_file(conn, path: Path, workdir: Path, with_fixes: bool = True) -> bo
             continue
         words["words_new"] += result.words_new
         words["decks"] += 1
-    if course.words:
-        notes = course_notes(course)
-        result = importer.import_notes(conn, notes, _NoMedia(), paths.media_dir(), _stage,
-                                       builtin=True,
-                                       fixes=addons.note_fixes(notes) if with_fixes else None)
-        words["words_new"] += result.words_new
     _emit({"course_words": words})
     todo = store.texts_to_align(conn)
     placed = weak = 0
@@ -537,15 +565,19 @@ def _scan_folder(conn, folder, workdir, root_fd, force, pictures_enabled, scan_o
         if not got:
             unknown.append(str(path.relative_to(folder)))
     _stage("scan", len(files), len(files))
+    # FSI comes with the app; a retired add-on's words are in our deck now.
     chosen = {a: fs for a, fs in addons.choose(found).items()
-              if not addons.by_id(a).builtin}          # FSI: it comes with the app
+              if not (addons.by_id(a).builtin or addons.by_id(a).retired)}
     used = {str(f.path) for fs in chosen.values() for f in fs}
     skipped = sorted({str(f.path.relative_to(folder)) for f in found
-                      if str(f.path) not in used})
+                      if str(f.path) not in used and not addons.by_id(f.addon).retired})
     scan = {"folder": str(folder), "at": db.iso(db.now()),
             "found": {a: [str(f.path.relative_to(folder)) for f in fs]
                       for a, fs in chosen.items()},
             "skipped": [{"file": name} for name in skipped],
+            "retired": [{"file": str(f.path.relative_to(folder)),
+                         "why": addons.by_id(f.addon).retired}
+                        for f in found if addons.by_id(f.addon).retired],
             "unknown": unknown}
     db.set_state(conn, "addons_folder", str(folder))
     db.set_state(conn, "addons_scan", json.dumps(scan, ensure_ascii=False))
@@ -568,6 +600,9 @@ def _scan_folder(conn, folder, workdir, root_fd, force, pictures_enabled, scan_o
         _emit({"note": f"{name} is the FSI course, which DAHungarianTutor already includes, "
                        "corrected, so it was left alone. (A copy you changed yourself can be "
                        "added as a deck of its own with Import decks and courses.)"})
+    for name, why in sorted({(f.path.name, addons.by_id(f.addon).retired) for f in found
+                             if addons.by_id(f.addon).retired}):
+        _emit({"note": f"{name}: {why}"})
 
     files = [f for a in addons.catalogue() for f in chosen.get(a.id, [])]
     todo = [f for f in files if not addons.by_id(f.addon).recordings_only
@@ -634,23 +669,6 @@ def _scan_folder(conn, folder, workdir, root_fd, force, pictures_enabled, scan_o
 class _NoMedia:
     def media_bytes(self, name: str) -> None:
         return None
-
-
-def course_notes(course) -> list:
-    """A course's own word list (the verbs book's prefixed verbs) as notes, so they merge
-    with the decks' words and come back on every import. Their ids are negative (stable,
-    from the course and the word): no Anki note has one."""
-    import hashlib
-
-    from .anki.model import Card, Note
-    notes = []
-    for hu, en in course.words:
-        digest = hashlib.sha1(f"{course.name}\0{hu}".encode()).hexdigest()
-        nid = -int(digest[:13], 16) - 1
-        notes.append(Note(note_id=nid, notetype="Course word list",
-                          fields={"Hungarian": hu, "English": en}, tags=[],
-                          cards=[Card(nid, 0, course.name, 0, 0, 0, 0)]))
-    return notes
 
 
 def _align(path: Path, sentences: list[str]) -> tuple[list[tuple[float, float]], bool]:
