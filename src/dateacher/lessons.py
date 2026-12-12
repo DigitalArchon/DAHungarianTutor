@@ -265,6 +265,7 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
     for ex in json.loads(g["examples"])[:2]:
         more.append(f"{ex['hu']} — {ex['en']}")
     title = g["title"]
+    base = p.get("base_form", "")
     if e["type"] == "respond":
         lesson = _build_respond(conn, item_id, e, p, g, more)
         if new_point:
@@ -287,14 +288,15 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         if e["type"] in ("cloze_suffix", "cloze_verb"):
             # "___ megyek. (Ödön)" read as if Ödön came after megyek: the word to put in
             # goes on a line of its own, saying what it is.
-            prompt, base = _cloze(prompt, p.get("base_form", ""))
+            prompt, base = _cloze(prompt, base)
             # The exercise's own line says what goes in (which ending, what it means);
             # one written before it had one says at least which word.
             task = p.get("task_en", "").strip().rstrip(".")
             if not task and base:
                 task = f"Put {base}{_gloss(conn, base, p)} in the blank, in the right form"
             if task:
-                instruction = (f"{task} (the whole word, or just its ending)."
+                how = _word_instruction(base, p["accepted_answers"][0])
+                instruction = (f"{task} ({how})."
                                + (f"\n{instruction}" if instruction else ""))
         # A cloze has stored answers, but another form can fit the blank too.
         ai_task = (f"Fill the blank with the right form of the word in brackets "
@@ -321,7 +323,7 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         accepted=list(p["accepted_answers"]), english_answer=False,
         hu=p.get("full_sentence_hu", ""), en=p.get("prompt_en", ""),
         explanation=p.get("explanation", ""), more=more, exercise_id=exercise_id,
-        exercise_type=e["type"], base_form=p.get("base_form", ""),
+        exercise_type=e["type"], base_form=base,
         hint_text=p.get("hint", ""), ai_task=ai_task, translation=e["type"] == "translation",
         new_point=new_point)
 
@@ -452,15 +454,41 @@ def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
     g = conn.execute("SELECT title FROM grammar_points WHERE key=?",
                      (f["grammar_key"],)).fetchone()
     title = g["title"] if g else f["grammar_key"]
+    how = _word_instruction(f["base"], f["form"])
     return Lesson(
         item_id=item_id, vocab_id=None, mode="grammar", prompt=f["prompt_hu"],
-        instruction=f"{f['prompt_en']}  (one you've got wrong before)".strip(),
+        instruction=f"{f['prompt_en']}  (one you've got wrong before)\nType {how}.".strip(),
         tag=f"drill · {f['base']}", accepted=json.loads(f["accepted"]), english_answer=False,
         hu=f["form"], en=f["prompt_en"], explanation=f"{f['base']} → {f['form']} ({title})",
         base_form=f["base"], audio=[f["audio"]] if f["audio"] else [])
 
 
 _PUNCT = re.compile(r"[^\w\s]+")
+
+
+def _ending_stem(base: str, word: str) -> str:
+    """The part supplied by the exercise when the learner types only the ending.
+
+    Use the spelling in the answer (alma → almá-k, utazik → utaz-om). For a
+    different stem like megy → mentem, ask for the word instead of guessing.
+    """
+    base = base.casefold()
+    if not base or not word.isalpha():
+        return ""
+    lower = word.casefold()
+    if base.endswith(("a", "e")):
+        longer = base[:-1] + ("á" if base.endswith("a") else "é")
+        if lower.startswith(longer):
+            base = longer
+    if base.endswith("ik") and not lower.startswith(base):
+        base = base[:-2]
+    if base and len(word) > len(base) and lower.startswith(base):
+        return word[:len(base)]
+    return ""
+
+
+def _word_instruction(base: str, word: str) -> str:
+    return "the whole word, or just its ending" if _ending_stem(base, word) else "the whole word"
 
 
 def _unpunctuated(text: str) -> str:
@@ -478,10 +506,16 @@ def grade_answer(lesson: Lesson, answer: str) -> Grade:
             # Shown as written, with its commas (the accent marks would point elsewhere).
             return Grade(g2.result, lesson.accepted[bare.index(g2.expected)])
     if g.result != "correct" and lesson.base_form and answer.strip():
-        whole = lesson.base_form + answer.strip()
-        g2 = grade(whole, lesson.accepted, english=False)
-        if g2.result == "correct" or (g2.result == "accent" and g.result == "wrong"):
-            return g2
+        ending = textnorm.normalize_answer(answer).removeprefix("-")
+        if ending.isalpha():
+            for word in lesson.accepted:
+                stem = _ending_stem(lesson.base_form, word)
+                if stem:
+                    g2 = grade(stem + ending, [word])
+                    if g2.result == "correct":
+                        return g2
+                    if g2.result == "accent" and g.result == "wrong":
+                        g = g2
         # The whole sentence typed, with the blank filled: right too.
         if lesson.hu and grade(answer, [lesson.hu]).result == "correct":
             return Grade("correct", lesson.accepted[0] if lesson.accepted else lesson.hu)
@@ -571,8 +605,9 @@ def ending_note(lesson: Lesson, answer: str) -> str:
         return ""
     from . import endings
     typed = answer.strip()
-    if lesson.base_form and not typed.casefold().startswith(lesson.base_form[:2].casefold()):
-        typed = lesson.base_form + typed               # just the ending was typed
+    stem = _ending_stem(lesson.base_form, lesson.answer_first)
+    if stem and not typed.casefold().startswith(stem[:2].casefold()):
+        typed = stem + typed.removeprefix("-")         # just the ending was typed
     return endings.feedback(typed, lesson.accepted[0]) or ""
 
 

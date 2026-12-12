@@ -357,11 +357,6 @@ class LessonWindow(QWidget):
         self.note.setEnabled(True)
         self.note.hide()
         self._instruction = lesson.instruction
-        if lesson.base_form and lesson.mode == "grammar" and "in the blank" not in \
-                self._instruction:
-            # A gap-fill takes the whole word or just its ending: say so (lessons.py says
-            # it with the word to put in).
-            self._instruction += "\nType the whole word, or just its ending."
         self.instruction.setText(self._instruction)
         # Before answering, a recording would give the answer away in EN -> HU and in a
         # grammar exercise; it shows once the answer is in.

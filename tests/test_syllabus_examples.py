@@ -137,3 +137,34 @@ def test_an_answer_finished_with_hints_doesnt_open_the_next_point(conn):
     assert "vowel_harmony" not in selector.recalled_points(conn)
     answer(hints=0)                                   # another example, alone
     assert "vowel_harmony" in selector.recalled_points(conn)
+
+
+def test_fill_ins_grade_the_ending_as_written_even_when_the_word_changes(conn):
+    _synced(conn)
+    by_answer = {}
+    for row in conn.execute("SELECT id, item_id FROM exercises WHERE type LIKE 'cloze_%'"):
+        lesson = lessons.build(conn, row["item_id"], exercise_id=row["id"])
+        by_answer[lesson.answer_first] = lesson
+
+    for word, ending in {
+        "házban": "ban", "almák": "k", "táskába": "ba", "táskából": "ból",
+        "Angliából": "ból", "Annának": "nak", "kutyánk": "nk", "utazom": "om",
+    }.items():
+        lesson = by_answer[word]
+        assert "or just its ending" in lesson.instruction
+        for typed in (ending, "-" + ending, word, lesson.hu):
+            result = lessons.grade_answer(lesson, typed)
+            assert result.result == "correct" and result.expected == word, (word, typed)
+
+    bag = by_answer["táskából"]
+    assert lessons.grade_answer(bag, "-bol").result == "accent"
+    assert lessons.grade_answer(bag, "táskabol").result == "accent"
+    assert lessons.grade_answer(bag, "ből").result == "accent"
+    assert lessons.grade_answer(bag, "ba").result == "wrong"
+    assert "Táskába means 'into'" in lessons.ending_note(bag, "-ba")
+    for word in ("nincs", "vagyok", "mentem"):
+        irregular = by_answer[word]
+        assert "whole word" in irregular.instruction
+        assert "just its ending" not in irregular.instruction
+        assert lessons.grade_answer(irregular, word).result == "correct"
+        assert lessons.grade_answer(irregular, "-").result == "wrong"
