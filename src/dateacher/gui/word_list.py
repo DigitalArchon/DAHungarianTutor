@@ -27,6 +27,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QBoxLayout,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -594,7 +595,7 @@ class WordListWindow(QWidget):
         self.proxy = WordFilter()
         self.proxy.setSourceModel(self.model)
 
-        self.search = QLineEdit(placeholderText="Search Hungarian or English (accents optional)…")
+        self.search = QLineEdit(placeholderText="Search both languages (accents optional)")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(lambda t: self.proxy.set(text=t) or self._count())
         self.filter = QComboBox()
@@ -623,6 +624,7 @@ class WordListWindow(QWidget):
                                "see each deck's copy of it as a row of its own.")
         self.copies.toggled.connect(self._show_copies)
         self.counter = QLabel(objectName="dim")
+        self.counter.setWordWrap(True)
 
         self.table = WordTable()
         self.table.setModel(self.proxy)
@@ -662,18 +664,26 @@ class WordListWindow(QWidget):
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 2)
 
-        bar = QHBoxLayout()
-        bar.addWidget(self.search, 1)
-        bar.addWidget(self.filter)
-        bar.addWidget(self.decks)
-        bar.addWidget(self.copies)
-        bar.addWidget(self.remove)
-        bar.addWidget(self.mark)
-        bar.addWidget(self.unmark)
+        query = QHBoxLayout()
+        query.addWidget(self.search, 1)
+        query.addWidget(self.filter)
+        self.deck_bar = QHBoxLayout()
+        self.deck_bar.addWidget(self.decks, 1)
+        self.deck_bar.addWidget(self.copies)
+        self.deck_bar.addWidget(self.remove)
+        self.bar = QHBoxLayout()
+        self.bar.addLayout(query, 1)
+        self.bar.addLayout(self.deck_bar)
+        # Keep the selection commands beside the count. The search hint needs
+        # the remaining width of the top row on a laptop display.
+        selection = QHBoxLayout()
+        selection.addWidget(self.counter, 1)
+        selection.addWidget(self.mark)
+        selection.addWidget(self.unmark)
         lay = QVBoxLayout(self)
-        lay.addLayout(bar)
+        lay.addLayout(self.bar)
         lay.addWidget(split, 1)
-        lay.addWidget(self.counter)
+        lay.addLayout(selection)
 
     def _fit_rows(self) -> None:
         """The rows on screen as tall as their text. Fitting can change how many fit on
@@ -692,8 +702,21 @@ class WordListWindow(QWidget):
             for row in range(top, end + 1):
                 table.resizeRowToContents(row)
 
+    def _arrange_bar(self) -> None:
+        hint = self.search.fontMetrics().horizontalAdvance(self.search.placeholderText())
+        needed = hint + self.filter.sizeHint().width() + self.deck_bar.sizeHint().width()
+        # Allow for spacing, the search field's inset and the outside margins.
+        direction = QBoxLayout.Direction
+        self.bar.setDirection(direction.TopToBottom if self.width() < needed + 72
+                              else direction.LeftToRight)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._arrange_bar()
+
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self._arrange_bar()
         self._fit.start()
 
     def closeEvent(self, event) -> None:

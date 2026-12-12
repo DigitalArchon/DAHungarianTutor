@@ -574,6 +574,17 @@ def test_word_list_says_what_it_does_in_plain_words(ctl, qtbot):
     assert "Chosen:" not in body and "definition:" not in body
 
 
+def test_word_search_hint_fits_with_the_filters_and_selection_commands(ctl, qtbot):
+    ctl.show_words()
+    wl = ctl.word_list
+    qtbot.addWidget(wl)
+    wl.resize(1024, 640)
+    qtbot.waitExposed(wl)
+    hint = wl.search.fontMetrics().horizontalAdvance(wl.search.placeholderText())
+    assert wl.search.contentsRect().width() >= hint + 8
+    assert wl.mark.y() > wl.table.y() and wl.unmark.y() == wl.mark.y()
+
+
 def test_a_long_meaning_wraps_in_the_word_list_instead_of_being_cut_off(ctl, qtbot):
     from dateacher import corrections
     vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='kutya'").fetchone()[0]
