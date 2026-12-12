@@ -32,7 +32,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QGuiApplication, QKeySequence
+from PySide6.QtGui import QKeySequence
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -57,8 +57,8 @@ from ..ai.transcribe import TIMEOUT as TRANSCRIBE_TIMEOUT
 from ..ai.transcribe import transcribe
 from ..tts.cache import Engine
 from ..tts.piper import TTSError
-from . import accents, icons, theme
-from .accents import HUNGARIAN_LETTERS, AccentKeys
+from . import icons, theme
+from .accents import LetterBar
 from .course_window import BLOCK, SentenceDelegate
 from .media import follow_default, stop_playback, to_default
 from .recorder import Recorder
@@ -331,23 +331,13 @@ class ConversationWindow(QWidget):
         self.input = QLineEdit(placeholderText="Type in Hungarian, or ask the teacher in "
                                                "English… (Enter sends)")
         self.input.returnPressed.connect(self._typed)
-        self.accent_keys = AccentKeys(self.input)
         self.send_button = QPushButton("Send", objectName="primary")
         self.send_button.clicked.connect(self._typed)
         typing = QHBoxLayout()
         typing.addWidget(self.input, 1)
         typing.addWidget(self.send_button)
-        letters = QHBoxLayout()
-        letters.setSpacing(4)
-        letters.setContentsMargins(0, 0, 0, 0)
-        for ch in HUNGARIAN_LETTERS:
-            b = QPushButton(ch, objectName="letterButton")
-            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            b.setToolTip(accents.tooltip(ch))
-            b.setAccessibleName(f"Type {ch}")
-            b.clicked.connect(lambda _on=False, ch=ch: self._type_letter(ch))
-            letters.addWidget(b)
-        letters.addStretch(1)
+        self.letters = LetterBar(self.input)
+        self.accent_keys = self.letters.keys[0]
 
         self.speak_button = QPushButton("Speak Hungarian")
         icons.set_icon(self.speak_button, "mic")
@@ -399,7 +389,7 @@ class ConversationWindow(QWidget):
         lay.addWidget(self.lines, 1)
         lay.addWidget(self.suggest_bar)
         lay.addLayout(typing)
-        lay.addLayout(letters)
+        lay.addWidget(self.letters)
         lay.addLayout(actions)
         lay.addLayout(status)
         return page
@@ -482,11 +472,6 @@ class ConversationWindow(QWidget):
         if not button.isVisible():
             return
         self.input.setText(button.text().replace("&&", "&"))
-        self.input.setFocus()
-
-    def _type_letter(self, ch: str) -> None:
-        shift = QGuiApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier
-        self.input.insert(ch.upper() if shift else ch)
         self.input.setFocus()
 
     def _status(self, text: str) -> None:

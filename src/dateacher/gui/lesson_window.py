@@ -46,8 +46,8 @@ from PySide6.QtWidgets import (
 
 from .. import lessons
 from ..desktop.kwin import LESSON_TITLE
-from . import accents, icons, theme
-from .accents import HUNGARIAN_LETTERS, AccentKeys
+from . import icons, theme
+from .accents import HUNGARIAN_LETTERS, LetterBar
 from .recorder import RecordControls, Recorder
 
 MARGIN = 24
@@ -190,28 +190,16 @@ class LessonWindow(QWidget):
         self.picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.answer = QLineEdit()
         self.answer.setPlaceholderText("Type your answer…")
-        self.accent_keys = AccentKeys(self.answer)
+        # Hungarian letters an English keyboard doesn't have: click to type one at the
+        # cursor (Shift: the capital), or Alt and the vowel. The buttons never take the
+        # keyboard from the answer.
+        self.letters = LetterBar(self.answer)
+        self.letter_buttons = self.letters.buttons
+        self.accent_keys = self.letters.keys[0]
         self.answer.installEventFilter(self)       # after: it sees keys first (the guard)
         # Keys the guard swallows never edit the answer, so they don't start its clock.
         self.answer.textEdited.connect(self._typed)
         self._typing = False
-        # Hungarian letters an English keyboard doesn't have: click to type one at the
-        # cursor (Shift: the capital), or Alt and the vowel. The buttons never take the
-        # keyboard from the answer.
-        letters = QHBoxLayout()
-        letters.setContentsMargins(0, 0, 0, 0)
-        letters.setSpacing(4)
-        self.letter_buttons = []
-        for ch in HUNGARIAN_LETTERS:
-            b = QPushButton(ch, objectName="letterButton")
-            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            b.setToolTip(accents.tooltip(ch))
-            b.setAccessibleName(f"Type {ch}")
-            b.clicked.connect(lambda _on=False, ch=ch: self.type_letter(ch))
-            letters.addWidget(b)
-            self.letter_buttons.append(b)
-        self.letters = QWidget()
-        self.letters.setLayout(letters)
         self.dont_know_button = QPushButton("I don't know", objectName="dontKnow")
         self.dont_know_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.dont_know_button.setToolTip("Show the answer and explain it (Ctrl+D). It counts "
@@ -454,11 +442,7 @@ class LessonWindow(QWidget):
         self.picture.show()
 
     def type_letter(self, ch: str) -> None:
-        if self.answer.isReadOnly() or not self.answer.isVisible():
-            return
-        shift = QGuiApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier
-        self.answer.insert(ch.upper() if shift else ch)
-        self.answer.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.letters.type_letter(ch)
 
     def show_result(self, answered: lessons.Answered, mode: str,
                     gave_up: bool = False) -> None:
