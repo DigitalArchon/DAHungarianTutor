@@ -4,6 +4,13 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## 1.0.0b3 (Windows preview)
+
+- Windows 11 users on x64 PCs can run lessons from the system tray, ask for a
+  lesson with Ctrl+Alt+H, and start the tutor at login.
+- Move progress between Linux and Windows with Profile backup. Speech engines
+  and stored AI keys stay on their original computer.
+
 ## 1.0.0b2 (second public beta)
 
 - **Hungarian letters everywhere you type Hungarian**: the á é í ó ö ő ú ü ű
