@@ -10,13 +10,14 @@ media inside the import/removal transaction, never while displaying a lesson.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Callable
 from itertools import groupby
 
 from . import db
 from .anki.mapping import is_remote, is_tts
-from .anki.merge import recordings_description
+from .anki.merge import meaning_key, recordings_description
 
 NOTICE = "shared_words_note"
 
@@ -38,13 +39,24 @@ def migrate(conn: sqlite3.Connection) -> None:
                coalesce(m.images,v.images) AS images, coalesce(m.choice,v.choice) AS choice
         FROM vocab v LEFT JOIN card_media m ON m.card=v.id
         WHERE NOT EXISTS (SELECT 1 FROM card_links l WHERE l.member=v.id)""")
-    rebuild(conn)
+    factory = conn.row_factory
+    try:
+        conn.row_factory = sqlite3.Row
+        rebuild(conn)
+    finally:
+        conn.row_factory = factory
     n = conn.execute("SELECT count(*) FROM card_links").fetchone()[0]
     if n:
         db.set_state(conn, NOTICE, str(n))
 
 
-def _carry(conn: sqlite3.Connection, member: int, card: int) -> None:
+def _last_local(conn: sqlite3.Connection, item: int) -> str:
+    return conn.execute(
+        "SELECT max(coalesce(answered_at,shown_at)) FROM reviews WHERE item_id=? "
+        "AND result!='anki'", (item,)).fetchone()[0] or ""
+
+
+def _carry(conn: sqlite3.Connection, member: int, card: int, *, removing: bool = False) -> None:
     """Keep local reviews together. The latest local review decides the schedule.
     An Anki seed can start an untouched direction but never reset local practice."""
     conn.execute("UPDATE flags SET vocab_id=? WHERE vocab_id=?", (card, member))
@@ -54,24 +66,19 @@ def _carry(conn: sqlite3.Connection, member: int, card: int) -> None:
             "SELECT * FROM items WHERE kind='vocab' AND ref_id=? AND direction=?",
             (card, item["direction"])).fetchone()
         if target is None:
-            # Importing a word without a full stop can make it a two-way word
-            # where the built-in phrase is one-way. Don't invent a new prompt.
-            if item["fsrs_state"] is None:
-                continue
-            conn.execute("UPDATE items SET ref_id=? WHERE id=?", (card, item["id"]))
+            # A phrase might have an extra direction in another deck. Keep any
+            # local practice, but don't add a prompt just because Anki had one.
+            if _last_local(conn, item["id"]):
+                conn.execute("UPDATE items SET ref_id=? WHERE id=?", (card, item["id"]))
             continue
-        if item["suspended"]:
-            conn.execute("UPDATE items SET suspended=1 WHERE id=?", (target["id"],))
-        if item["fsrs_state"] is not None:
-            def last(i):
-                return conn.execute(
-                    "SELECT max(coalesce(answered_at,shown_at)) FROM reviews WHERE item_id=? "
-                    "AND result!='anki'", (i,)).fetchone()[0] or ""
-
-            if target["fsrs_state"] is None or last(item["id"]) > last(target["id"]):
-                conn.execute("UPDATE items SET fsrs_state=?, due_at=?, introduced_at=? WHERE id=?",
-                             (item["fsrs_state"], item["due_at"], item["introduced_at"],
-                              target["id"]))
+        if removing or item["suspended"]:
+            conn.execute("UPDATE items SET suspended=? WHERE id=?",
+                         (item["suspended"], target["id"]))
+        if item["fsrs_state"] is not None and (
+                removing or target["fsrs_state"] is None
+                or _last_local(conn, item["id"]) > _last_local(conn, target["id"])):
+            conn.execute("UPDATE items SET fsrs_state=?, due_at=?, introduced_at=? WHERE id=?",
+                         (item["fsrs_state"], item["due_at"], item["introduced_at"], target["id"]))
         conn.execute("UPDATE reviews SET item_id=? WHERE item_id=?", (target["id"], item["id"]))
 
 
@@ -107,11 +114,30 @@ def _pool(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> None:
 
 
 def _groups(rows: list[sqlite3.Row]) -> list[list[sqlite3.Row]]:
-    """Keys already distinguish accents, abbreviations, letters and #verb entries.
-    Also keep clear noun/verb pairs apart when they came from different decks."""
-    verbs = [r for r in rows if r["pos"] == "verb" or r["en"].casefold().startswith("to ")]
-    if verbs and any(r["pos"] in ("noun", "numeral") and r not in verbs for r in rows):
-        return [verbs, [r for r in rows if r not in verbs]]
+    """A verb can be plain vár in one deck and vár#verb in another which
+    also teaches the castle. Respect such splits, even across imports."""
+    split = {r["deck"] for r in rows if r["key"].endswith("#verb")}
+
+    def verb(r):
+        if r["deck"] in split:
+            return r["key"].endswith("#verb")
+        return "verb" in r["pos"].split("/") or r["en"].casefold().startswith("to ")
+
+    verbs = [r for r in rows if verb(r)]
+    if not verbs:
+        return [rows]
+    meanings = {meaning_key(r["en"]) for r in verbs}
+    other = []
+    for r in rows:
+        if verb(r) or (r["deck"] not in split and meaning_key(r["en"]) in meanings):
+            continue
+        other.append(r)
+    # The starter number and many basic decks' nouns have no part of speech.
+    if split or any(r["pos"] in ("noun", "numeral") or
+                    (r["key"] == "hat" and meaning_key(r["en"]) == "six") or
+                    (r["key"] == "vár" and re.search(r"\b(castle|fort|fortress)\b", r["en"], re.I))
+                    for r in other):
+        return [[r for r in rows if r not in other], other]
     return [rows]
 
 
@@ -119,12 +145,18 @@ def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -
     previous = dict(conn.execute("SELECT member, card FROM card_links"))
     conn.execute("DELETE FROM card_links")
     conn.execute("DELETE FROM card_media")
+    # A linked deck can bring its first Anki history on a later import.
+    started = {r[0] for r in conn.execute(
+        "SELECT DISTINCT ref_id FROM items WHERE kind='vocab' AND fsrs_state IS NOT NULL")}
     rows = conn.execute(
-        "SELECT id, deck, key, en, pos, known, audio, images, choice, forms, examples FROM vocab v "
-        "WHERE key IN (SELECT key FROM vocab GROUP BY key HAVING count(*)>1) "
-        "ORDER BY key, NOT EXISTS (SELECT 1 FROM vocab_sources s WHERE s.vocab_id=v.id), "
-        "deck!=?, id", (db.OUR_DECK,))
-    for index, (_, same) in enumerate(groupby(rows, key=lambda r: r["key"])):
+        "WITH heads AS (SELECT id, CASE WHEN key GLOB '*#verb' THEN substr(key,1,length(key)-5) "
+        "ELSE key END AS head FROM vocab) "
+        "SELECT v.id, deck, key, en, pos, known, audio, images, choice, forms, examples, head "
+        "FROM heads JOIN vocab v ON v.id=heads.id "
+        "WHERE head IN (SELECT head FROM heads GROUP BY head HAVING count(*)>1) "
+        "ORDER BY head, NOT EXISTS (SELECT 1 FROM vocab_sources s WHERE s.vocab_id=v.id), "
+        "deck!=?, v.id", (db.OUR_DECK,))
+    for index, (_, same) in enumerate(groupby(rows, key=lambda r: r["head"])):
         if check and index % 100 == 0:
             check()
         for group in _groups(list(same)):
@@ -136,6 +168,13 @@ def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -
                 conn.execute("INSERT INTO card_links VALUES(?,?)", (member, card))
                 if previous.get(member) != card:
                     _carry(conn, member, card)
+                elif member in started:
+                    conn.execute(
+                        "UPDATE items AS t SET (fsrs_state,due_at,introduced_at)="
+                        "(SELECT i.fsrs_state,i.due_at,i.introduced_at FROM items i WHERE "
+                        "i.kind='vocab' AND i.ref_id=? AND i.direction=t.direction) "
+                        "WHERE t.kind='vocab' AND t.ref_id=? AND t.fsrs_state IS NULL",
+                        (member, card))
             if any(row["known"] for row in group):
                 conn.execute("UPDATE vocab SET known=1 WHERE id=?", (card,))
             _pool(conn, group)
@@ -146,5 +185,5 @@ def before_removal(conn: sqlite3.Connection, deck: str) -> None:
     for card, other, known in conn.execute(
             "SELECT l.card, min(l.member), v.known FROM card_links l JOIN vocab v ON v.id=l.card "
             "WHERE v.deck=? GROUP BY l.card", (deck,)).fetchall():
-        _carry(conn, card, other)
+        _carry(conn, card, other, removing=True)
         conn.execute("UPDATE vocab SET known=? WHERE id=?", (known, other))

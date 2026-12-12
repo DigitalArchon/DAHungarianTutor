@@ -157,8 +157,7 @@ def test_import_creates_words_items_media_and_seeds(conn, tmp_path):
 
 def test_reimport_never_duplicates_and_keeps_known_and_own_reviews(conn, tmp_path):
     importer.import_notes(conn, sample_notes(), Media(), tmp_path / "media", now=NOW)
-    kutya = conn.execute("SELECT id FROM vocab WHERE key='kutya' AND deck='MagyarOK+'"
-                         ).fetchone()[0]
+    kutya = conn.execute("SELECT id FROM study_vocab WHERE key='kutya'").fetchone()[0]
     lessons.set_known(conn, kutya, True)
     item = conn.execute("SELECT id, fsrs_state FROM items WHERE ref_id=? AND direction='hu_en'",
                         (kutya,)).fetchone()

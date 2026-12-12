@@ -128,10 +128,24 @@ def _audio(conn: sqlite3.Connection, v: sqlite3.Row) -> list[str]:
     return [name] if name else []
 
 
+def _study_item(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row:
+    """Follow a change of source even if the import finished mid-lesson."""
+    item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
+    if item["kind"] == "vocab":
+        active = conn.execute(
+            "SELECT i.* FROM card_links l JOIN items i ON i.ref_id=l.card "
+            "WHERE l.member=? AND i.kind='vocab' ORDER BY i.direction!=? LIMIT 1",
+            (item["ref_id"], item["direction"])).fetchone()
+        if active:
+            return active
+    return item
+
+
 def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
           exercise_id: int | None = None, listen: bool = False) -> Lesson:
     """`listen`: if there's a recording, give it as listening (hear it, type it)."""
-    item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
+    item = _study_item(conn, item_id)
+    item_id = item["id"]
     if item["kind"] == "grammar":
         return build_grammar(conn, item_id, exercise_id, listen)
     if item["kind"] == "form":
@@ -142,13 +156,6 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
             return course_lessons.build_question(conn, item_id)
         return course_lessons.build_sentence(conn, item_id, new=new)
     v = _vocab(conn, item["ref_id"])
-    if item["ref_id"] != v["id"]:
-        # An item selected just before an import may now be a secondary source.
-        active = conn.execute(
-            "SELECT id, direction FROM items WHERE kind='vocab' AND ref_id=? "
-            "ORDER BY direction!=? LIMIT 1", (v["id"], item["direction"])).fetchone()
-        if active:
-            item, item_id = active, active["id"]
     # What the AI grader accepted counts as right but isn't shown: it lets typos pass.
     graded = corrections.grader_meanings(conn, v["deck"], v["key"])
     hidden = {g.casefold() for g in graded}
@@ -642,8 +649,10 @@ def record(conn: sqlite3.Connection, lesson: Lesson, answer: str, scheduler,
     end = lesson.submitted_at or now
     latency = int((end - start).total_seconds() * 1000) if start else None
     with db.transaction(conn):
-        state = conn.execute("SELECT fsrs_state FROM items WHERE id=?",
-                             (lesson.item_id,)).fetchone()[0]
+        item = _study_item(conn, lesson.item_id)
+        if item["kind"] == "vocab":
+            lesson.item_id, lesson.vocab_id = item["id"], item["ref_id"]
+        state = item["fsrs_state"]
         if lesson.mode in ("new", "read"):
             # Seeing it is the first review; typing it wrong (accents too: kor isn't kör)
             # just means look again soon.

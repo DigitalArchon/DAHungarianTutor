@@ -223,7 +223,9 @@ def _guide(conn: sqlite3.Connection) -> dict[int, tuple[int, int]]:
     left out."""
     from . import addons
     same = addons.lesson_courses()       # MagyarOK 1's useful expressions: MagyarOK's lessons
-    rows = conn.execute("SELECT vocab_id, deck FROM vocab_sources").fetchall()
+    rows = conn.execute(
+        "SELECT coalesce(l.card, s.vocab_id), s.deck FROM vocab_sources s "
+        "LEFT JOIN card_links l ON l.member=s.vocab_id").fetchall()
     courses: dict[str, list[tuple[int, int, int]]] = {}
     for vid, deck in rows:
         found = lesson_of(deck)

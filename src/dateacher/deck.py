@@ -80,6 +80,8 @@ def notes(cards: list[dict]) -> list:
     for card in cards:
         nid = note_id(card["id"])
         fields = {"Hungarian": card["hu"], "English": card["en"]}
+        if card.get("pos"):
+            fields["Part of speech"] = card["pos"]
         if card.get("audio"):
             fields["Audio"] = "".join(f"[sound:{name}]" for name in card["audio"])
         if card.get("images"):

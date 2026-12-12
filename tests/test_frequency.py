@@ -128,3 +128,12 @@ def test_a_phrase_of_words_met_comes_right_after_the_last_of_them():
     # A lesson's phrase keeps its lesson's place, whatever its words.
     unmoved = [e.key for e in frequency.arrange(entries(lesson_after=()))]
     assert keys.index("A kertben vagyok.") == unmoved.index("A kertben vagyok.")
+
+
+def test_a_numbered_course_guides_the_shared_card(conn, tmp_path, monkeypatch):
+    monkeypatch.setattr(frequency, "MIN_LESSON", 1)
+    importer.import_notes(conn, [easy(1, "ház", "house", deck="DATeacher")], NoMedia(), tmp_path,
+                          builtin=True)
+    importer.import_notes(conn, [magyarok(2, "ház", "~ak", "house")], NoMedia(), tmp_path)
+    card, = conn.execute("SELECT id FROM study_vocab")
+    assert frequency._guide(conn) == {card["id"]: (0, 1)}

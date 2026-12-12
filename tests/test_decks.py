@@ -172,3 +172,41 @@ def test_upgrade_combines_progress_once_and_backs_up_the_original():
     assert stats.summary(conn, db.now()).known == 0
     assert not conn.execute("SELECT suspended FROM items WHERE id=1").fetchone()[0]
     conn.close()
+
+
+def test_clear_homographs_and_different_accents_stay_separate(conn, tmp_path):
+    from conftest import note, top2000
+
+    def plain(nid, hu, en, name="DATeacher"):
+        return note(nid, "Basic", name, {"Hungarian": hu, "English": en})
+
+    importer.import_notes(conn, [plain(1, "hat", "six"), plain(2, "vár", "to wait"),
+                                 plain(3, "kor", "age")], NoMedia(), tmp_path, builtin=True)
+    importer.import_notes(conn, [plain(4, "kör", "circle", "B"),
+                                 plain(5, "vár", "castle", "B"),
+                                 magyarok(6, "hat valamire", "hatni", "to affect", pos="i")],
+                          NoMedia(), tmp_path)
+    assert {r[0] for r in conn.execute("SELECT en FROM study_vocab")} == {
+        "age", "circle", "to affect", "six", "to wait", "castle"}
+    # A third source already split the noun and verb within its own deck.
+    result = importer.import_notes(conn, [
+        magyarok(7, "vár valakire", "várni", "to wait for", pos="i", deck="C"),
+        top2000(8, "fortress", "vár", pos="n", deck="C")], NoMedia(), tmp_path)
+    assert result.words_new == 0
+    assert [tuple(r) for r in conn.execute(
+        "SELECT m.key, v.en FROM card_links l JOIN vocab m ON m.id=l.member "
+        "JOIN study_vocab v ON v.id=l.card WHERE m.deck='C' ORDER BY m.key")] == [
+            ("vár", "castle"), ("vár#verb", "to wait")]
+
+
+def test_anki_history_on_a_later_import_can_start_a_shared_word(two_decks, tmp_path):
+    conn = two_decks
+    primary = word(conn, db.OUR_DECK, "ház")["id"]
+    importer.import_notes(conn, [magyarok(2, "ház", "~ak", "house", ivl=10)], NoMedia(), tmp_path)
+    item, = conn.execute("SELECT * FROM items WHERE ref_id=? AND fsrs_state IS NOT NULL",
+                         (primary,))
+    conn.execute("INSERT INTO reviews(item_id, shown_at, result) VALUES(?, 't', 'correct')",
+                 (item["id"],))
+    importer.import_notes(conn, [magyarok(2, "ház", "~ak", "house", ivl=30)], NoMedia(), tmp_path)
+    assert conn.execute("SELECT fsrs_state FROM items WHERE id=?", (item["id"],)).fetchone()[0] \
+        == item["fsrs_state"]

@@ -412,3 +412,15 @@ def test_the_same_word_from_another_deck_is_never_introduced_again(conn, tmp_pat
     conn.execute("UPDATE items SET fsrs_state='{\"stability\": 30.0}' "
                  "WHERE kind='vocab' AND ref_id=?", (first,))
     assert not new_words()
+
+
+def test_a_lesson_already_open_when_the_built_in_deck_arrives(conn, tmp_path):
+    importer.import_notes(conn, [easy(1, "ház", "house")], NoMedia(), tmp_path)
+    lesson = lessons.build(conn, selector.next_item(conn, NOW, 10).item_id, new=True)
+    importer.import_notes(conn, [easy(2, "ház", "house", deck="DATeacher")], NoMedia(),
+                          tmp_path, builtin=True)
+    lessons.record(conn, lesson, "ház", sched(), NOW)
+    card, = conn.execute("SELECT * FROM study_vocab")
+    assert lesson.vocab_id == card["id"]
+    assert conn.execute("SELECT count(*) FROM reviews r JOIN items i ON i.id=r.item_id "
+                        "WHERE i.ref_id=?", (card["id"],)).fetchone()[0] == 1
