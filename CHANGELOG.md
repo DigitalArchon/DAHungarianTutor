@@ -4,7 +4,7 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## Unreleased
+## 1.0.0b2 (second public beta)
 
 - **Hungarian letters everywhere you type Hungarian**: the á é í ó ö ő ú ü ű
   buttons are now under grammar lesson questions, Ask a question, and the
@@ -19,7 +19,7 @@ What each version of DAHungarianTutor brought, newest first.
   one card, and one row in Words. **Show all copies** lists each deck's copy, to
   compare what each says.
 - **167 new cards**: the essential verbs with their prefixes (rábeszél,
-  utánajár, beszól…) and everyday words and patterns a textbook teaches early
+  utánajár, beszól…) and everyday words and patterns a beginner meets early
   (olyan…, mint; részt vesz; apuka…), written for the app like the rest of the
   deck.
 - **Every word and example sentence can be heard**: the deck's words without a
@@ -42,8 +42,32 @@ What each version of DAHungarianTutor brought, newest first.
   folder, they are left alone, and the import says why. If you imported them
   before, they are taken out once the app's own cards for their words are in:
   your progress on words both have carries over, a copy of your word list from
-  before is kept in `backups/`, and the app tells you once what went. The Hungarian Dictionary
-  only ever gives recordings to words you have: none of its words become cards.
+  before is kept in `backups/before-retired-add-ons/`, and the app tells you
+  once what went.
+- **The Hungarian Dictionary only gives recordings**: it adds native speakers'
+  recordings to the words you have, and none of its words become cards.
+- **Your corrections stay with shared words**: a word in several decks keeps
+  the meaning you gave it (Edit) and the answers the grader accepted, also
+  when it joins one of DAHungarianTutor's own cards or the deck you corrected
+  it in is removed. A word you took out of lessons stays out, and once you
+  bring it back it stays back.
+- **A quick upgrade**: an upgrade that combines words found in several decks
+  takes under a second, even with every add-on imported (it took half a
+  minute, long enough for the app to give up at startup). Without a system
+  tray, its notes are shown one under another instead of replacing each
+  other.
+- **More answers count**: other English answers in the first steps (and
+  the price question has its blank again), coffee orders from the first steps
+  at both of the café's prompts, a word's secondary meanings from its notes, and
+  English requests with or without a comma. An ending is graded with the
+  spelling the finished Hungarian word uses.
+- **Smaller fixes**: Hungarian sounds such as *ssz* are underlined as one;
+  Ctrl+Space compares two recordings whenever both are there; the first
+  grammar explanations are clearer, and wrapped examples stay in their lists;
+  the Short Stories deck's *jég* means ice; four example sentences' English now
+  says what their Hungarian does; the red mark on an unchecked recording says
+  why when clicked, and "Remove this deck" counts every word that would go.
+  About credits the computer voices.
 
 ## 1.0.0b1 (first public beta)
 
