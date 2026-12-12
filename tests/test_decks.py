@@ -263,6 +263,46 @@ def test_upgrade_joins_previously_split_spellings_without_another_import():
     reopened.close()
 
 
+def _rebuild_steps(words: int) -> int:
+    """SQLite's steps for one rebuild of a profile with `words` words in our deck and in
+    an imported one (each of ours from the shipped deck, as an upgraded profile has)."""
+    import sqlite3
+
+    from dateacher import deck, shared
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    db.migrate(conn)
+    for n in range(words):
+        for vid, name in ((2 * n + 1, db.OUR_DECK), (2 * n + 2, "Other")):
+            conn.execute("INSERT INTO vocab(id, deck, key, hu, en, created_at, updated_at) "
+                         "VALUES(?, ?, ?, ?, 'x', 't', 't')", (vid, name, f"w{n}", f"w{n}"))
+            conn.execute("INSERT INTO vocab_sources(vocab_id, origin, anki_note_id, deck, "
+                         "notetype, fields, hu, en, imported_at) VALUES(?, ?, ?, ?, '', '{}', "
+                         "?, 'x', 't')", (vid, deck.DECK if name == db.OUR_DECK else "anki",
+                                          -vid if name == db.OUR_DECK else vid, name, f"w{n}"))
+    steps = [0]
+
+    def count() -> int:
+        steps[0] += 1
+        return 0
+
+    conn.set_progress_handler(count, 100)
+    shared.rebuild(conn)
+    conn.set_progress_handler(None, 0)
+    assert conn.execute("SELECT count(*) FROM card_links").fetchone()[0] == words
+    conn.close()
+    return steps[0]
+
+
+def test_combining_spellings_grows_with_the_word_list_not_its_square():
+    # An upgrade combines them at startup, which a profile must answer within seconds: with
+    # every add-on, a lookup per word through every shipped source took half a minute.
+    # Counted in SQLite's steps, not seconds, so a busy machine can't fail it.
+    small, large = _rebuild_steps(200), _rebuild_steps(1600)
+    assert large < small * 16                 # 8 times the words: about 8 times the work
+
+
 def test_a_spelling_is_one_card_with_every_meaning_and_accents_matter(conn, tmp_path):
     """vár is "to wait" and "castle": one card that has both, so the learner who meets the
     other meaning isn't thrown; kor and kör are two words."""

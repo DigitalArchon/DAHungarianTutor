@@ -130,8 +130,11 @@ def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -
         "FROM heads JOIN vocab v ON v.id=heads.id "
         "WHERE head IN (SELECT head FROM heads GROUP BY head HAVING count(*)>1) "
         "ORDER BY head, NOT EXISTS (SELECT 1 FROM vocab_sources s WHERE s.vocab_id=v.id), "
-        "deck!=?, NOT EXISTS (SELECT 1 FROM vocab_sources s WHERE s.vocab_id=v.id "
-        "AND s.origin=? AND s.anki_note_id<0), v.id", (db.OUR_DECK, deck.DECK))
+        # Listed once, not looked up per row: a lookup per row went through the index on
+        # (origin, anki_note_id) and read every shipped source for each of thousands of
+        # words (half a minute with every add-on, at startup).
+        "deck!=?, v.id NOT IN (SELECT vocab_id FROM vocab_sources "
+        "WHERE origin=? AND anki_note_id<0), v.id", (db.OUR_DECK, deck.DECK))
     for index, (_, same) in enumerate(groupby(rows, key=lambda r: r["head"])):
         if check and index % 100 == 0:
             check()
