@@ -27,6 +27,13 @@ What each version of DAHungarianTutor brought, newest first.
   Levente, Microsoft's MAI-Voice 2.1), and every example sentence has one, each
   checked by listening back. A play mark before an example (in More, and in
   Words) plays it.
+- **Every meaning on one card**: a word spelt like another (*fél*: to be afraid,
+  and half; *fog*: to hold, and tooth; *vár*: to wait, and castle) is one card
+  that gives every meaning a learner will meet, with a note on telling them
+  apart, instead of a meaning missing or a second card turning up later. 44 of
+  the deck's cards gained a meaning.
+- **Unchecked recordings are marked**: a computer voice a transcriber couldn't
+  hear back as written has a red mark until a person has checked it.
 - **Everyday words sooner**: words for people, work, the town and the day
   (főnök, fodrász, pályaudvar, tegnapelőtt, esernyő…) now come among the first
   words instead of after the 2,500th.

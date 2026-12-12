@@ -146,6 +146,25 @@ def unsure(conn: sqlite3.Connection, names: list[str]) -> list[str]:
     return [n for n in names if n in found]
 
 
+def other_meanings(conn: sqlite3.Connection, v: sqlite3.Row) -> list[str]:
+    """What the other decks with this spelling say it means, where the card is an
+    imported one (ours give every common meaning already, in our own words): a word
+    spelt like another is one card, and none of its meanings is hidden."""
+    if v["deck"] == db.OUR_DECK:
+        return []
+    have = {textnorm.normalize_answer(m) for m in [v["en"], *json.loads(v["meanings"])]}
+    out = []
+    for en, meanings in conn.execute(
+            "SELECT m.en, m.meanings FROM card_links l JOIN vocab m ON m.id=l.member "
+            "WHERE l.card=? ORDER BY m.id", (v["id"],)):
+        for m in [en, *json.loads(meanings)]:
+            key = textnorm.normalize_answer(m)
+            if m.strip() and key not in have:
+                have.add(key)
+                out.append(m)
+    return out
+
+
 def _study_item(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row:
     """Follow a change of source even if the import finished mid-lesson."""
     item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
@@ -178,6 +197,7 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
     graded = corrections.grader_meanings(conn, v["deck"], v["key"])
     hidden = {g.casefold() for g in graded}
     meanings = [m for m in json.loads(v["meanings"]) if m.casefold() not in hidden] or [v["en"]]
+    meanings += [m for m in other_meanings(conn, v) if m.casefold() not in hidden]
     variants = json.loads(v["hu_variants"])
     examples = json.loads(v["examples"])
     pos = v["pos"]

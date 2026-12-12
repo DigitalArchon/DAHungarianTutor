@@ -186,7 +186,9 @@ Everything works from the keyboard:
   and the Hungarian boxes of the Edit dialogs.
 - **More** (M) shows the card's other meanings, its endings and its example
   sentences. An example with a play mark before it has a recording: click the
-  mark to hear it (Words shows the same marks).
+  mark to hear it (Words shows the same marks). A **red mark** beside Play or
+  an example means the recording is a computer voice whose pronunciation no
+  person has checked yet: it is used meanwhile, and the mark says so.
 - **Speakers** (the button with two people, beside Play) lists every voice for
   the card: its recordings, the computer voices made for it, and those that can
   be made (made when you choose them, and kept). Play then repeats the one you
@@ -590,8 +592,10 @@ direction, your latest local practice sets the next due date.
 - **Examples and endings** missing from an imported card can come from
   another import.
 - **Dictionary-style decks** (Wiktionary definitions): the senses, line by line.
-- **Words spelt alike** (*vár*: castle, and to wait) stay apart when the decks
-  show it clearly.
+- **Words spelt alike** (*vár*: to wait, and castle; *fél*: to be afraid, and
+  half) are one card that gives every meaning a learner will meet, so the word
+  never comes back meaning something you weren't told about. On an imported
+  card, what each deck says it means is shown and counts as right.
 - The importer works out **which side is Hungarian** card by card. Your
   **Anki progress** can start the schedule for a direction you have yet
   to practise here.

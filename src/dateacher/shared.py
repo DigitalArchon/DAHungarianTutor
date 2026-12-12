@@ -10,14 +10,13 @@ media inside the import/removal transaction, never while displaying a lesson.
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 from collections.abc import Callable
 from itertools import groupby
 
 from . import db
 from .anki.mapping import is_remote, is_tts
-from .anki.merge import meaning_key, recordings_description
+from .anki.merge import recordings_description
 
 NOTICE = "shared_words_note"
 
@@ -114,30 +113,11 @@ def _pool(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> None:
 
 
 def _groups(rows: list[sqlite3.Row]) -> list[list[sqlite3.Row]]:
-    """A verb can be plain vár in one deck and vár#verb in another which
-    also teaches the castle. Respect such splits, even across imports."""
-    split = {r["deck"] for r in rows if r["key"].endswith("#verb")}
-
-    def verb(r):
-        if r["deck"] in split:
-            return r["key"].endswith("#verb")
-        return "verb" in r["pos"].split("/") or r["en"].casefold().startswith("to ")
-
-    verbs = [r for r in rows if verb(r)]
-    if not verbs:
-        return [rows]
-    meanings = {meaning_key(r["en"]) for r in verbs}
-    other = []
-    for r in rows:
-        if verb(r) or (r["deck"] not in split and meaning_key(r["en"]) in meanings):
-            continue
-        other.append(r)
-    # The starter number and many basic decks' nouns have no part of speech.
-    if split or any(r["pos"] in ("noun", "numeral") or
-                    (r["key"] == "hat" and meaning_key(r["en"]) == "six") or
-                    (r["key"] == "vár" and re.search(r"\b(castle|fort|fortress)\b", r["en"], re.I))
-                    for r in other):
-        return [[r for r in rows if r not in other], other]
+    """One card for each spelling: a word spelt like another (vár: to wait, and castle)
+    is one card that explains every meaning, so the learner isn't thrown when it comes
+    back meaning something else. Our deck's cards give all of a spelling's common
+    meanings (tools/build_meanings.py); an imported card shows the other decks' too
+    (lessons.build)."""
     return [rows]
 
 
@@ -155,7 +135,8 @@ def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -
         "FROM heads JOIN vocab v ON v.id=heads.id "
         "WHERE head IN (SELECT head FROM heads GROUP BY head HAVING count(*)>1) "
         "ORDER BY head, NOT EXISTS (SELECT 1 FROM vocab_sources s WHERE s.vocab_id=v.id), "
-        "deck!=?, v.id", (db.OUR_DECK,))
+        "deck!=?, NOT EXISTS (SELECT 1 FROM deck_cards d WHERE d.key=v.key), v.id",
+        (db.OUR_DECK,))
     for index, (_, same) in enumerate(groupby(rows, key=lambda r: r["head"])):
         if check and index % 100 == 0:
             check()

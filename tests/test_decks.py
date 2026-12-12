@@ -204,29 +204,47 @@ def test_upgrade_combines_progress_once_and_backs_up_the_original():
     conn.close()
 
 
-def test_clear_homographs_and_different_accents_stay_separate(conn, tmp_path):
+def test_a_spelling_is_one_card_with_every_meaning_and_accents_matter(conn, tmp_path):
+    """vár is "to wait" and "castle": one card that has both, so the learner who meets the
+    other meaning isn't thrown; kor and kör are two words."""
     from conftest import note, top2000
+    from dateacher import lessons
 
-    def plain(nid, hu, en, name="DATeacher"):
+    def plain(nid, hu, en, name="Mine"):
         return note(nid, "Basic", name, {"Hungarian": hu, "English": en})
 
     importer.import_notes(conn, [plain(1, "hat", "six"), plain(2, "vár", "to wait"),
-                                 plain(3, "kor", "age")], NoMedia(), tmp_path, builtin=True)
+                                 plain(3, "kor", "age")], NoMedia(), tmp_path)
     importer.import_notes(conn, [plain(4, "kör", "circle", "B"),
                                  plain(5, "vár", "castle", "B"),
                                  magyarok(6, "hat valamire", "hatni", "to affect", pos="i")],
                           NoMedia(), tmp_path)
     assert {r[0] for r in conn.execute("SELECT en FROM study_vocab")} == {
-        "age", "circle", "to affect", "six", "to wait", "castle"}
-    # A third source already split the noun and verb within its own deck.
+        "six", "to wait", "age", "circle"}
+
+    def accepted(key):
+        card = conn.execute("SELECT id FROM study_vocab WHERE key=?", (key,)).fetchone()[0]
+        item = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                            (card,)).fetchone()[0]
+        lesson = lessons.build(conn, item)
+        assert lessons.grade_answer(lesson, lesson.accepted[0]).result == "correct"
+        return {m for m in lesson.accepted}, lesson
+
+    meanings, lesson = accepted("vár")
+    assert {"to wait", "castle"} <= meanings
+    assert any("castle" in line for line in lesson.more)         # shown, not only accepted
+    assert lessons.grade_answer(lesson, "castle").result == "correct"
+    assert {"six", "to affect"} <= accepted("hat")[0]
+    # A deck that split the noun and the verb within itself: both on the one card.
     result = importer.import_notes(conn, [
         magyarok(7, "vár valakire", "várni", "to wait for", pos="i", deck="C"),
         top2000(8, "fortress", "vár", pos="n", deck="C")], NoMedia(), tmp_path)
     assert result.words_new == 0
-    assert [tuple(r) for r in conn.execute(
-        "SELECT m.key, v.en FROM card_links l JOIN vocab m ON m.id=l.member "
-        "JOIN study_vocab v ON v.id=l.card WHERE m.deck='C' ORDER BY m.key")] == [
-            ("vár", "castle"), ("vár#verb", "to wait")]
+    assert [r[0] for r in conn.execute(
+        "SELECT m.key FROM card_links l JOIN vocab m ON m.id=l.member "
+        "JOIN study_vocab v ON v.id=l.card WHERE m.deck='C' AND v.key='vár' "
+        "ORDER BY m.key")] == ["vár", "vár#verb"]
+    assert "fortress" in accepted("vár")[0]
 
 
 def test_anki_history_on_a_later_import_can_start_a_shared_word(two_decks, tmp_path):
