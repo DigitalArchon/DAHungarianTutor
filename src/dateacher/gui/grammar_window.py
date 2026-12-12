@@ -91,6 +91,7 @@ class GrammarWindow(QWidget):
         self.page_index = 0
         self.questions: list[tuple[int, int]] = []
         self.question = 0
+        self.questions_only = False
         # Reading stops for questions: {page index: questions behind the learner past it}.
         self.stops: dict[int, int] = {}
         self.current: lessons.Lesson | None = None
@@ -130,15 +131,22 @@ class GrammarWindow(QWidget):
             item = QListWidgetItem(text)
             item.setData(Qt.ItemDataRole.UserRole, lesson.key)
             self.list.addItem(item)
-        self.list.blockSignals(False)
-        if not done and nxt is not None:
+        if self.lesson is None and nxt is not None:
             row = self.lessons.index(nxt)
         self.list.setCurrentRow(min(row, len(self.lessons) - 1))
+        self.list.blockSignals(False)
         self._choose(self.list.currentRow())
 
     def _choose(self, row: int) -> None:
         if not 0 <= row < len(self.lessons):
             return
+        if self.pending is not None:
+            if not self._save():
+                self.list.blockSignals(True)
+                self.list.setCurrentRow(self.lessons.index(self.lesson))
+                self.list.blockSignals(False)
+                return
+            self.current, self.pending = None, None
         self.lesson = self.lessons[row]
         self._show_overview()
 
@@ -251,9 +259,9 @@ class GrammarWindow(QWidget):
         self.text.setWordWrap(True)
         self.text.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(self.text)
+        self.reading = QScrollArea()
+        self.reading.setWidgetResizable(True)
+        self.reading.setWidget(self.text)
         self.back_button = QPushButton("Back")
         self.back_button.setShortcut("Alt+Left")
         self.back_button.clicked.connect(lambda: self._turn(-1))
@@ -271,7 +279,7 @@ class GrammarWindow(QWidget):
         lay = QVBoxLayout(page)
         lay.addWidget(self.where)
         lay.addWidget(self.page_title)
-        lay.addWidget(scroll, 1)
+        lay.addWidget(self.reading, 1)
         lay.addLayout(buttons)
         return page
 
@@ -279,7 +287,7 @@ class GrammarWindow(QWidget):
         if self.lesson is None:
             return
         self.page_index = 0
-        self._prepare_questions()
+        self._prepare_questions(questions_only=False)
         # A point's first questions come while it's fresh, straight after its pages.
         self.questions, self.stops = course.practice_plan(self.conn, self.lesson)
         self._show_page()
@@ -292,6 +300,7 @@ class GrammarWindow(QWidget):
                            f"{len(lesson.pages)}")
         self.page_title.setText(page.title)
         self.text.setText(page_html(page))
+        self.reading.verticalScrollBar().setValue(0)
         self.back_button.setEnabled(self.page_index > 0)
         if self._stopping():
             self.on_button.setText("Try a few questions")
@@ -329,6 +338,14 @@ class GrammarWindow(QWidget):
         self.prompt.setWordWrap(True)
         self.instruction = QLabel(objectName="lessonInstruction")
         self.instruction.setWordWrap(True)
+        self.rule = QLabel()
+        self.rule.setTextFormat(Qt.TextFormat.PlainText)
+        self.rule.setWordWrap(True)
+        self.rule.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.rule_area = QScrollArea()
+        self.rule_area.setWidgetResizable(True)
+        self.rule_area.setWidget(self.rule)
+        self.rule_area.setMinimumHeight(90)
         self.answer = QLineEdit()
         self.answer.setPlaceholderText("Type your answer…")
         # Hungarian letters an English keyboard doesn't have, as in the pop-up lessons:
@@ -360,6 +377,7 @@ class GrammarWindow(QWidget):
         lay.addWidget(self.progress)
         lay.addWidget(self.prompt)
         lay.addWidget(self.instruction)
+        lay.addWidget(self.rule_area, 4)
         lay.addWidget(self.answer)
         lay.addWidget(self.letters)
         lay.addWidget(self.result)
@@ -375,8 +393,8 @@ class GrammarWindow(QWidget):
             return True
         return super().eventFilter(obj, event)
 
-    def _prepare_questions(self) -> None:
-        self.questions = course.practice(self.conn, self.lesson)
+    def _prepare_questions(self, *, questions_only: bool) -> None:
+        self.questions_only = questions_only
         self.question = 0
         self.score = [0, 0, 0]
         self.current, self.pending = None, None
@@ -389,9 +407,10 @@ class GrammarWindow(QWidget):
     def _practise(self) -> None:
         if self.lesson is None:
             return
-        self._prepare_questions()
+        self._prepare_questions(questions_only=True)
+        self.questions = course.practice(self.conn, self.lesson)
         if not self.questions:
-            self._summary()
+            self._show_overview()
             return
         self._ask()
 
@@ -402,9 +421,13 @@ class GrammarWindow(QWidget):
         except (LookupError, TypeError, sqlite3.OperationalError):
             self._next_question()               # gone meanwhile: the next one
             return
-        if lesson.new_point and "\n" in lesson.instruction:
-            # The rule's first sentence came with the pages: not again here.
+        if not self.questions_only and lesson.new_point and "\n" in lesson.instruction:
+            # Only the guided route has already shown the point's pages.
             lesson.instruction = lesson.instruction.split("\n", 1)[1]
+        rule = lesson.rule_rest if self.questions_only else ""
+        self.rule.setText(rule)
+        self.rule_area.verticalScrollBar().setValue(0)
+        self.rule_area.setVisible(bool(rule))
         lesson.shown_at = db.now()
         self.current, self.pending = lesson, None
         self.progress.setText(f"Lesson {self.lesson.number} · question {self.question + 1} "
@@ -428,7 +451,6 @@ class GrammarWindow(QWidget):
         lesson = self.current
         if lesson is None or self.pending is not None:
             return
-        lesson.hints += 1
         self.instruction.setText(f"{lesson.instruction} — hint: {lesson.hint()}")
 
     def _enter(self) -> None:
@@ -440,6 +462,7 @@ class GrammarWindow(QWidget):
         text = self.answer.text().strip()
         if not text:
             return
+        self.current.submitted_at = db.now()
         g = lessons.grade_answer(self.current, text)
         self.pending = (text, g.result, None)
         words, grade, said = result_line(g, self.current.mode)
@@ -506,8 +529,8 @@ class GrammarWindow(QWidget):
 
     def _leave_practice(self) -> None:
         """Back to the lessons; an answer already checked is kept."""
-        if self.pending is not None:
-            self._save()
+        if not self._save():
+            return
         self.current, self.pending = None, None
         self.refresh()
 
@@ -520,12 +543,15 @@ class GrammarWindow(QWidget):
         self.summary_text.setWordWrap(True)
         self.next_button = QPushButton()
         self.next_button.clicked.connect(self._go_next)
+        self.retry_button = QPushButton("Save completion again")
+        self.retry_button.clicked.connect(self._summary)
         back = QPushButton("Lessons")
         back.clicked.connect(self.refresh)
         buttons = QHBoxLayout()
         buttons.addWidget(back)
         buttons.addStretch(1)
         buttons.addWidget(self.next_button)
+        buttons.addWidget(self.retry_button)
         lay = QVBoxLayout(page)
         lay.addWidget(self.summary_title)
         lay.addWidget(self.summary_text)
@@ -535,10 +561,19 @@ class GrammarWindow(QWidget):
 
     def _summary(self) -> None:
         lesson = self.lesson
+        if self.questions_only and not self.score[1]:
+            self._show_overview()
+            return
         try:
             course.finish(self.conn, lesson.key)
         except sqlite3.OperationalError:
-            pass                                 # done again next time
+            self.summary_title.setText(f"Lesson {lesson.number} completion not saved")
+            self.summary_text.setText("The word list is busy. Try saving again in a moment.")
+            self.next_button.hide()
+            self.retry_button.show()
+            self.stack.setCurrentIndex(SUMMARY)
+            return
+        self.retry_button.hide()
         right, asked, hinted = self.score
         lines = []
         if asked:

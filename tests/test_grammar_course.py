@@ -6,6 +6,7 @@ the course leads: new points come only from lessons done, the pop-ups review the
 when everything done is learned the next lesson is suggested, once."""
 import json
 import re
+import sqlite3
 from datetime import UTC, datetime
 
 import pytest
@@ -61,6 +62,20 @@ def test_the_shipped_course_teaches_every_point_once_in_order():
 def test_every_lesson_has_questions_without_any_ai(synced):
     for lesson in course.load():
         assert course.practice(synced, lesson), lesson.key            # the syllabus's own
+
+
+def test_later_examples_wait_for_their_page_even_when_an_early_one_is_flagged(synced):
+    first = course.load()[0]
+    questions, stops = course.practice_plan(synced, first)
+    assert len(questions) == 5 and stops == {1: 2}
+    item, exercise = questions[0]
+    lessons.flag(synced, None, exercise_id=exercise)
+    synced.execute("INSERT INTO exercises(item_id, type, payload, status, created_at) "
+                   "VALUES(?, 'translation', ?, 'ready', 'x')",
+                   (item, json.dumps({"waits_for": ["alma"]})))
+    left, stops = course.practice_plan(synced, first)
+    assert stops == {1: 1} and left == questions[1:]
+    assert lessons.build(synced, item, exercise_id=left[0][1]).answer_first == "kertben"
 
 
 def test_before_the_course_points_open_by_themselves(synced):
@@ -186,8 +201,9 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     asked = len(w.questions)
     for n in range(asked):
         if n == 0:
+            assert not w.rule_area.isVisible()             # already taught in the reading
             qtbot.keyClick(w.answer, Qt.Key.Key_Tab)      # a hint on the first
-            assert "hint:" in w.instruction.text()
+            assert w.instruction.text().endswith("hint: h…") and w.current.hints == 1
         w.answer.setText(w.current.accepted[0])
         w._enter()
         assert w.result.property("grade") == "correct"
@@ -208,6 +224,61 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     w.next_button.click()
     assert w.list.currentRow() == 1 and not w.how.isVisible()
     assert "(done)" in w.list.item(0).text() and "(next)" in w.list.item(1).text()
+
+
+def test_just_the_questions_teaches_each_new_point_before_asking(window):
+    w = window
+    w.list.setCurrentRow(1)
+    w.practise_button.click()
+    assert "In the present tense" in w.instruction.text()
+    assert w.rule_area.isVisible() and "-nak" in w.rule.text() and "-nek" in w.rule.text()
+    assert "Watch out" in w.rule.text()
+    while w.current.point == "present_indefinite":
+        w.answer.setText(w.current.answer_first)
+        w._enter()
+        w._enter()
+        assert w.rule_area.isVisible() == w.current.new_point
+    assert w.current.point == "van_nincs" and "nincs" in w.rule.text()
+
+
+def test_switching_lessons_keeps_a_checked_answer_even_if_busy(window, synced, monkeypatch):
+    w = window
+    w.practise_button.click()
+    w.answer.setText(w.current.answer_first)
+    w._enter()
+    assert w.current.submitted_at is not None
+
+    def busy(*args, **kwargs):
+        raise sqlite3.OperationalError("busy")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(lessons, "record", busy)
+        w.list.setCurrentRow(1)
+        assert w.pending and w.list.currentRow() == 0
+        w._leave_practice()
+        assert w.pending and "Not saved" in w.explain.text()
+    w.list.setCurrentRow(1)
+    assert w.pending is None and synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == 1
+
+
+def test_completion_can_be_saved_again_without_repeating_the_questions(window, synced, monkeypatch):
+    w = window
+    w.practise_button.click()
+
+    def busy(*args):
+        raise sqlite3.OperationalError("busy")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(course, "finish", busy)
+        while w.current:
+            w.answer.setText(w.current.answer_first)
+            w._enter()
+            w._enter()
+        assert not course.done(synced) and w.retry_button.isVisible()
+        assert "not saved" in w.summary_title.text() and not w.next_button.isVisible()
+    w.retry_button.click()
+    assert course.done(synced) == [w.lesson.key] and w.next_button.isVisible()
+    assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == len(w.questions)
 
 
 def test_grammar_questions_have_the_hungarian_letters(window, qtbot):

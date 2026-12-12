@@ -27,11 +27,11 @@ from importlib import resources
 
 import yaml
 
-from .. import db
+from .. import db, selector
 
 DONE = "grammar_course_done"          # state: the keys of the lessons done, in order
 ADVISED = "grammar_course_advised"    # state: the lesson last suggested as next
-PER_POINT = 3                         # practice questions for each point
+PER_POINT = 3                         # top up to this many if there are fewer examples
 ON_THE_PAGE = 2                       # of them, asked right after the point's pages
 
 
@@ -175,37 +175,54 @@ def item_for(conn: sqlite3.Connection, point: str) -> int | None:
     return row[0] if row else None
 
 
-def practice(conn: sqlite3.Connection, lesson: Lesson,
-             per_point: int = PER_POINT) -> list[tuple[int, int]]:
-    """(item, exercise) for each question: each point's own examples first (checked by
-    hand with the syllabus, used or not), then exercises the AI wrote that are ready."""
-    out = []
+def _questions(conn: sqlite3.Connection, lesson: Lesson, per_point: int | None):
+    """Keep the syllabus order even after an edit or a flag. The first examples
+    go with the reading. A later one may use a rule on the next page."""
     for point in lesson.points:
-        item = item_for(conn, point)
-        if item is None:
+        row = conn.execute(
+            "SELECT i.id, g.examples FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+            "WHERE i.kind='grammar' AND g.key=? AND i.suspended=0", (point,)).fetchone()
+        if row is None:
             continue
-        rows = conn.execute(
-            "SELECT id FROM exercises WHERE item_id=? AND type NOT IN ('respond', "
-            "'situation') AND ((generator_model='syllabus' AND status IN ('ready','used')) "
-            "OR status='ready') ORDER BY (generator_model != 'syllabus'), id LIMIT ?",
-            (item, per_point)).fetchall()
-        out += [(item, r[0]) for r in rows]
-    return out
+        item, examples = row
+        # The pages teach their own examples even before the learner knows
+        # the vocabulary. Extra questions still need all their words.
+        own = dict(conn.execute(
+            "SELECT json_extract(payload, '$.full_sentence_hu'), id FROM exercises "
+            "WHERE item_id=? AND generator_model='syllabus' AND status IN ('ready','used') "
+            "AND type NOT IN ('respond','situation')", (item,)))
+        sentences = list(dict.fromkeys(e['hu'] for e in json.loads(examples)))
+        limit = per_point if per_point is not None else max(PER_POINT, len(sentences))
+        chosen = [(item, own[s]) for s in sentences if s in own][:limit]
+        early = {own[s] for s in sentences[:ON_THE_PAGE] if s in own}
+        if len(chosen) < limit:
+            chosen.extend((item, eid) for (eid,) in conn.execute(
+                "SELECT e.id FROM exercises e WHERE e.item_id=? "
+                "AND e.generator_model!='syllabus' AND e.type NOT IN ('respond','situation') "
+                f"AND {selector.USABLE} ORDER BY e.id LIMIT ?", (item, limit - len(chosen))))
+        yield point, chosen, early
 
 
-def practice_plan(conn: sqlite3.Connection, lesson: Lesson, per_point: int = PER_POINT,
+def practice(conn: sqlite3.Connection, lesson: Lesson,
+             per_point: int | None = None) -> list[tuple[int, int]]:
+    """All the lesson's examples, then usable extra questions for short points."""
+    return [q for _, chosen, _ in _questions(conn, lesson, per_point) for q in chosen]
+
+
+def practice_plan(conn: sqlite3.Connection, lesson: Lesson, per_point: int | None = None,
                   ) -> tuple[list[tuple[int, int]], dict[int, int]]:
     """The lesson's questions in the order they're asked, and where reading stops for them:
     {page index: how many questions are behind the learner once past that page}. After a
     page that names points under practise, the first few of each one's questions; the
     rest after the last page."""
-    left = practice(conn, lesson, per_point)
+    points = list(_questions(conn, lesson, per_point))
+    left = [q for _, chosen, _ in points for q in chosen]
+    early = {key: ids for key, _, ids in points}
     ordered: list[tuple[int, int]] = []
     stops: dict[int, int] = {}
     for index, page in enumerate(lesson.pages[:-1]):
         for point in page.practise:
-            item = item_for(conn, point)
-            taken = [q for q in left if q[0] == item][:ON_THE_PAGE]
+            taken = [q for q in left if q[1] in early.get(point, ())]
             ordered += taken
             left = [q for q in left if q not in taken]
         if len(ordered) > max(stops.values(), default=0):
