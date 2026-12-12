@@ -1596,3 +1596,6 @@ def test_shared_words_notice_is_shown_once(ctl):
     ctl.last_notice = ""
     ctl._shared_note()
     assert ctl.last_notice == ""
+    db.set_state(ctl.conn, shared.NOTICE, "1")
+    ctl._shared_note()
+    assert "1 repeated entry now shares a card" in ctl.last_notice

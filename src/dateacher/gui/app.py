@@ -1549,7 +1549,9 @@ class Controller(QObject):
         except sqlite3.OperationalError:
             return
         if count:
-            self.notice(f"{count} repeated entries now share cards across decks. "
+            change = ("1 repeated entry now shares a card" if count == "1"
+                      else f"{count} repeated entries now share cards")
+            self.notice(f"{change} with the same spelling. "
                         "Your progress and Known marks carry over. Open Words to see the "
                         "sources and recordings. A copy from before the update is in backups.",
                         seconds=30)

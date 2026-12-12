@@ -230,6 +230,39 @@ def test_upgrade_combines_progress_once_and_backs_up_the_original():
     conn.close()
 
 
+def test_upgrade_joins_previously_split_spellings_without_another_import():
+    import sqlite3
+
+    from dateacher import shared
+
+    path = paths.database_file()
+    paths.ensure_dir(path.parent)
+    with sqlite3.connect(path) as old:
+        db.migrate(old, target=23)
+        for n, (key, en) in enumerate([("vár", "castle"), ("vár#verb", "to wait")], 1):
+            old.execute("INSERT INTO vocab(id, deck, key, hu, en, known, created_at, updated_at) "
+                        "VALUES(?, 'A', ?, 'vár', ?, ?, 't', 't')", (n, key, en, n-1))
+            old.execute("INSERT INTO items(id, kind, ref_id, direction, fsrs_state, due_at) "
+                        "VALUES(?, 'vocab', ?, 'hu_en', '{}', ?)", (n, n, f"due-{n}"))
+            old.execute("INSERT INTO reviews(item_id, shown_at, result) VALUES(?, ?, 'correct')",
+                        (n, f"2026-01-0{n}"))
+    old.close()
+    conn = db.connect()
+    assert [tuple(r) for r in conn.execute("SELECT id, known FROM study_vocab")] == [(1, 1)]
+    assert [r[0] for r in conn.execute("SELECT item_id FROM reviews")] == [1, 1]
+    assert conn.execute("SELECT due_at FROM items WHERE id=1").fetchone()[0] == "due-2"
+    assert lessons.build(conn, 2).accepted == ["castle", "to wait"]
+    assert db.get_state(conn, shared.NOTICE) == "1"
+    backup, = paths.backups_dir().glob("dateacher-*.db")
+    with sqlite3.connect(backup) as saved:
+        assert saved.execute("SELECT count(*) FROM study_vocab").fetchone()[0] == 2
+    conn.execute("DELETE FROM state WHERE key=?", (shared.NOTICE,))
+    conn.close()
+    reopened = db.connect()
+    assert not db.get_state(reopened, shared.NOTICE)
+    reopened.close()
+
+
 def test_a_spelling_is_one_card_with_every_meaning_and_accents_matter(conn, tmp_path):
     """vár is "to wait" and "castle": one card that has both, so the learner who meets the
     other meaning isn't thrown; kor and kör are two words."""

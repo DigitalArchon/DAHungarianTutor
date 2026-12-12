@@ -41,12 +41,11 @@ def migrate(conn: sqlite3.Connection) -> None:
     factory = conn.row_factory
     try:
         conn.row_factory = sqlite3.Row
-        rebuild(conn)
+        changed = rebuild(conn)
     finally:
         conn.row_factory = factory
-    n = conn.execute("SELECT count(*) FROM card_links").fetchone()[0]
-    if n:
-        db.set_state(conn, NOTICE, str(n))
+    if changed:
+        db.set_state(conn, NOTICE, str(changed))
 
 
 def _last_local(conn: sqlite3.Connection, item: int) -> str:
@@ -112,11 +111,13 @@ def _pool(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> None:
                      (primary["id"], audio_text, image_text, choice_text, forms, examples))
 
 
-def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -> None:
+def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -> int:
     """One study card per spelling, even if a deck kept its verb separately.
     Follow the shipped card's source note: a split can change its key before
-    deck_cards is updated. Among imports keep the first source."""
+    deck_cards is updated. Among imports keep the first source. Return the number
+    of new or changed links so upgrades only announce changes."""
     previous = dict(conn.execute("SELECT member, card FROM card_links"))
+    changed = 0
     conn.execute("DELETE FROM card_links")
     conn.execute("DELETE FROM card_media")
     # A linked deck can bring its first Anki history on a later import.
@@ -140,6 +141,7 @@ def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -
             member = row["id"]
             conn.execute("INSERT INTO card_links VALUES(?,?)", (member, card))
             if previous.get(member) != card:
+                changed += 1
                 _carry(conn, member, card)
             elif member in started:
                 conn.execute(
@@ -151,6 +153,7 @@ def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -
         if any(row["known"] for row in group):
             conn.execute("UPDATE vocab SET known=1 WHERE id=?", (card,))
         _pool(conn, group)
+    return changed
 
 
 def before_removal(conn: sqlite3.Connection, deck: str) -> None:

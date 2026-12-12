@@ -407,6 +407,8 @@ MIGRATIONS: list = [
     # 23: recordings no person has checked yet (the deck's computer voices a transcriber
     # couldn't confirm): shown with a mark until reviewed.
     "CREATE TABLE IF NOT EXISTS unsure_audio (name TEXT PRIMARY KEY)",
+    # 24: combine spellings that earlier versions kept on separate study cards.
+    lambda conn: _shared_cards(conn),
 ]
 
 _COURSES = """
