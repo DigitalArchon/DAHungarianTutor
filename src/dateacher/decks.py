@@ -61,9 +61,9 @@ def remove(conn: sqlite3.Connection, deck: str) -> int:
 
 
 def _replaced() -> list[addons.Addon]:
-    """The retired add-ons the shipped deck says it has taken the place of (its first
-    line's "replaces"): until it does, their decks stay, so no progress is lost before
-    our cards for their words are in."""
+    """The retired add-ons the shipped deck says its own cards have made unneeded (its
+    first line's "replaces": we wrote our own cards for their words): until it does,
+    their decks stay, so no progress is lost before our cards for their words are in."""
     from . import deck
     head = deck.first_line(deck.cards_file())
     ids = set(head.get("replaces", []))
@@ -81,8 +81,9 @@ def retire_due(conn: sqlite3.Connection) -> bool:
 
 
 def retire_add_ons(conn: sqlite3.Connection) -> dict | None:
-    """Take out the decks and course texts of the add-ons DAHungarianTutor's deck has
-    replaced (MagyarOK's deck, the verbs PDF), once our deck with their words is in.
+    """Take out the decks and course texts of the add-ons DAHungarianTutor's own cards
+    have made unneeded (MagyarOK's deck, the verbs PDF), once our cards for their words
+    are in.
     A word our deck also has keeps its progress (it is our card's already); a word only
     they had goes, with its history. The word list is copied aside first, and what went
     is kept in RETIRED_NOTE for the app to say once. Returns that, or None."""

@@ -1571,8 +1571,9 @@ class Controller(QObject):
         lost = note.get("lost", 0)
         said = (f"{' and '.join(note.get('addons', []))} "
                 f"{'are' if len(note.get('addons', [])) > 1 else 'is'} no longer used: "
-                "DAHungarianTutor's own cards have taken their place. Your progress on "
-                "words we also have carried over.")
+                "DAHungarianTutor has its own, more detailed cards for these words, with "
+                "its own examples and recordings. Your progress on words both had carried "
+                "over.")
         if lost:
             said += (f" {lost:,} words only they had, which you had studied, went with "
                      "them.")

@@ -97,9 +97,12 @@ def test_inspect_names_a_files_add_ons_and_refuses_the_fsi_course(folder, monkey
 
 
 def test_a_retired_add_on_is_refused_with_its_reason(folder, monkeypatch, tmp_path):
-    """MagyarOK's deck: no longer imported (our deck has what is worth learning from it),
+    """MagyarOK's deck: no longer imported (we wrote our own cards for its words),
     by any way in, and said why; a collection's other decks still come in."""
     why = addons.by_id("magyarok").retired
+    # Said as it is: our own cards for its words, not something taken from it.
+    for retired in ("magyarok", "verbs"):
+        assert "we wrote our own" in addons.by_id(retired).retired
     mok = make_apkg(tmp_path / "mok.apkg", {"MagyarOK+": [("egér", "mouse")]})
     out = emitted(monkeypatch)
     assert main(["import-anki", "--file", str(mok), "--inspect"]) == 0

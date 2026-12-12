@@ -37,8 +37,9 @@ What each version of DAHungarianTutor brought, newest first.
 - **Everyday words sooner**: words for people, work, the town and the day
   (főnök, fodrász, pályaudvar, tegnapelőtt, esernyő…) now come among the first
   words instead of after the 2,500th.
-- **MagyarOK A1+ & A2+ and the Essential Verbs PDF are no longer imported**: the
-  app's own deck has what was worth having from them. Found in the add-ons
+- **MagyarOK A1+ & A2+ and the Essential Verbs PDF are no longer imported**: we
+  wrote our own, more detailed cards for their words (the new cards above), with
+  our own examples and recordings, so they aren't needed. Found in the add-ons
   folder, they are left alone, and the import says why. If you imported them
   before, they are taken out once the app's own cards for their words are in:
   your progress on words both have carries over, a copy of your word list from

@@ -1622,6 +1622,7 @@ def test_the_app_says_once_what_retiring_add_ons_took_out(ctl):
         "backup": "/b/x.db"}))
     ctl._retired_note()
     assert ctl.last_notice.startswith("MagyarOK A1+ & A2+ (with audio) is no longer used")
+    assert "its own, more detailed cards" in ctl.last_notice
     assert "4 words only they had" in ctl.last_notice and "/b/x.db" in ctl.last_notice
     ctl.last_notice = ""
     ctl._retired_note()

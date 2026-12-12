@@ -555,11 +555,12 @@ adds native recordings to matching cards and nothing else: none of its words
 become cards. When your words change, importing the folder again gives the new
 ones their recordings.
 
-Two are **no longer imported**, because DAHungarianTutor's own deck now has
-what was worth having from them: the **MagyarOK A1+ & A2+** Anki deck (its
-recordings are computer voices, and our cards are fuller) and the **10+5 Most
-Essential Hungarian Verbs** PDF (its verbs and their prefixed forms are our own
-cards now). Found in your add-ons folder or chosen in **Import decks and
+Two are **no longer imported**, because we wrote our own, more detailed cards
+for their words, with our own examples and recordings, so they aren't needed:
+the **MagyarOK A1+ & A2+** Anki deck (its recordings are computer voices; our
+words have a native speaker's recording or our own clearer computer voices) and
+the **10+5 Most Essential Hungarian Verbs** PDF (we wrote cards of our own for
+its verbs and their prefixed forms). Found in your add-ons folder or chosen in **Import decks and
 courses…**, they are left alone, and the import says why. If you imported
 them with an earlier version, they are taken out once, after a copy of your
 word list is put in `backups/before-retired-add-ons/`: your progress on words
