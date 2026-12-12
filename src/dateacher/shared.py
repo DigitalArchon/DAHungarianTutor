@@ -14,7 +14,7 @@ import sqlite3
 from collections.abc import Callable
 from itertools import groupby
 
-from . import db
+from . import db, deck
 from .anki.mapping import is_remote, is_tts
 from .anki.merge import recordings_description
 
@@ -112,16 +112,10 @@ def _pool(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> None:
                      (primary["id"], audio_text, image_text, choice_text, forms, examples))
 
 
-def _groups(rows: list[sqlite3.Row]) -> list[list[sqlite3.Row]]:
-    """One card for each spelling: a word spelt like another (vár: to wait, and castle)
-    is one card that explains every meaning, so the learner isn't thrown when it comes
-    back meaning something else. Our deck's cards give all of a spelling's common
-    meanings (tools/build_meanings.py); an imported card shows the other decks' too
-    (lessons.build)."""
-    return [rows]
-
-
 def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -> None:
+    """One study card per spelling, even if a deck kept its verb separately.
+    Follow the shipped card's source note: a split can change its key before
+    deck_cards is updated. Among imports keep the first source."""
     previous = dict(conn.execute("SELECT member, card FROM card_links"))
     conn.execute("DELETE FROM card_links")
     conn.execute("DELETE FROM card_media")
@@ -131,40 +125,39 @@ def rebuild(conn: sqlite3.Connection, check: Callable[[], None] | None = None) -
     rows = conn.execute(
         "WITH heads AS (SELECT id, CASE WHEN key GLOB '*#verb' THEN substr(key,1,length(key)-5) "
         "ELSE key END AS head FROM vocab) "
-        "SELECT v.id, deck, key, en, pos, known, audio, images, choice, forms, examples, head "
+        "SELECT v.id, deck, known, audio, images, choice, forms, examples, head "
         "FROM heads JOIN vocab v ON v.id=heads.id "
         "WHERE head IN (SELECT head FROM heads GROUP BY head HAVING count(*)>1) "
         "ORDER BY head, NOT EXISTS (SELECT 1 FROM vocab_sources s WHERE s.vocab_id=v.id), "
-        "deck!=?, NOT EXISTS (SELECT 1 FROM deck_cards d WHERE d.key=v.key), v.id",
-        (db.OUR_DECK,))
+        "deck!=?, NOT EXISTS (SELECT 1 FROM vocab_sources s WHERE s.vocab_id=v.id "
+        "AND s.origin=? AND s.anki_note_id<0), v.id", (db.OUR_DECK, deck.DECK))
     for index, (_, same) in enumerate(groupby(rows, key=lambda r: r["head"])):
         if check and index % 100 == 0:
             check()
-        for group in _groups(list(same)):
-            if len(group) < 2:
-                continue
-            card = group[0]["id"]
-            for row in group[1:]:
-                member = row["id"]
-                conn.execute("INSERT INTO card_links VALUES(?,?)", (member, card))
-                if previous.get(member) != card:
-                    _carry(conn, member, card)
-                elif member in started:
-                    conn.execute(
-                        "UPDATE items AS t SET (fsrs_state,due_at,introduced_at)="
-                        "(SELECT i.fsrs_state,i.due_at,i.introduced_at FROM items i WHERE "
-                        "i.kind='vocab' AND i.ref_id=? AND i.direction=t.direction) "
-                        "WHERE t.kind='vocab' AND t.ref_id=? AND t.fsrs_state IS NULL",
-                        (member, card))
-            if any(row["known"] for row in group):
-                conn.execute("UPDATE vocab SET known=1 WHERE id=?", (card,))
-            _pool(conn, group)
+        group = list(same)
+        card = group[0]["id"]
+        for row in group[1:]:
+            member = row["id"]
+            conn.execute("INSERT INTO card_links VALUES(?,?)", (member, card))
+            if previous.get(member) != card:
+                _carry(conn, member, card)
+            elif member in started:
+                conn.execute(
+                    "UPDATE items AS t SET (fsrs_state,due_at,introduced_at)="
+                    "(SELECT i.fsrs_state,i.due_at,i.introduced_at FROM items i WHERE "
+                    "i.kind='vocab' AND i.ref_id=? AND i.direction=t.direction) "
+                    "WHERE t.kind='vocab' AND t.ref_id=? AND t.fsrs_state IS NULL",
+                    (member, card))
+        if any(row["known"] for row in group):
+            conn.execute("UPDATE vocab SET known=1 WHERE id=?", (card,))
+        _pool(conn, group)
 
 
 def before_removal(conn: sqlite3.Connection, deck: str) -> None:
     """Pass progress to a surviving source before deleting a card's original deck."""
     for card, other, known in conn.execute(
             "SELECT l.card, min(l.member), v.known FROM card_links l JOIN vocab v ON v.id=l.card "
-            "WHERE v.deck=? GROUP BY l.card", (deck,)).fetchall():
+            "JOIN vocab m ON m.id=l.member WHERE v.deck=? AND m.deck!=v.deck "
+            "GROUP BY l.card", (deck,)).fetchall():
         _carry(conn, card, other, removing=True)
         conn.execute("UPDATE vocab SET known=? WHERE id=?", (known, other))

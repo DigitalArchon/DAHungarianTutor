@@ -154,6 +154,8 @@ def test_the_decks_card_stays_with_its_meaning_when_a_word_splits_later(conn, tm
     castle, verb = word(conn, "vár"), word(conn, "vár#verb")
     assert castle["en"] == "castle, fort" and castle["note"] == ""
     assert (verb["en"], verb["note"]) == ("to wait", "Vár valakire: to wait for someone.")
+    # The shipped card follows its note even though deck_cards still has its old key.
+    assert [r[0] for r in conn.execute("SELECT id FROM study_vocab")] == [verb["id"]]
 
 
 def test_the_decks_recordings_come_with_its_words(conn, tmp_path, shipped, monkeypatch):

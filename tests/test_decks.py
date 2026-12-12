@@ -164,6 +164,32 @@ def test_removing_the_first_source_keeps_the_shared_schedule(conn, tmp_path):
                             "WHERE i.ref_id=?", (card["id"],)).fetchone()[0] == "2027"
 
 
+def test_removing_a_deck_with_both_meanings_passes_progress_to_a_survivor(conn, tmp_path):
+    from conftest import top2000
+
+    importer.import_notes(conn, [
+        magyarok(1, "vár valakire", "várni", "to wait for", pos="i", deck="A"),
+        top2000(2, "castle", "vár", deck="A")], NoMedia(), tmp_path)
+    importer.import_notes(conn, [easy(3, "vár", "fortress", deck="B")], NoMedia(), tmp_path)
+    (card,), = conn.execute("SELECT id FROM study_vocab")
+    lessons.set_known(conn, card, True)
+    flag = lessons.flag(conn, card)
+    item = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                        (card,)).fetchone()[0]
+    conn.execute("UPDATE items SET fsrs_state='{}', due_at='2027' WHERE id=?", (item,))
+    conn.execute("INSERT INTO reviews(item_id, shown_at, result) VALUES(?, 't', 'correct')",
+                 (item,))
+
+    assert decks.remove(conn, "A") == 2
+    survivor = word(conn, "B", "vár")
+    assert survivor["known"]
+    assert conn.execute("SELECT vocab_id FROM flags WHERE id=?", (flag,)).fetchone()[0] == \
+        survivor["id"]
+    assert [tuple(r) for r in conn.execute(
+        "SELECT i.ref_id, i.due_at FROM items i JOIN reviews r ON i.id=r.item_id"
+    )] == [(survivor["id"], "2027")]
+
+
 def test_upgrade_combines_progress_once_and_backs_up_the_original():
     import sqlite3
 
