@@ -8,14 +8,13 @@ GUI only reads what is in memory.
 
 from __future__ import annotations
 
-import fcntl
 import json
 import logging
 import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import db, paths
+from .. import db, locking, paths
 
 log = logging.getLogger(__name__)
 
@@ -67,7 +66,7 @@ class Tally:
         try:
             paths.ensure_dir(path.parent)
             with path.with_suffix(".lock").open("a") as guard:
-                fcntl.flock(guard, fcntl.LOCK_EX)
+                locking.acquire(guard.fileno(), exclusive=True, wait=True)
                 since, models = self._read(path)
                 since = since or db.iso(db.now())[:10]
                 row = models.setdefault(model, {})

@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import sqlite3
 import stat
 from contextlib import contextmanager
@@ -147,7 +148,8 @@ def files_in(folder: Path) -> list[Path]:
     folder = Path(folder)
     for root, dirs, files in os.walk(folder):
         depth = len(Path(root).relative_to(folder).parts)
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and depth + 1 < MAX_DEPTH)
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and depth + 1 < MAX_DEPTH
+                         and not (Path(root) / d).is_junction())
         for name in sorted(files):
             if Path(name).suffix.lower() in SUFFIXES and not name.startswith("."):
                 path = Path(root) / name
@@ -164,13 +166,21 @@ def files_in(folder: Path) -> list[Path]:
 
 
 @contextmanager
-def pinned_file(root_fd: int, relative: Path, workdir: Path):
+def pinned_file(root_fd: int | Path, relative: Path, workdir: Path):
     """Give path-based package and PDF readers a stable file with its original suffix."""
     from . import paths
     with paths.open_regular(root_fd, relative) as source:
         alias = paths.ensure_dir(workdir) / relative.name
-        alias.symlink_to(f"/proc/self/fd/{source.fileno()}")
         try:
+            if os.name == "nt":
+                # Path-only readers need a private snapshot. Keep the original mtime
+                # so the next scan can still recognise an unchanged add-on.
+                with alias.open("xb") as out:
+                    shutil.copyfileobj(source, out, length=1 << 20)
+                st = os.fstat(source.fileno())
+                os.utime(alias, ns=(st.st_atime_ns, st.st_mtime_ns))
+            else:
+                alias.symlink_to(f"/proc/self/fd/{source.fileno()}")
             yield alias
         finally:
             alias.unlink(missing_ok=True)

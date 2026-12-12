@@ -19,7 +19,6 @@ nor the tray (nor its Quit) answer. Two things keep that from being a freeze:
 from __future__ import annotations
 
 import atexit
-import fcntl
 import logging
 import os
 import queue
@@ -71,16 +70,16 @@ def _read_profile() -> None:
     """What starting reads first: the profile's lock, the pointer to the profile in use,
     the settings, the start of the word list. What goes wrong here (but not answering)
     is left to the start itself, which says so as it always has."""
-    from .. import config, paths
+    from .. import config, locking, paths
     try:
         root = paths.profile_root()
         if root.exists():
             # The profile's lock first, as starting takes it next: a share answers it
             # itself, where a file read just before may come from the system's cache.
-            with paths.directory_handle(root.resolve()) as guard:
+            with locking.profile_guard(root) as guard:
                 try:
-                    fcntl.flock(guard, fcntl.LOCK_SH | fcntl.LOCK_NB)
-                    fcntl.flock(guard, fcntl.LOCK_UN)
+                    locking.acquire(guard, exclusive=False)
+                    locking.release(guard)
                 except BlockingIOError:
                     pass                            # a restore holds it: starting says so
             paths.data_dir()
@@ -139,7 +138,7 @@ def _prompt_home() -> str:
     """One folder, made once: in the session's own runtime folder (local, and no one else's)
     when there is one, else a new temporary folder removed when the app ends normally."""
     runtime = os.environ.get("XDG_RUNTIME_DIR", "")
-    if os.path.isabs(runtime):
+    if os.name != "nt" and os.path.isabs(runtime):
         home = os.path.join(runtime, "dahungariantutor-ask")
         try:
             os.mkdir(home, 0o700)

@@ -51,7 +51,8 @@ def test_a_profile_lock_that_doesnt_answer_at_startup_is_said(monkeypatch):
     one that doesn't answer is said too."""
     paths.ensure_dir(paths.profile_root())
     release = threading.Event()
-    monkeypatch.setattr(stall_guard.fcntl, "flock", lambda *_: release.wait())
+    from dateacher import locking
+    monkeypatch.setattr(locking, "acquire", lambda *_, **kw: release.wait())
     told = threading.Event()
     try:
         stall_guard.check_profile_answers(limit_s=0.5, tell=told.set)

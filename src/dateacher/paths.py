@@ -12,7 +12,6 @@ fsynced, then moved into place, so a crash never leaves half a file.
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import os
 import shutil
 import stat
@@ -21,8 +20,10 @@ import tempfile
 import time
 from collections.abc import Iterator
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from uuid import UUID
+
+from . import locking
 
 APP = "dateacher"
 # Work folders an import makes in the data folder: a course unpacked, the add-ons
@@ -34,6 +35,9 @@ def _xdg(var: str, fallback: str) -> Path:
     value = os.environ.get(var, "")
     # The spec says a relative path is invalid and must be ignored.
     path = Path(value) if value and os.path.isabs(value) else Path.home() / fallback
+    if os.name == "nt" and not (value and Path(value).is_absolute()):
+        local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+        path = local / "DAHungarianTutor" / ("config" if var == "XDG_CONFIG_HOME" else "data")
     _refuse_outside_tmp_under_tests(path)
     return path
 
@@ -88,10 +92,9 @@ class ProfileBusy(Exception):
 def profile_lock(restoring: bool = False):
     """Normal processes share the stable profile lock. Restore alone changes its location."""
     root = ensure_dir(profile_root())
-    with directory_handle(root.resolve()) as guard:
-        mode = fcntl.LOCK_EX if restoring else fcntl.LOCK_SH
+    with locking.profile_guard(root) as guard:
         try:
-            fcntl.flock(guard, mode | fcntl.LOCK_NB)
+            locking.acquire(guard, exclusive=restoring)
         except BlockingIOError:
             raise ProfileBusy("Close DAHungarianTutor and let any profile transfer or import "
                               "finish, then try again.") from None
@@ -118,6 +121,11 @@ def backups_dir() -> Path:
 
 @contextlib.contextmanager
 def directory_handle(path: Path):
+    if os.name == "nt":
+        from . import winfiles
+        with winfiles.directory_handle(path) as directory:
+            yield directory
+        return
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         yield fd
@@ -125,10 +133,22 @@ def directory_handle(path: Path):
         os.close(fd)
 
 
-def open_regular(root_fd: int, relative: Path):
+def windows_filename(part: str) -> bool:
+    """One ordinary Windows name, excluding drives, alternate streams and devices."""
+    return bool(part and not part.endswith((" ", "."))
+                and not any(c in '<>:"/\\|?*' or ord(c) < 32 for c in part)
+                and not PureWindowsPath(part).is_reserved())
+
+
+def open_regular(root_fd: int | Path, relative: Path):
     """Open a file under a pinned directory without following substituted links."""
     if relative.is_absolute() or ".." in relative.parts or not relative.parts:
         raise ValueError(f"Expected a relative filename: {relative}")
+    if os.name == "nt":
+        from . import winfiles
+        if relative.anchor or not all(map(windows_filename, relative.parts)):
+            raise ValueError(f"Expected an ordinary filename: {relative}")
+        return winfiles.open_regular(root_fd, relative)
     parent = os.dup(root_fd)
     try:
         for directory in relative.parts[:-1]:
@@ -157,22 +177,24 @@ def import_running() -> Iterator[None]:
 
     On the way in, when no other import holds it, the work folders that earlier imports
     left behind are removed: one that is cancelled or quit is killed, and can't."""
-    import fcntl
     fd = os.open(ensure_dir(data_dir()) / ".import-lock", os.O_RDWR | os.O_CREAT, 0o600)
     try:
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            _sweep_work_folders()
+            locking.acquire(fd, exclusive=True)
+            try:
+                _sweep_work_folders()
+            finally:
+                locking.release(fd)
         except OSError:
             pass                    # another import is running: its folders stay
         deadline = time.monotonic() + 10
         while True:
             try:
-                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                locking.acquire(fd, exclusive=False)
                 break
             except OSError:
                 if time.monotonic() > deadline:
-                    break           # still sweeping after 10 s: go on without the lock
+                    raise ProfileBusy("Another import is still starting.") from None
                 time.sleep(0.05)
         yield
     finally:
@@ -187,6 +209,8 @@ def _sweep_work_folders() -> None:
         path.unlink(missing_ok=True)
     # Earlier versions copied a package's collection into the temp folder. Another
     # profile may be importing now, so only those a day old go.
+    if os.name == "nt":
+        return
     day_ago = time.time() - 86_400
     for path in Path(tempfile.gettempdir()).glob("dateacher-anki-*"):
         try:
@@ -201,6 +225,8 @@ def _sweep_work_folders() -> None:
 def make_private(path: Path, mode: int = 0o700) -> None:
     """Take away what others may do with a file or folder of ours (one made before
     DAHungarianTutor set its modes, or by hand, can be open to them). Missing: nothing to do."""
+    if os.name == "nt":
+        return  # Access is inherited from the private user profile.
     try:
         if path.stat().st_mode & 0o077:
             os.chmod(path, mode)

@@ -137,7 +137,7 @@ class Tree:
             rel = Path(dirpath).relative_to(root)
             if len(rel.parts) >= MAX_FOLDER_DEPTH:
                 dirnames.clear()
-            dirnames.sort()
+            dirnames[:] = sorted(d for d in dirnames if not (Path(dirpath) / d).is_junction())
             for name in sorted(filenames):
                 count += 1
                 if count > MAX_ENTRIES:

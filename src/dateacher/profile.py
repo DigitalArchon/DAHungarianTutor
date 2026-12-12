@@ -38,7 +38,9 @@ class ProfileError(ValueError):
 
 def _safe_parts(name: str) -> bool:
     return ("\\" not in name and "\0" not in name
-            and all(part and not part.startswith(".") for part in name.split("/")))
+            and all(part and not part.startswith(".")
+                    and (os.name != "nt" or paths.windows_filename(part))
+                    for part in name.split("/")))
 
 
 def _allowed(name: str) -> bool:
@@ -54,14 +56,15 @@ def _files(snapshot: Path):
     for name in VOICE_DIGESTS:
         yield name, paths.data_dir() / name
     media = paths.media_dir()
-    if media.is_symlink():
+    if media.is_symlink() or media.is_junction():
         raise ProfileError("The media folder is a symbolic link.")
     if media.exists():
         def failed(exc):
             raise exc
         for parent, dirs, names in os.walk(media, onerror=failed):
             dirs[:] = [d for d in dirs if not d.startswith(".")]
-            if any((Path(parent) / d).is_symlink() for d in dirs):
+            if any((Path(parent) / d).is_symlink() or (Path(parent) / d).is_junction()
+                   for d in dirs):
                 raise ProfileError("The media folder contains a linked directory.")
             for filename in names:
                 if not filename.startswith("."):
@@ -130,7 +133,7 @@ def export_file(target: Path, replace: bool = False) -> None:
         with zipfile.ZipFile(archive, "a") as out:
             out.writestr("manifest.json", manifest)
         os.chmod(archive, 0o600)
-        with archive.open("rb") as handle:
+        with archive.open("r+b") as handle:
             os.fsync(handle.fileno())
         if replace:
             os.replace(archive, target)
