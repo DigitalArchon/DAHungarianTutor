@@ -65,6 +65,7 @@ def test_every_computer_voice_is_one_a_card_or_example_plays_and_is_said_so():
         audio = row.get("audio", [])
         voices = [a for a in audio if a.startswith("tts-")]
         assert audio[len(audio) - len(voices):] == voices, row["id"]     # people first
+        assert set(row.get("audio_unsure", [])) <= set(voices), row["id"]
         used.update(voices)
         used.update(e["audio"] for e in row["examples"] if e.get("audio"))
     assert used == shipped

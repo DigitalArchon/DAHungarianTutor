@@ -52,6 +52,8 @@ DECK = RESOURCES / "deck.jsonl"
 FSI = RESOURCES / "fsi.jsonl"
 OUT_DIR = RESOURCES / "deck_voices"
 CREDITS = RESOURCES / "deck_voices_credits.txt"
+# Takes a person has listened to: voice, text, and "ok" (the mark comes off) or "redo".
+CHECKED = ROOT / "tools" / "voices_checked.tsv"
 CACHE = buildtools.default_cache() / "voices"
 
 MODEL = "microsoft/mai-voice-2.1"
@@ -269,10 +271,31 @@ def report() -> list[dict]:
     return out
 
 
+def checked() -> dict[tuple[str, str], str]:
+    """(voice, text) -> "ok" or "redo", for the takes a person has listened to."""
+    if not CHECKED.exists():
+        return {}
+    out = {}
+    for line in CHECKED.read_text("utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            voice, text, verdict = line.split("\t")[:3]
+            out[(voice, text)] = verdict.strip()
+    return out
+
+
 def apply() -> None:
+    """The clips into the resources, and on the deck. A take the transcriber didn't hear
+    back as written is marked unsure ("audio_unsure" on its card, or on its example:
+    the app shows a red mark) until a person has listened to it (CHECKED: ok)."""
     import shutil
     head, rows = deck_rows()
     index = Index()
+    heard_ok = checked()
+
+    def unchecked(voice: str, text: str) -> bool:
+        got = index.get(voice, text)
+        return (bool(got) and heard_ok.get((voice, text)) != "ok"
+                and heard_ratio(spoken(text), got["heard"]) < GOOD)
     missing, used = 0, set()
     by_card: dict[str, list[dict]] = {}
     for job in plan():
@@ -295,12 +318,18 @@ def apply() -> None:
     for n, row in enumerate(rows):
         jobs = {(j["kind"], j["text"]): j for j in by_card.get(row["id"], [])}
         people = [a for a in row.get("audio", []) if not a.startswith("tts-")]
-        voices = []
+        voices, unsure = [], []
         for job in by_card.get(row["id"], []):
             if job["kind"] == "word":
                 name = place(job)
                 if name:
                     voices.append(name)
+                    if unchecked(job["voice"], job["text"]):
+                        unsure.append(name)
+        if unsure:
+            row["audio_unsure"] = unsure
+        else:
+            row.pop("audio_unsure", None)
         row_audio = people + voices
         if row_audio:
             row["audio"] = row_audio
@@ -310,15 +339,17 @@ def apply() -> None:
         for ex in row.get("examples", []):
             job = jobs.get(("example", ex["hu"])) or {"text": ex["hu"], "voice": voice,
                                                       "kind": "example"}
-            name = place(job) if index.get(job["voice"], job["text"]) else None
-            if name is None:
+            said_by = job["voice"] if index.get(job["voice"], job["text"]) else None
+            if said_by is None:
                 # Said once already for another card (plan keeps a sentence once).
-                for v in VOICES:
-                    if index.get(v, ex["hu"]):
-                        name = place({"text": ex["hu"], "voice": v, "kind": "example"})
-                        break
+                said_by = next((v for v in VOICES if index.get(v, ex["hu"])), None)
+            name = place({"text": ex["hu"], "voice": said_by, "kind": "example"}) \
+                if said_by else None
+            ex.pop("audio_unsure", None)
             if name:
                 ex["audio"] = name
+                if unchecked(said_by, ex["hu"]):
+                    ex["audio_unsure"] = True
             else:
                 ex.pop("audio", None)
                 missing += 1

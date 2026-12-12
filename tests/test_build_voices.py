@@ -59,3 +59,11 @@ def test_a_sentence_heard_back_counts_case_and_punctuation_aside():
     assert build_voices.spoken("tv") == "tévé" and build_voices.spoken("Ma meg.") == "Ma meg."
     assert build_voices.clip_name("reka", "ház").startswith("tts-reka-")
     assert build_voices.clip_name("reka", "ház") != build_voices.clip_name("levente", "ház")
+
+
+def test_a_take_a_person_listened_to_is_ok_or_to_record_again(tmp_path, monkeypatch):
+    checked = tmp_path / "checked.tsv"
+    checked.write_text("# voice, text, verdict\nreka\tSzia!\tok\nlevente\tÉn is.\tredo\n",
+                       "utf-8")
+    monkeypatch.setattr(build_voices, "CHECKED", checked)
+    assert build_voices.checked() == {("reka", "Szia!"): "ok", ("levente", "Én is."): "redo"}
