@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 REAP_LIMIT = 2.0
 
@@ -28,10 +29,10 @@ class TimedOut(Exception):
 
 
 def run(args: list[str], timeout: float, input: bytes | None = None,
-        env: dict | None = None) -> Result:
+        env: dict | None = None, cwd: Path | None = None) -> Result:
     proc = subprocess.Popen(args, stdin=subprocess.PIPE if input is not None else
                             subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, env=env,
+                            stderr=subprocess.PIPE, env=env, cwd=cwd,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         out, err = proc.communicate(input=input, timeout=timeout)

@@ -24,6 +24,7 @@ import re
 import sys
 import threading
 import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
 
 from .. import textnorm
@@ -105,6 +106,29 @@ def find_dictionary() -> Path | None:
     return None
 
 
+@contextmanager
+def _dictionary_encoding():
+    """Hunspell opens UTF-8 filenames through the Windows C runtime's fopen."""
+    if os.name != "nt":
+        yield
+        return
+    import locale
+    runtime = ctypes.CDLL("ucrtbase")
+    runtime.setlocale.argtypes = (ctypes.c_int, ctypes.c_char_p)
+    runtime.setlocale.restype = ctypes.c_char_p
+    previous = runtime._configthreadlocale(1)  # enable per-thread locale changes
+    if previous == -1:
+        raise OSError("Cannot set the dictionary thread's locale")
+    old = runtime.setlocale(locale.LC_CTYPE, None)
+    try:
+        if not old or not runtime.setlocale(locale.LC_CTYPE, b".UTF8"):
+            raise OSError("Cannot use UTF-8 for dictionary filenames")
+        yield
+    finally:
+        runtime.setlocale(locale.LC_CTYPE, old)
+        runtime._configthreadlocale(previous)
+
+
 class Hunspell:
     """One dictionary handle. Not shared between threads: each user makes its own."""
 
@@ -123,8 +147,9 @@ class Hunspell:
         lib.Hunspell_suggest.argtypes = lib.Hunspell_analyze.argtypes
         lib.Hunspell_get_dic_encoding.restype = ctypes.c_char_p
         lib.Hunspell_get_dic_encoding.argtypes = [ctypes.c_void_p]
-        self.handle = lib.Hunspell_create(str(dictionary.with_suffix(".aff")).encode(),
-                                          str(dictionary.with_suffix(".dic")).encode())
+        with _dictionary_encoding():
+            self.handle = lib.Hunspell_create(str(dictionary.with_suffix(".aff")).encode(),
+                                              str(dictionary.with_suffix(".dic")).encode())
         if not self.handle:
             raise OSError(f"Hunspell couldn't load {dictionary}")
         self.encoding = lib.Hunspell_get_dic_encoding(self.handle).decode() or "UTF-8"

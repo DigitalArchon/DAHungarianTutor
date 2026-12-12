@@ -238,3 +238,31 @@ def test_nanogpt_speech_refuses_what_isnt_audio(monkeypatch, tmp_path):
     monkeypatch.setattr(nanogpt.keys, "get", lambda provider: None)
     with pytest.raises(piper.TTSError, match="no NanoGPT key"):
         nanogpt.render("szia", "hu-HU-Lilla:MAI-Voice-2.1-Flash", tmp_path / "x.wav")
+
+
+def test_speech_from_a_profile_with_accented_letters(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    root = tmp_path / "ősz és űr α"
+    monkeypatch.setenv("XDG_DATA_HOME", str(root))
+    piper.binary().parent.mkdir(parents=True)
+    piper.binary().touch()
+    voice = "hu_HU-anna-medium"
+    model = piper.voice_file(voice)
+    model.parent.mkdir(parents=True)
+    model.touch()
+
+    def speak(command, *, cwd, **kwargs):
+        relative_to = cwd or Path.cwd()
+        if cwd is not None:
+            assert cwd == piper.binary().parent
+            assert all(arg.isascii() for arg in command[1:])
+            assert command[command.index("--espeak_data") + 1] == "espeak-ng-data"
+        assert (relative_to / command[command.index("--model") + 1]).samefile(model)
+        output = relative_to / command[command.index("--output_file") + 1]
+        output.write_bytes(bytes(1024))
+        return piper.proc.Result(0, b"", b"")
+
+    monkeypatch.setattr(piper.proc, "run", speak)
+    target = root / "árvíz.wav"
+    assert piper.render("Tűzoltó", voice, target) == target and target.exists()

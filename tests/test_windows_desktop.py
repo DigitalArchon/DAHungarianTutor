@@ -104,3 +104,24 @@ def test_windows_shortcut_message_types(qapp):
     finally:
         listener.registered = False
         listener.close()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows C runtime")
+def test_dictionary_reads_accented_paths_and_restores_the_thread_locale(tmp_path):
+    import ctypes
+    import locale
+
+    from dateacher.grammar import morph
+
+    runtime = ctypes.CDLL("ucrtbase")
+    runtime.setlocale.restype = ctypes.c_char_p
+    runtime.fopen.restype = ctypes.c_void_p
+    runtime.fclose.argtypes = [ctypes.c_void_p]
+    before = runtime.setlocale(locale.LC_CTYPE, None)
+    path = tmp_path / "ősz ű α.dic"
+    path.touch()
+    with morph._dictionary_encoding():
+        stream = runtime.fopen(str(path).encode(), b"rb")
+        assert stream
+        runtime.fclose(stream)
+    assert runtime.setlocale(locale.LC_CTYPE, None) == before

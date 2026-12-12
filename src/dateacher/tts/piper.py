@@ -234,12 +234,22 @@ def render(text: str, voice: str, target: Path, limit: float = RENDER_LIMIT,
     os.close(fd)
     env = _environment()
     try:
-        command = [str(binary()), "--model", str(voice_file(voice)), "--output_file", tmp]
+        program = binary()
+        model, output, cwd = str(voice_file(voice)), tmp, None
+        if os.name == "nt":
+            # Windows starts the process with Unicode paths, but Piper reads
+            # its arguments in the system code page. Keep the account name
+            # out of its data paths, including the default path to eSpeak.
+            cwd = program.parent
+            model, output = os.path.relpath(model, cwd), os.path.relpath(tmp, cwd)
+        command = [str(program), "--model", model, "--output_file", output]
+        if cwd is not None:
+            command += ["--espeak_data", "espeak-ng-data"]
         if slower != 1.0:
             command += ["--length_scale", f"{slower:g}"]
         done = proc.run(
             command,
-            timeout=limit, input=text.encode("utf-8"), env=env)
+            timeout=limit, input=text.encode("utf-8"), env=env, cwd=cwd)
         if done.returncode != 0 or os.path.getsize(tmp) < 1000:
             error = done.stderr.decode(errors="replace")[-300:] or f"exit code {done.returncode}"
             raise TTSError(f"Piper failed: {error}")
