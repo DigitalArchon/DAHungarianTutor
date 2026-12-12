@@ -207,6 +207,7 @@ network only for the Piper download you agreed to.
 | Recordings and pictures from your decks and courses, and every sentence spoken by a computer voice | `~/.local/share/dateacher/media/` |
 | Copies of the word list from before each import or deck removal (the last three) | `~/.local/share/dateacher/backups/` |
 | A word list from before version 1.0.0b1, put aside when that version started afresh (kept until you delete it) | `~/.local/share/dateacher/backups/before-separate-decks/` |
+| Your word list from before the retired add-ons (MagyarOK's A1+ & A2+ deck, the verbs PDF) were taken out (kept until you delete it) | `~/.local/share/dateacher/backups/before-retired-add-ons/` |
 | The calls and tokens used per AI model (no text) | `~/.local/share/dateacher/ai-usage.json` |
 | Piper's voices | `~/.local/share/dateacher/piper/voices/` |
 | Piper itself | `~/.local/share/dateacher/piper/piper/` |

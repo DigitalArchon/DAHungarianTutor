@@ -1,1 +1,3 @@
 Computer voices in deck_voices/, made for DAHungarianTutor with Microsoft's MAI-Voice 2.1 (the voices Réka and Levente, through NanoGPT) and re-encoded as mono MP3, 24 kHz, 40 kbit/s: the deck's words that have no person's recording, and its example sentences. Each sentence was heard back by a transcriber and spoken again where it was unclear.
+
+Licence: CC BY-SA 4.0, as the deck (resources/deck.jsonl).

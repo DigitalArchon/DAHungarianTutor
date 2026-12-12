@@ -38,14 +38,14 @@ from .import_dialog import STAGES, pictures_summary, stage_text
 STAGES = {**STAGES, "scan": "Looking at the files in the folder"}
 
 INTRO = (
-    "<b>DAHungarianTutor works on its own</b>: its own 4,000-word deck with recordings, the FSI "
+    "<b>DAHungarianTutor works on its own</b>: its own 4,100-word deck, every word and example with a recording, the FSI "
     "course's words and sentences (built in), and with an AI key (Settings › AI) grammar "
     "exercises and conversation practice. "
     "These <b>add-ons</b> make it better when you have them: "
     "recordings by native speakers, more words, stories and dialogues. "
-    "They come from other publishers: most are free downloads; two are courses to buy "
-    "from Catch Budapest, and MagyarOK's useful expressions come with a MagyarOK "
-    "subscription.<br><br>"
+    "They come from other publishers: the Hungarian Dictionary is a free download; two "
+    "are courses to buy from Catch Budapest, and MagyarOK's useful expressions come with "
+    "a MagyarOK subscription.<br><br>"
     "Get the ones you want, put them all in one folder (folders inside it are fine), and "
     "import that folder below. DAHungarianTutor recognises each add-on by what's inside the "
     "file, whatever it's called, and imports each as a deck of its own, with "

@@ -489,18 +489,21 @@ progress and its Known tick; choosing a deck then shows only that deck's copies.
   deleted there can be brought back here (**Bring back**).
 - **Remove this deck…** tells you how many words only that deck supplies.
   Removing it takes those words and their progress out of the list, along
-  with the deck's pictures, recordings and edits. Shared words keep their
-  progress. The app saves a copy in `backups/` first.
+  with the deck's pictures, recordings and your edits of them. Shared words
+  keep their progress and your edits. The app saves a copy in `backups/` first.
   DAHungarianTutor's own deck can't be removed.
 
-**DAHungarianTutor's own deck** has 4,090 cards: the first steps, and nearly
-4,000 words a learner needs first (A1 and A2, then the commonest of B1). Each card has
+**DAHungarianTutor's own deck** has 4,257 cards: the first steps, and over
+4,100 words a learner needs first (A1 and A2, the commonest of B1, and the
+everyday verbs with a prefix). Each card has
 the meaning to show (where two words mean much the same, each says which is
 which), the answers that count, the key forms, a note where it helps (*hétfő*,
 Monday, is *hét* (week) + *fő* (head)) and two examples, real Tatoeba sentences
 where one fits. 1,750 words have a native speaker's recording from Wikimedia
-Commons, and 562 a picture from Google's Noto Emoji where one plainly shows the
-word. For words in this deck, lessons use the built-in spelling, meanings,
+Commons; the other words, and every example sentence, have a natural computer
+voice (Microsoft's MAI-Voice 2.1, checked by listening back; one not yet
+checked by a person has a red mark). 562 words have a picture from Google's
+Noto Emoji where one plainly shows the word. For words in this deck, lessons use the built-in spelling, meanings,
 answers and examples, with any corrections you make to the card. A new
 version of the deck installs itself and keeps your progress.
 
@@ -529,9 +532,10 @@ introduced, to add to your words or send to Anki.
 ![Settings, Add-ons: what add-ons are, the folder to import them from, and the list of add-ons with what each gives, whether it's paid or free, where to get it, and whether it was found](screenshots/addons.png)
 
 **Add-ons** are decks and courses other people publish: recordings by native
-speakers, more words, pictures, stories and conversations. Most are free
-downloads (Anki decks on AnkiWeb and elsewhere); two are courses to buy from
-Catch Budapest. **Add-ons…** (tray menu, or Settings › Add-ons) lists every one
+speakers, more words, pictures, stories and conversations. The Hungarian
+Dictionary is a free download (an Anki deck on AnkiWeb); two are courses to buy
+from Catch Budapest, and MagyarOK's useful expressions come with a MagyarOK
+subscription. **Add-ons…** (tray menu, or Settings › Add-ons) lists every one
 DAHungarianTutor knows, what each gives, where to get it, and whether you have
 it.
 
@@ -556,7 +560,11 @@ what was worth having from them: the **MagyarOK A1+ & A2+** Anki deck (its
 recordings are computer voices, and our cards are fuller) and the **10+5 Most
 Essential Hungarian Verbs** PDF (its verbs and their prefixed forms are our own
 cards now). Found in your add-ons folder or chosen in **Import decks and
-courses…**, they are left alone, and the import says why.
+courses…**, they are left alone, and the import says why. If you imported
+them with an earlier version, they are taken out once, after a copy of your
+word list is put in `backups/before-retired-add-ons/`: your progress on words
+our deck also has carries over, and the app tells you once how many words
+only they had, which you had studied, went with them.
 
 **MagyarOK 1's useful expressions** (the English PDF of the textbook's *hasznos
 kifejezések*, which comes with one of MagyarOK's subscriptions,

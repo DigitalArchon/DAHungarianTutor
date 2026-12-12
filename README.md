@@ -117,7 +117,8 @@ each version is in the [changelog](CHANGELOG.md).
 DAHungarianTutor is free software under the GNU General Public License, version
 3 or later ([LICENSE](LICENSE)). The deck's meanings, sentences, recordings and
 pictures come from Wiktionary's and Tatoeba's contributors, Wikimedia Commons and
-Google's Noto Emoji, under their own licences:
+Google's Noto Emoji, under their own licences, and its computer voices were made
+with Microsoft's MAI-Voice 2.1:
 [docs/credits.md](docs/credits.md) credits them.
 
 Bugs and wrong answers go to the

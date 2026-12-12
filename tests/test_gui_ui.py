@@ -474,6 +474,8 @@ def test_about_names_the_version_licence_and_credits(ctl, qtbot):
     assert "Foreign Service Institute" in pages["FSI course"].toPlainText()
     assert "tatoeba.org" in pages["Example sentences"].toPlainText()
     assert "commons.wikimedia.org" in pages["Recordings"].toPlainText()
+    assert "MAI-Voice 2.1" in pages["Computer voices"].toPlainText()
+    assert "CC BY-SA 4.0" in pages["Computer voices"].toPlainText()
     ctl.show_about()
     assert ctl.about_window is about                     # one, brought forward
 

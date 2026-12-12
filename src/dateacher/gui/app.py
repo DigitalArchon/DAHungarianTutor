@@ -1413,11 +1413,11 @@ class Controller(QObject):
         """Once: say that add-ons exist, and where they're listed."""
         box = QMessageBox(
             QMessageBox.Icon.Information, "DAHungarianTutor: add-ons",
-            "DAHungarianTutor is ready to teach with its own 4,000-word deck and the FSI course's "
+            "DAHungarianTutor is ready to teach with its own 4,100-word deck and the FSI course's "
             "words and sentences.\n\n"
             "Optional add-ons make it better: recordings by native speakers, more words, "
-            "stories and dialogues. Most are free downloads; some come with courses you "
-            "buy. "
+            "stories and dialogues. One is a free download; the others come with courses "
+            "you buy. "
             "Settings › Add-ons lists them all, with where to get each: put the "
             "ones you have in one folder and import it there.")
         show = box.addButton("Show add-ons", QMessageBox.ButtonRole.AcceptRole)

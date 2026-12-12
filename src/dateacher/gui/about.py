@@ -25,7 +25,8 @@ from .. import __version__
 
 READ_LIMIT = 10.0       # seconds: the files are the app's own, but it may run off a share
 CREDITS = (("Example sentences", "deck_credits.txt"),
-           ("Recordings", "deck_audio_credits.txt"))
+           ("Recordings", "deck_audio_credits.txt"),
+           ("Computer voices", "deck_voices_credits.txt"))
 
 
 def version() -> str:
@@ -68,8 +69,9 @@ class AboutWindow(QDialog):
             "it under the GNU General Public License, version 3 or later "
             "(https://www.gnu.org/licenses/gpl-3.0.html). It comes with no warranty.\n\n"
             "The credits below list the vocabulary examples contributed through Tatoeba, "
-            "the Wikimedia Commons recordings and their licences, and the public-domain "
-            "FSI course.", wordWrap=True)
+            "the Wikimedia Commons recordings and their licences, the computer voices "
+            "made with Microsoft's MAI-Voice 2.1, and the public-domain FSI course.",
+            wordWrap=True)
         text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.tabs = QTabWidget()
         self.pages: dict[str, QPlainTextEdit] = {}
