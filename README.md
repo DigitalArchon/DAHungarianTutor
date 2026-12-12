@@ -39,9 +39,10 @@ study.
   there is no second check), grades free answers, and explains any card.
   Without a key, everything else works, offline.
 - **Your Anki decks and courses.** Import Anki decks (with your progress) and
-  the courses you own. Each is a deck of its own, as in Anki, with
-  DAHungarianTutor's fixes for the add-ons it knows if you want them; a deck you
-  imported can be removed again.
+  the courses you own. Imports add missing words, recordings and pictures.
+  A word you already have keeps one card and its progress. The built-in
+  wording takes priority. You can apply optional fixes to supported add-ons
+  and remove imported decks at any time.
 - **Private.** Your words and progress stay on your computer. No account, no
   usage statistics, no update checks; keys stay in your desktop's keyring. If
   you add an AI key, each AI feature sends that provider what it needs: to

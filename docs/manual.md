@@ -458,8 +458,9 @@ Repeat, Ctrl+Shift+Space Slower, Ctrl+M ▶ Me, Ctrl+1/2/3 the suggested replies
 ![The word list, searched for kér: words such as zsebkendő, kerékpár and Mennyibe kerül? with their English, type and status, and on the right zsebkendő's details: its parts, other accepted answers, its endings and two examples](screenshots/words.png)
 
 **Words…** opens every word you have, searchable in Hungarian or English, with or
-without accents. Each word belongs to one deck, shown in the **Deck** column:
-DAHungarianTutor's own, or a deck you imported.
+without accents. A word appears once across all your decks. The **Deck** column
+shows which deck supplies its wording. Choose a deck in **All decks** to see
+every word it contributes to, including shared cards.
 
 - **Sort** by clicking a column's heading, and click again for the other way.
   Words sort by their letters, as in a dictionary: *ágy* comes among the a's.
@@ -470,15 +471,15 @@ DAHungarianTutor's own, or a deck you imported.
   from, and why.
 - **Edit…** corrects a word: its Hungarian, the English shown, the answers that
   count, and a note for you. **Undo correction** gives the deck's version back.
-  A correction is that deck's card's own (the same word in another deck isn't
-  changed), and it is kept apart from the imported data, so it survives every
-  re-import.
+  Edits stay with the deck that supplies the wording and survive re-imports.
+  If you edited another copy before the cards were combined, you can still
+  see that edit in the details.
 - A word you flagged is held back until you decide on it in Flagged items; one
   deleted there can be brought back here (**Bring back**).
-- **All decks** chooses one deck's words. **Remove this deck…** takes a deck you
-  imported out of your word list again, with its words' history, Known marks
-  and corrections, after saying how many you've studied. A copy of the word list
-  is put in `backups/` first, and you can import the deck again later.
+- **Remove this deck…** tells you how many words only that deck supplies.
+  Removing it takes those words and their progress out of the list, along
+  with the deck's pictures, recordings and edits. Shared words keep their
+  progress. The app saves a copy in `backups/` first.
   DAHungarianTutor's own deck can't be removed.
 
 **DAHungarianTutor's own deck** has 4,090 cards: the first steps, and nearly
@@ -488,18 +489,17 @@ which), the answers that count, the key forms, a note where it helps (*hétfő*,
 Monday, is *hét* (week) + *fő* (head)) and two examples, real Tatoeba sentences
 where one fits. 1,750 words have a native speaker's recording from Wikimedia
 Commons, and 562 a picture from Google's Noto Emoji where one plainly shows the
-word. It is a deck of its own: the same word in a deck you import is that deck's
-card, apart from ours. Your own corrections win over everything. A new version of
-the deck installs itself and keeps your progress.
+word. For words in this deck, lessons use the built-in spelling, meanings,
+answers and examples, with any corrections you make to the card. A new
+version of the deck installs itself and keeps your progress.
 
 **The FSI course**: the words and basic sentences of the FSI *Hungarian Basic
 Course* (Volume I), with their recordings, as part of DAHungarianTutor's own
 deck. The course is from the 1960s: items that are dated in today's Hungarian
 are left out, its translations are corrected, and many items have notes and
-examples of their own. Its published Anki deck isn't imported again: it would
-only give you its words twice. Found in your add-ons folder, it is left alone,
-and the import says so; a copy you changed yourself can still be added as a deck
-of its own with **Import decks and courses…**.
+examples of their own. The importer skips the original published Anki deck
+because these cards are already included. You can add a copy you changed
+yourself with **Import decks and courses…**.
 
 ## Stats
 
@@ -536,9 +536,8 @@ only what's new or changed.
 
 Only add-ons that add something are listed: each was measured for what it gives
 the words you'll actually study. **The Hungarian Dictionary**, for example,
-gives only its native recordings: to the same word in each of your decks, ours
-too. It adds no cards. When your words change, importing the folder again gives
-the new ones their recordings.
+adds native recordings to matching cards. When your words change,
+importing the folder again gives the new ones their recordings.
 
 **MagyarOK 1's useful expressions** (the English PDF of the textbook's *hasznos
 kifejezések*, which comes with one of MagyarOK's subscriptions,
@@ -552,28 +551,33 @@ where it's wrong, and add notes. They hold none of the book's text.
 doesn't need to be installed for a file. If it is an add-on DAHungarianTutor
 knows, it asks about its fixes first, as above.
 
-Each deck you import is a deck of its own, as in Anki: the same word in two decks
-is two cards, each with its own deck's meaning, examples and recordings. A card
-waits while you're still learning the same word from another deck (until you
-mark it Known or remember it as long as Settings › Learning counts as known), so
-the same word never comes as new twice in a row. Within one deck, notes for the
-same word become one card, with the best of each:
+Imports add missing words and share pictures and recordings with cards you
+already have. *Szia!*, *szia* and *SZIA.* share one card and one Known tick.
+Capitalisation, extra spaces and final punctuation make no difference.
+Accents matter, so *kor* and *kör* stay separate.
 
-- **The meaning** most decks agree on; every other deck's meaning is still
-  accepted as an answer.
-- **Recordings and pictures**: all of them, people's recordings before computer
+If you already had several copies, the app saves a backup before combining
+them. It keeps the history of your answers and any Known tick. For each
+direction, your latest local practice sets the next due date.
+
+- **Wording** comes from the built-in deck when available. For a word found
+  only in imports, the first source kept in your list supplies the wording.
+- **Recordings and pictures** from all matching decks are available on the
+  shared card. Recognised computer voices come after people's recorded
   voices. Pictures a deck only links to are downloaded after the import, and
   while you study when a card whose picture isn't here yet comes up, over https
   and only from the public internet (never this computer or its network). If
   their server stops answering, it stops asking after a dozen tries; the next
   import fetches what's left. **Allow web pictures during imports and lessons**
   in the import window (or `--no-pictures`) turns this off.
-- **Examples, endings and part of speech**, pooled from every deck.
+- **Examples and endings** missing from an imported card can come from
+  another import.
 - **Dictionary-style decks** (Wiktionary definitions): the senses, line by line.
 - **Words spelt alike** (*vár*: castle, and to wait) stay apart when the decks
   show it clearly.
-- **Which side is Hungarian** is found card by card, and **your Anki progress**
-  comes along: each card's review history is replayed through FSRS.
+- The importer works out **which side is Hungarian** card by card. Your
+  **Anki progress** can start the schedule for a direction you have yet
+  to practise here.
 
 Importing a deck again updates its cards; a word you've studied, marked Known or
 corrected is never removed by an import. Before each import the word list is
