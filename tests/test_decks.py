@@ -454,3 +454,25 @@ def test_retired_add_ons_go_once_our_deck_replaced_them(two_decks, tmp_path, mon
     assert json.loads(db.get_state(conn, decks.RETIRED_NOTE)) == note
     assert not decks.retire_due(conn)                 # once for this version of our deck
 
+
+
+def test_removing_a_deck_counts_a_verb_it_keeps_apart_from_its_noun(conn, qapp, monkeypatch):
+    # The deck's vár and vár#verb share one card; both go with the deck.
+    from PySide6.QtWidgets import QMessageBox
+
+    from dateacher import shared
+    from dateacher.gui import word_list
+    from dateacher.gui.media import PictureFetcher
+    for n, key in enumerate(["vár", "vár#verb", "kutya"], 1):
+        conn.execute("INSERT INTO vocab(id, deck, key, hu, en, created_at, updated_at) "
+                     "VALUES(?, 'Other', ?, ?, 'x', 't', 't')", (n, key, key.split("#")[0]))
+    shared.rebuild(conn)
+    wl = word_list.WordListWindow(conn, PictureFetcher(conn))
+    wl.refresh()
+    wl.decks.setCurrentIndex(wl.decks.findData("Other"))
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question", lambda _w, _t, text, *a: asked.append(
+        text) or QMessageBox.StandardButton.Cancel)
+    wl._remove_deck()
+    assert "You will lose 2 words found only in this deck" in asked[0]
+    wl.close()

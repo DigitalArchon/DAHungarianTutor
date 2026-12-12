@@ -41,8 +41,11 @@ class MainWindow(QMainWindow):
     def set_status(self, text: str) -> None:
         self.status.setText(text)
 
-    def show_notice(self, text: str) -> None:
-        """What the tray would have said in a bubble."""
+    def show_notice(self, text: str, keep: bool = False) -> None:
+        """What the tray would have said in a bubble. `keep`: under what is shown, not
+        instead of it (a bubble of its own, from the tray)."""
+        if keep and self.notice.isVisibleTo(self) and self.notice.text():
+            text = f"{self.notice.text()}\n\n{text}"
         self.notice.setText(text)
         self.notice.setVisible(bool(text))
 

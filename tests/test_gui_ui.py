@@ -440,6 +440,28 @@ def test_without_a_tray_a_small_window_carries_the_menu_and_closing_it_quits(ctl
     assert quit_called
 
 
+def test_without_a_tray_an_upgrades_notes_add_up_instead_of_replacing(ctl, qtbot,
+                                                                     monkeypatch):
+    import json
+
+    from dateacher import decks, shared
+    monkeypatch.setattr(ctl, "quit", lambda: None)
+    ctl.show_main_window()
+    mw = ctl.main_window
+    qtbot.addWidget(mw)
+    db.set_state(ctl.conn, shared.NOTICE, "7")
+    db.set_state(ctl.conn, decks.RETIRED_NOTE, json.dumps({
+        "addons": ["MagyarOK A1+ & A2+ (with audio)"], "words": 9, "lost": 0, "texts": 0,
+        "backup": "/b/x.db"}))
+    ctl._shared_note()                       # both at startup: each said, once
+    ctl._retired_note()
+    said = mw.notice.text()
+    assert "7 repeated entries" in said and "is no longer used" in said
+    ctl.notice("Nothing to study right now.")            # an ordinary one replaces them
+    assert mw.notice.text() == "Nothing to study right now."
+    mw.close()
+
+
 def test_about_names_the_version_licence_and_credits(ctl, qtbot):
     from dateacher.gui.about import version
     ctl.show_about()

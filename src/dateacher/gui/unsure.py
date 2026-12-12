@@ -38,7 +38,14 @@ class Mark(QLabel):
         self.setTextFormat(Qt.TextFormat.RichText)
         self.setToolTip(TEXT)
         self.setAccessibleName("This recording isn't checked yet")
+        self.setAccessibleDescription(TEXT)
+        self.setCursor(Qt.CursorShape.WhatsThisCursor)
         self.hide()
+
+    def mousePressEvent(self, event) -> None:
+        # Clicked, as well as hovered: a tap or a click says it too.
+        QToolTip.showText(QCursor.pos(), TEXT, self)
+        event.accept()
 
     def show_for(self, unchecked: bool) -> None:
         if unchecked:

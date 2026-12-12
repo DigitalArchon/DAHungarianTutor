@@ -431,6 +431,7 @@ class WordDetail(QFrame):
                               "see where it came from.</p>")
             self.play.hide()
             self.picture.hide()
+            self.unsure_mark.show_for(False)
             return
         v = self.conn.execute("SELECT * FROM study_vocab WHERE id=?", (vocab_id,)).fetchone()
         if v is None:
@@ -728,14 +729,20 @@ class WordListWindow(QWidget):
         name = self.decks.currentData() or ""
         if not name or name == db.OUR_DECK or self.remover is not None:
             return
-        only = [r for r in self.model.cards() if r["deck"] == name and not r["contributors"]]
+        # A card only this deck has: its other copies, if any, are this deck's own (a verb
+        # kept apart from its noun), and go with it.
+        only = [r for r in self.model.cards()
+                if r["deck"] == name and not set(r["contributors"]) - {name}]
         studied = sum(1 for r in only if r["known"] or r["due"])
-        mine = (f" You have studied {studied:,} of those words.") if studied else ""
+        mine = ((" You have studied it." if len(only) == 1 else
+                 f" You have studied {studied:,} of those words.") if studied else "")
+        lose = "1 word" if len(only) == 1 else f"{len(only):,} words"
         answer = QMessageBox.question(
             self, "DAHungarianTutor: remove a deck",
-            f"Remove “{deck_label(name)}”? You will lose {len(only):,} words found only in "
+            f"Remove “{deck_label(name)}”? You will lose {lose} found only in "
             f"this deck and their progress.{mine} Shared words keep their progress. "
-            "This deck's recordings, pictures and edits go with it."
+            "This deck's recordings and pictures go with it, and your edits of the words "
+            "found only in it."
             "\n\nA copy of your word list is put in the backups folder first, and you can "
             "import the deck again later.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,

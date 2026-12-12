@@ -1554,7 +1554,7 @@ class Controller(QObject):
             self.notice(f"{change} with the same spelling. "
                         "Your progress and Known marks carry over. Open Words to see the "
                         "sources and recordings. A copy from before the update is in backups.",
-                        seconds=30)
+                        seconds=30, keep=True)
 
     def _retired_note(self) -> None:
         """Once, after the add-ons our deck replaces were taken out: what went, and where
@@ -1577,7 +1577,7 @@ class Controller(QObject):
             said += (f" {lost:,} words only they had, which you had studied, went with "
                      "them.")
         said += f" A copy of your word list from before is in {note.get('backup', 'backups')}."
-        self.notice(said, seconds=30)
+        self.notice(said, seconds=30, keep=True)
 
     def _upgrade_note(self) -> None:
         """Once, after the upgrade that gave each deck's note its own media: what had to
@@ -1594,7 +1594,7 @@ class Controller(QObject):
                     f"wrong word. {' and '.join(parts)} whose word wasn't certain were taken "
                     "off. To get the right ones back, import your add-ons again: Settings › "
                     "Add-ons › Import from this folder. (A copy of your word list from "
-                    "before the update is in the backups folder.)", seconds=30)
+                    "before the update is in the backups folder.)", seconds=30, keep=True)
 
     def _ask_addon_fixes(self, recognised: list) -> None:
         """The add-ons a folder import found have fixes: use them? (fixes_question)"""
@@ -1614,13 +1614,16 @@ class Controller(QObject):
         self.notice("This version tracks each source deck separately. "
                     "Your word list from before couldn't be split that way, so it was "
                     f"saved whole ({saved}) and a new one started. Import your decks again "
-                    "(Settings › Add-ons), then tick the words you already know.", seconds=30)
+                    "(Settings › Add-ons), then tick the words you already know.",
+                    seconds=30, keep=True)
 
-    def notice(self, text: str, seconds: int = 8) -> None:
-        """A short message: from the tray icon, or with no tray, in the main window."""
+    def notice(self, text: str, seconds: int = 8, keep: bool = False) -> None:
+        """A short message: from the tray icon, or with no tray, in the main window.
+        `keep`: said once and not to be lost (an upgrade's notes, which can come together):
+        the window adds it under what it shows instead of replacing that."""
         self.last_notice = text
         if self.main_window is not None:
-            self.main_window.show_notice(text)
+            self.main_window.show_notice(text, keep=keep)
             return
         self.tray.showMessage(APP_NAME, text, QSystemTrayIcon.MessageIcon.Information,
                               seconds * 1000)

@@ -378,7 +378,7 @@ def test_the_decks_computer_voices_and_example_recordings_go_in_with_it(conn, tm
     its recording, put in the media folder as a word's is, and the lesson and the Words
     list each give it a play link."""
     from dateacher import lessons, paths
-    from dateacher.gui import lesson_window, word_list
+    from dateacher.gui import lesson_window, unsure, word_list
     from dateacher.gui.media import PictureFetcher
     from test_gui import _silent_wav
     voices = tmp_path / "voices"
@@ -435,3 +435,13 @@ def test_the_decks_computer_voices_and_example_recordings_go_in_with_it(conn, tm
     assert 'href="unsure:"' in detail.body.text() and detail.unsure_mark.isHidden()
     detail.audio.started.emit(said)                          # the unchecked one plays
     assert not detail.unsure_mark.isHidden()
+    # Clicked (or tapped), the mark says why too, not only when hovered.
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QToolTip
+    detail.show()
+    QTest.mouseClick(detail.unsure_mark, Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
+    assert QToolTip.text() == unsure.TEXT
+    assert detail.unsure_mark.accessibleDescription() == unsure.TEXT
+    detail.show_word(None)                                   # no word: no mark left over
+    assert detail.unsure_mark.isHidden()
