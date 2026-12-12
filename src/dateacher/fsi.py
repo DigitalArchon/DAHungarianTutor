@@ -97,6 +97,7 @@ def needs_install(conn: sqlite3.Connection) -> bool:
 
 
 class _Media:
+    bundled = True
     MAX = 2_000_000
 
     def media_bytes(self, name: str) -> bytes | None:

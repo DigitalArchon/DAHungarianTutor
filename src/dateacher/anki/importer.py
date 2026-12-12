@@ -27,6 +27,7 @@ import http.client
 import ipaddress
 import itertools
 import json
+import os
 import socket
 import sqlite3
 import threading
@@ -114,15 +115,18 @@ def _rename_ours(note: Note) -> None:
             card.deck = f"{top} (imported){sep}{rest}"
 
 
-def store_media(media_dir: Path, data: bytes, suffix: str) -> str:
-    return _store_media(media_dir, data, suffix)[0]
+def store_media(media_dir: Path, data: bytes, suffix: str, *, bundled: bool = False) -> str:
+    return _store_media(media_dir, data, suffix, bundled=bundled)[0]
 
 
-def _store_media(media_dir: Path, data: bytes, suffix: str) -> tuple[str, bool]:
+def _store_media(media_dir: Path, data: bytes, suffix: str, *,
+                 bundled: bool = False) -> tuple[str, bool]:
     name = hashlib.sha1(data).hexdigest() + suffix
     target = media_dir / name
     if not target.exists():
-        paths.atomic_write(target, data, mode=0o600)
+        # Flushing thousands of individual files on Windows makes first use very
+        # slow. Only copies supplied with the app can be made again from its files.
+        paths.atomic_write(target, data, mode=0o600, sync=not (bundled and os.name == "nt"))
         return name, True
     return name, False
 
@@ -299,7 +303,8 @@ def _resolve_media(words, fresh_ids, media, media_dir, files, progress, cancelle
             data = media.media_bytes(name)
             files[name] = None
             if data:
-                filename, copied = _store_media(media_dir, data, PurePosixPath(name).suffix.lower())
+                filename, copied = _store_media(media_dir, data, PurePosixPath(name).suffix.lower(),
+                                                bundled=getattr(media, "bundled", False))
                 files[name] = filename
                 result.media_copied += copied
         if filename := files[name]:

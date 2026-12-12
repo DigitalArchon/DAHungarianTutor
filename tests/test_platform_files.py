@@ -58,3 +58,16 @@ def test_local_profile(tmp_path, monkeypatch):
     monkeypatch.delenv("XDG_DATA_HOME")
     assert paths.profile_root().is_relative_to(tmp_path / "DAHungarianTutor")
     assert paths.config_dir() != paths.data_dir()
+
+
+def test_only_shipped_media_can_skip_individual_windows_flushes(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from dateacher.anki import importer
+
+    writes = []
+    monkeypatch.setattr(importer, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(paths, "atomic_write", lambda *a, **kw: writes.append(kw["sync"]))
+    importer.store_media(tmp_path, b"example", ".png", bundled=True)
+    importer.store_media(tmp_path, b"import", ".png")
+    assert writes == [False, True]

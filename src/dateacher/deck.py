@@ -164,6 +164,7 @@ def needs_install(conn: sqlite3.Connection) -> bool:
 
 class _DeckMedia:
     """The deck's own recordings and pictures, from the app's resources."""
+    bundled = True
     MAX = 2_000_000
 
     def media_bytes(self, name: str) -> bytes | None:
@@ -214,7 +215,7 @@ def _with_recordings(examples: list[dict], stored: dict[str, str]) -> list[dict]
         if name:
             if name not in stored:
                 data = _DeckMedia().media_bytes(name)
-                stored[name] = (store_media(paths.media_dir(), data, ".mp3")
+                stored[name] = (store_media(paths.media_dir(), data, ".mp3", bundled=True)
                                 if data else "")
             ex = {**ex, "audio": stored[name]} if stored[name] else {
                 k: v for k, v in ex.items() if k != "audio"}
