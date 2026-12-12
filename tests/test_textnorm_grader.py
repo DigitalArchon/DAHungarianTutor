@@ -48,3 +48,10 @@ def test_english_is_matched_loosely():
 
 def test_english_has_no_accent_grade():
     assert grade("cafe", ["café"], english=True).result == "wrong"
+
+
+def test_english_courtesy_comma_is_optional_but_words_still_matter():
+    assert grade("the bill please", ["The bill, please."], english=True).result == "correct"
+    assert grade("the bill", ["The bill, please."], english=True).result == "wrong"
+    assert grade("Let's eat Sam", ["Let's eat, Sam."], english=True).result == "wrong"
+    assert grade("A számlát kérem", ["A számlát, kérem."]).result == "wrong"

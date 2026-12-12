@@ -7,12 +7,12 @@
 # say from English, its frame: the phrase with ___ for what to fill in first.
 greeting	Szia!	Hi! / Bye! (informal, to one person)	To one person you say te (the informal 'you') to: a friend, family, a child, a colleague you're on te terms with. Said both when you meet and when you leave. To several people: Sziasztok!	Hello!|Goodbye!
 greeting	Jó napot!	Good day! (polite, shorter)	The polite greeting in the daytime: shops, offices, strangers (jó = good, nap = day). The full form adds kívánok (I wish): Jó napot kívánok! (I wish you a good day).	Good afternoon!|Hello!
-survival	Egy kávét kérek.	A coffee, please.	Literally 'I ask for a coffee': kávét is kávé with -t, the thing asked for, and kérek = I ask for. Works for anything: Egy sört kérek (a beer, please).	One coffee, please.|I'd like a coffee.	Egy ___ kérek.
+survival	Egy kávét kérek.	A coffee, please.	Literally 'I ask for a coffee': kávét is kávé with -t, the thing asked for, and kérek = I ask for. Works for anything: Egy sört kérek (a beer, please).	One coffee, please.|I'd like a coffee.|I'd like a coffee, please.	Egy ___ kérek.
 polite	Tessék!	Here you are! / Pardon?	From tetszik (to please): roughly 'if you please'. Said when handing something over, to let someone go first, as Tessék? (Pardon?) when you didn't hear, and answering the phone.	Here you go!|I beg your pardon?
 polite	Köszönöm.	Thank you.	Literally 'I thank (you)'. Fine with anyone. Warmer: Köszönöm szépen. Casual: köszi.
 polite	Szívesen.	You're welcome.	Literally 'gladly' (from szív, heart): the usual reply to thanks.	My pleasure.|Gladly.
 yesno	Igen.	Yes.
-yesno	Nem.	No.	Also 'not': Nem értem (I don't understand).
+yesno	Nem.	No.	Also 'not': Nem értem (I don't understand).	not
 understand	Értem.	I understand.	Literally 'I understand (it)' (ért = to understand). Also: I see.	I see.|I understand it.
 understand	Nem értem.	I don't understand.	Nem = not, értem = I understand (it).	I don't understand it.
 understand	Még egyszer, kérem.	Once more, please.	Még = more, still; egyszer = once; kérem = please (polite). To a friend: Még egyszer, kérlek.	Again, please.|One more time, please.	Még ___, kérem.
@@ -20,7 +20,7 @@ greeting	Viszontlátásra!	Goodbye! (polite)	Literally 'till we see each other a
 greeting	Sziasztok!	Hi! / Bye! (informal, to several people)	To two or more people you say te (the informal 'you') to. Said both when you meet and when you leave. To one person: Szia!	Hello!|Hi, everyone!|Hello, everyone!|Goodbye!|Bye, everyone!
 polite	Kérem.	Please. / Here you are. (polite)	Kérem means 'I ask for it' and also serves as a polite 'please'. Compare Egy kávét kérek (I'd like a coffee) with A kávét kérem (I'd like the coffee). To say 'please' to a friend, use kérlek. Kérem can also mean 'Here you are'.
 polite	Bocsánat!	Sorry! / Excuse me!	Literally 'forgiveness'. The everyday word: when you bump into someone, or to get past. More polite: Elnézést! (excuse me)
-yesno	Nem tudom.	I don't know.	Nem = not, tudom = I know (it); tud = to know.		Nem ___.
+yesno	Nem tudom.	I don't know.	Nem = not, tudom = I know (it); tud = to know.	I don't know it.	Nem ___.
 understand	Lassabban, kérem.	More slowly, please.	Lassabban = more slowly (lassan = slowly), kérem = please (polite). To a friend: Lassabban, kérlek.	Slower, please.	___, kérem.
 understand	Beszél angolul?	Do you speak English? (polite)	Literally 'does (he, she, you) speak in English?': the polite 'you' (ön) takes the he/she form of the verb. To strangers, older people, in shops. Informal: Beszélsz angolul?		___ angolul?
 greeting	Jó napot kívánok!	Good day! (polite, the full form)	Literally 'I wish (you) a good day': jó = good, nap = day (napot: with -t, the thing wished), kívánok = I wish. The usual polite greeting in the daytime: shops, offices, strangers, older people. Shorter: Jó napot!	Good afternoon!|Hello!|I wish you a good day.
@@ -46,14 +46,14 @@ survival	Mennyibe kerül?	How much does it cost?	Mennyi means 'how much'. With k
 question	Mennyi?	How much? / How many?	For an amount: Mennyi az idő? (What's the time?) Mennyi kávét kérsz? (How much coffee would you like?) For a count, hány: Hány kávét kérsz? (How many coffees would you like?) The noun stays singular after both.
 survival	Egy pillanat!	One moment!	Egy = one, pillanat = moment. Politer: Egy pillanat, kérem.	Just a moment!|A moment!	Egy ___!
 survival	A számlát, kérem.	The bill, please.	A számlát = the bill (számla with -t, the thing asked for); kérem = please (polite).	The check, please.	A ___, kérem.
-number	egy	one	Also a, an: egy kávé (a coffee).
+number	egy	one	Also a, an: egy kávé (a coffee).	a|an
 number	kettő	two (on its own)	Before a noun: két (két kávé, two coffees).
 question	Hány?	How many? (with a noun: how many coffees?)	For a count, and the noun stays singular: Hány kávét kérsz? (How many coffees would you like?) For an amount, mennyi: Mennyi kávét kérsz? (How much coffee would you like?)
 number	három	three
 number	négy	four
 number	öt	five
 number	hat	six
-number	hét	seven	Also: week.
+number	hét	seven	Also: week.	week
 number	nyolc	eight
 number	kilenc	nine
 number	tíz	ten

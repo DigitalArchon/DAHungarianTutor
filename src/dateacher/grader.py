@@ -21,6 +21,7 @@ from .textnorm import normalize_answer, strip_accents
 
 _PAREN = re.compile(r"\s*\([^)]*\)\s*")
 _EN_LEAD = re.compile(r"^(to|a|an|the)\s+")
+_COURTESY_COMMA = re.compile(r",\s*(?=(?:please|thanks|thank you)$)")
 
 
 @dataclass
@@ -58,6 +59,8 @@ def english_forms(text: str) -> set[str]:
     base = normalize_answer(text)
     forms = {base, normalize_answer(_PAREN.sub(" ", text))}
     forms |= {_expanded(f) for f in list(forms)}
+    # "A coffee please" and "A coffee, please" are the same request.
+    forms |= {_COURTESY_COMMA.sub(" ", f) for f in list(forms)}
     forms |= {_EN_LEAD.sub("", f) for f in list(forms)}
     forms |= {f.rstrip(".!?…") for f in list(forms)}
     return {f.strip() for f in forms if f.strip()}
