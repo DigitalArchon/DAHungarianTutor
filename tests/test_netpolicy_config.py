@@ -307,3 +307,19 @@ def test_a_reply_has_one_time_limit_however_slowly_it_trickles():
         for s in (slow, short):
             s.shutdown()
             s.server_close()
+
+
+def test_windows_https_still_verifies_hostname_and_certificate(monkeypatch):
+    import ssl
+    import urllib.request
+    from types import SimpleNamespace
+
+    import truststore
+
+    monkeypatch.setattr(netpolicy, "sys", SimpleNamespace(platform="win32"))
+    opener = netpolicy._build_opener()
+    https, = [h for h in opener.handlers if isinstance(h, urllib.request.HTTPSHandler)]
+    assert isinstance(https._context, truststore.SSLContext)
+    assert https._context.check_hostname
+    assert https._context.verify_mode == ssl.CERT_REQUIRED
+    assert any(isinstance(h, netpolicy._SafeRedirects) for h in opener.handlers)

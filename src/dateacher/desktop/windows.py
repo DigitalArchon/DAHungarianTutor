@@ -129,7 +129,10 @@ def hotkey_filter(pressed):
             return f"bound: {text}"
 
         def nativeEventFilter(self, kind, message):  # noqa: N802
-            if self.registered and bytes(kind) == b"windows_dispatcher_MSG":
+            # Thread messages can arrive as either kind, depending on Qt's
+            # dispatcher and whether a native dialog is open.
+            if self.registered and bytes(kind) in (
+                    b"windows_dispatcher_MSG", b"windows_generic_MSG"):
                 msg = w.MSG.from_address(int(message))
                 if msg.message == 0x312 and msg.wParam == self.identifier:
                     pressed()

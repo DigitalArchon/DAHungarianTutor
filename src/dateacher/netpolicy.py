@@ -20,6 +20,8 @@ from __future__ import annotations
 import http.client
 import ipaddress
 import re
+import ssl
+import sys
 import time
 import urllib.request
 from urllib.parse import urlsplit
@@ -153,9 +155,20 @@ class _SafeRedirects(BodylessRedirects):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_opener = urllib.request.build_opener(_SafeRedirects)
+def _build_opener(*handlers):
+    if sys.platform == "win32":
+        # Windows builds its trusted chains on demand. A snapshot of roots
+        # already cached on the PC misses valid issuers on a fresh install.
+        import truststore
+        context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.set_alpn_protocols(["http/1.1"])
+        handlers += (urllib.request.HTTPSHandler(context=context),)
+    return urllib.request.build_opener(_SafeRedirects, *handlers)
+
+
+_opener = _build_opener()
 # Local addresses directly: a proxy the environment names is for the internet.
-_local_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SafeRedirects)
+_local_opener = _build_opener(urllib.request.ProxyHandler({}))
 
 
 def urlopen(request, timeout: float):

@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import sys
 import tarfile
 import tempfile
 import threading
@@ -212,6 +213,16 @@ def install(voices: list[str], progress: Progress = lambda *_: None,
 
 # -- rendering ------------------------------------------------------------------------------
 
+def _environment() -> dict[str, str]:
+    if os.name != "nt":
+        return dict(os.environ, LD_LIBRARY_PATH=str(binary().parent))
+    # A clean Windows install may have no Visual C++ runtime. Reuse the
+    # DLLs shipped with Python and Qt, only for this process.
+    import PySide6
+    dirs = (str(Path(sys.executable).parent), str(Path(PySide6.__file__).parent))
+    return dict(os.environ, PATH=os.pathsep.join((*dirs, os.environ.get("PATH", ""))))
+
+
 def render(text: str, voice: str, target: Path, limit: float = RENDER_LIMIT,
            slower: float = 1.0) -> Path:
     """Speak `text` into a WAV file. Piper runs as a process killed after `limit` s.
@@ -221,7 +232,7 @@ def render(text: str, voice: str, target: Path, limit: float = RENDER_LIMIT,
     paths.ensure_dir(target.parent)
     fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".tts-", suffix=".wav")
     os.close(fd)
-    env = dict(os.environ, LD_LIBRARY_PATH=str(binary().parent))
+    env = _environment()
     try:
         command = [str(binary()), "--model", str(voice_file(voice)), "--output_file", tmp]
         if slower != 1.0:
@@ -230,7 +241,8 @@ def render(text: str, voice: str, target: Path, limit: float = RENDER_LIMIT,
             command,
             timeout=limit, input=text.encode("utf-8"), env=env)
         if done.returncode != 0 or os.path.getsize(tmp) < 1000:
-            raise TTSError(f"Piper failed: {done.stderr.decode(errors='replace')[-300:]}")
+            error = done.stderr.decode(errors="replace")[-300:] or f"exit code {done.returncode}"
+            raise TTSError(f"Piper failed: {error}")
         os.replace(tmp, target)
         return target
     except proc.TimedOut as exc:

@@ -186,3 +186,15 @@ def test_windows_piper_archive(tmp_path, monkeypatch):
     assert piper.ready()
     assert (binary.parent / "espeak-ng-data/test").read_bytes() == b"data"
     assert not list(binary.parent.parent.glob("*.zip"))
+
+
+def test_piper_runtime_path_is_private(monkeypatch):
+    from types import SimpleNamespace
+
+    import PySide6
+
+    old = os.environ.get("PATH")
+    monkeypatch.setattr(piper, "os", SimpleNamespace(name="nt", pathsep=";", environ=os.environ))
+    child = piper._environment()
+    assert str(piper.Path(PySide6.__file__).parent) in child["PATH"].split(";")
+    assert old == os.environ.get("PATH")

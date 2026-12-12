@@ -83,3 +83,24 @@ def test_windows_dictionary_paths(tmp_path, monkeypatch):
         (folder / name).touch()
     assert morph.find_library() == str(dll)
     assert morph.find_dictionary() == folder / "hu_HU"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows shortcut delivery")
+def test_windows_shortcut_message_types(qapp):
+    import ctypes
+    from ctypes import wintypes
+
+    calls = []
+    listener = windows.hotkey_filter(lambda: calls.append(True))
+    try:
+        # Exercise the filter without taking a real shortcut on the test desktop.
+        message = wintypes.MSG()
+        message.message = 0x312
+        message.wParam = listener.identifier
+        listener.registered = True
+        for kind in (b"windows_generic_MSG", b"windows_dispatcher_MSG"):
+            assert listener.nativeEventFilter(kind, ctypes.addressof(message))[0]
+        assert len(calls) == 2
+    finally:
+        listener.registered = False
+        listener.close()
