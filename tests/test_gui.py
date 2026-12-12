@@ -170,20 +170,20 @@ def test_word_list_search_filter_and_known(ctl, qtbot):
     ctl.show_words()
     wl = ctl.word_list
     qtbot.addWidget(wl)
-    assert wl.model.rowCount() == 3                     # kutya is in two decks: two cards
+    assert wl.model.rowCount() == 2                     # kutya once, with both sources
     wl.search.setText("kutya")
-    assert wl.proxy.rowCount() == 2
+    assert wl.proxy.rowCount() == 1
     wl.table.selectRow(0)
     assert wl.detail.word.text() == "kutya"
-    shown = wl.detail.body.text()                      # one deck's card, not both merged
-    assert ("MagyarOK" in shown) != ("Hungarian Core 100" in shown)
+    shown = wl.detail.body.text()
+    assert "MagyarOK" in shown and "Hungarian Core 100" in shown
     wl._mark(True)
     qtbot.waitUntil(lambda: "1 known" in wl.counter.text(), timeout=2000)   # counted at once
     wl.filter.setCurrentText("Known")
     assert wl.proxy.rowCount() == 1
     wl.search.setText("")
     wl.filter.setCurrentText("Not known")
-    assert sorted(r["hu"] for r in wl.model.rows if not r["known"]) == ["Mert", "kutya"]
+    assert sorted(r["hu"] for r in wl.model.rows if not r["known"]) == ["Mert"]
 
 
 def test_ticking_known_updates_the_count_straight_away(ctl, qtbot):
@@ -197,9 +197,9 @@ def test_ticking_known_updates_the_count_straight_away(ctl, qtbot):
     qtbot.waitUntil(lambda: " 1 known" in wl.counter.text(), timeout=2000)
     wl.table.selectAll()
     wl._mark(True)
-    qtbot.waitUntil(lambda: " 3 known" in wl.counter.text(), timeout=2000)
+    qtbot.waitUntil(lambda: " 2 known" in wl.counter.text(), timeout=2000)
     wl.filter.setCurrentText("Not known")
-    assert wl.counter.text().startswith("Showing 0 of 3")
+    assert wl.counter.text().startswith("Showing 0 of 2")
 
 
 def test_word_list_searches_without_accents(ctl):
@@ -1489,7 +1489,7 @@ def test_a_fresh_start_says_once_where_the_old_word_list_is(ctl):
     from dateacher import db
     db.set_state(ctl.conn, db.FRESH_NOTE, "/home/you/backups/before-separate-decks/old.db")
     ctl._fresh_note()
-    assert "keeps each deck apart" in ctl.last_notice
+    assert "tracks each source deck separately" in ctl.last_notice
     assert "/home/you/backups/before-separate-decks/old.db" in ctl.last_notice
     ctl.last_notice = ""
     ctl._fresh_note()
@@ -1571,3 +1571,13 @@ def test_sound_underlining_skips_letters_that_belong_to_another_sound(ctl):
     assert w.prompt.text() == "<u>Sz</u>íve<u>s</u>en! &lt;&amp;&gt;"
     w._set_prompt("busszal", ["sz"])
     assert w.prompt.text() == "bu<u>ssz</u>al"
+
+
+def test_shared_words_notice_is_shown_once(ctl):
+    from dateacher import db, shared
+    db.set_state(ctl.conn, shared.NOTICE, "7")
+    ctl._shared_note()
+    assert "7 repeated entries" in ctl.last_notice and "backups" in ctl.last_notice
+    ctl.last_notice = ""
+    ctl._shared_note()
+    assert ctl.last_notice == ""

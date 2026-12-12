@@ -384,7 +384,7 @@ def test_only_real_words_count_toward_grammar(conn):
     assert selector.words_met(conn) == 3                 # kutya, megy, valami
 
 
-def test_the_same_word_from_another_deck_waits_until_the_first_is_done(conn, tmp_path):
+def test_the_same_word_from_another_deck_is_never_introduced_again(conn, tmp_path):
     from conftest import easy
     importer.import_notes(conn, [easy(1, "ház", "house", deck="A"),
                                  easy(2, "ház", "house", deck="B")], NoMedia(),
@@ -394,7 +394,7 @@ def test_the_same_word_from_another_deck_waits_until_the_first_is_done(conn, tmp
     # Deck A's ház is being learned: started, remembered a day so far.
     conn.execute("UPDATE items SET fsrs_state='{\"stability\": 1.0}', due_at=? "
                  "WHERE kind='vocab' AND ref_id=?", ("2027-01-01T00:00:00+00:00", first))
-    mix = selector.Mix(new_words_per_day=10, known_days=7)
+    mix = selector.Mix(new_words_per_day=10)
 
     def new_words():
         picked = set()
@@ -405,10 +405,10 @@ def test_the_same_word_from_another_deck_waits_until_the_first_is_done(conn, tmp
                                         (c.item_id,)).fetchone()[0])
         return picked
 
-    assert second not in new_words()                        # it waits
+    assert second not in new_words()
     conn.execute("UPDATE vocab SET known=1 WHERE id=?", (first,))
-    assert second in new_words()                            # the first is done: its turn
+    assert not new_words()
     conn.execute("UPDATE vocab SET known=0 WHERE id=?", (first,))
     conn.execute("UPDATE items SET fsrs_state='{\"stability\": 30.0}' "
                  "WHERE kind='vocab' AND ref_id=?", (first,))
-    assert second in new_words()                            # remembered long enough: too
+    assert not new_words()

@@ -198,6 +198,9 @@ class Controller(QObject):
                 QTimer.singleShot(2000, self, self.offer_addons)
             elif not self._state("ai_offered"):
                 QTimer.singleShot(4000, self, self.offer_ai)
+        from .. import shared
+        if self._state(shared.NOTICE):
+            QTimer.singleShot(3000, self, self._shared_note)
         if self._state(db.UPGRADE_NOTE):
             QTimer.singleShot(3000, self, self._upgrade_note)
         if self._state(db.FRESH_NOTE):
@@ -644,7 +647,7 @@ class Controller(QObject):
                 if item is None:
                     break                            # a held-back placeholder: pick fresh
                 if owed.get("phrase") is not None:
-                    known = self.conn.execute("SELECT known FROM vocab WHERE id=?",
+                    known = self.conn.execute("SELECT known FROM study_vocab WHERE id=?",
                                               (owed["phrase"],)).fetchone()
                     if known is None or known[0]:
                         continue                     # gone, or marked Known since
@@ -678,7 +681,7 @@ class Controller(QObject):
                         continue                 # the course has gone
                 # A word taken out of lessons or flagged since it was snoozed waits too.
                 row = self.conn.execute(
-                    "SELECT v.known FROM items i JOIN vocab v ON v.id=i.ref_id WHERE i.id=? "
+                    "SELECT v.known FROM items i JOIN study_vocab v ON v.id=i.ref_id WHERE i.id=? "
                     "AND i.suspended=0 AND v.kind!='letter' AND NOT EXISTS "
                     "(SELECT 1 FROM flags f WHERE f.vocab_id=v.id AND f.resolution IS NULL)",
                     (item,)).fetchone()
@@ -688,7 +691,7 @@ class Controller(QObject):
             mix = selector.Mix(lr.new_words_per_day, lr.grammar_ratio, lr.new_grammar_per_day,
                                lr.new_point_accuracy_gate, lr.course_ratio,
                                lr.new_sentences_per_day, lr.words_per_grammar_point,
-                               lr.early_grammar_per_day, lr.known_vocab_stability_days)
+                               lr.early_grammar_per_day)
             choice = selector.next_item(self.conn, db.now(), mix, exclude=self.last_item,
                                         rng=self.rng)
             if choice is None:
@@ -721,7 +724,7 @@ class Controller(QObject):
             # A word already marked Known (a phrase asked for, one snoozed): it says so,
             # and K undoes it.
             try:
-                row = self.conn.execute("SELECT known FROM vocab WHERE id=?",
+                row = self.conn.execute("SELECT known FROM study_vocab WHERE id=?",
                                         (lesson.vocab_id,)).fetchone()
             except sqlite3.OperationalError:
                 row = None
@@ -1526,6 +1529,19 @@ class Controller(QObject):
             self.notice(f"The shortcut {self.cfg.ui.hotkey} couldn't be set: {text}. "
                         "Choose another in Settings › Lesson window.")
 
+    def _shared_note(self) -> None:
+        from .. import shared
+        try:
+            count = self._state(shared.NOTICE)
+            self.conn.execute("DELETE FROM state WHERE key=?", (shared.NOTICE,))
+        except sqlite3.OperationalError:
+            return
+        if count:
+            self.notice(f"{count} repeated entries now share cards across decks. "
+                        "Your progress and Known marks carry over. Open Words to see the "
+                        "sources and recordings. A copy from before the update is in backups.",
+                        seconds=30)
+
     def _upgrade_note(self) -> None:
         """Once, after the upgrade that gave each deck's note its own media: what had to
         be taken off, and how it comes back."""
@@ -1558,8 +1574,8 @@ class Controller(QObject):
             return
         if not saved:
             return                      # said already
-        self.notice("This version keeps each deck apart: the same word in two decks is two "
-                    "cards. Your word list from before couldn't be split that way, so it was "
+        self.notice("This version tracks each source deck separately. "
+                    "Your word list from before couldn't be split that way, so it was "
                     f"saved whole ({saved}) and a new one started. Import your decks again "
                     "(Settings › Add-ons), then tick the words you already know.", seconds=30)
 

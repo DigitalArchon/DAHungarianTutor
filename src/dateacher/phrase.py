@@ -33,7 +33,7 @@ def due(conn: sqlite3.Connection, now: datetime, morning: str) -> bool:
 def _first(conn: sqlite3.Connection, shown: set[int]) -> int | None:
     best = None
     for vid, hu, audio in conn.execute(
-            "SELECT id, hu, audio FROM vocab WHERE kind='phrase' AND known=0 "
+            "SELECT id, hu, audio FROM study_vocab WHERE kind='phrase' AND known=0 "
             "ORDER BY intro_order"):
         if vid in shown or len(hu.split()) > MAX_WORDS:
             continue

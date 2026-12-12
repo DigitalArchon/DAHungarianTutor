@@ -43,7 +43,7 @@ from . import db, textnorm
 from .grammar import morph
 from .tts.cache import word_text
 
-VERSION = "frequency-5"          # part of db state "word_order": bump to reorder again
+VERSION = "frequency-6"          # part of db state "word_order": bump to reorder again
 LEVELS = ("A1", "A2", "B1", "B2", "C1")
 # A word with no level in the table: its level from its rank (blended).
 LEVEL_BY_RANK = (800, 2000, 5000, 10000)
@@ -358,7 +358,7 @@ def order(conn: sqlite3.Connection, h: morph.Hunspell | None) -> list[int]:
     """Every vocab id, in the order new words should come (see the module's notes)."""
     steps = {textnorm.normalize_answer(x["hu"]): i for i, x in enumerate(first_steps())}
     guide = _guide(conn)
-    rows = conn.execute("SELECT id, key, hu, kind, intro_order FROM vocab").fetchall()
+    rows = conn.execute("SELECT id, key, hu, kind, intro_order FROM study_vocab").fetchall()
     cards: dict[str, object] = {}                # a word card's key -> its id
     for vid, key, _hu, kind, _old in rows:
         if kind == "word":

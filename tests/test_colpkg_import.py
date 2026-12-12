@@ -126,8 +126,8 @@ def sample_notes():
 def test_import_creates_words_items_media_and_seeds(conn, tmp_path):
     media = Media()
     r = importer.import_notes(conn, sample_notes(), media, tmp_path / "media", now=NOW)
-    # Each deck keeps its own cards: kutya is in two decks, so it is two cards.
-    assert (r.words_new, r.notes, r.seeded) == (4, 4, 1)
+    # Four source rows, three study cards: kutya comes from two decks.
+    assert (r.words_new, r.notes, r.seeded) == (3, 4, 1)
     rows = {(row["deck"], row["key"]): row for row in conn.execute("SELECT * FROM vocab")}
     assert set(rows) == {("MagyarOK+", "kutya"), ("Hungarian Core 100", "kutya"),
                          ("Hungarian top 2000", "ház"),
@@ -177,7 +177,7 @@ def test_reimport_never_duplicates_and_keeps_known_and_own_reviews(conn, tmp_pat
                         (item[0],)).fetchone()[0] == '{"mine":1}'
 
 
-def test_a_later_deck_with_the_same_word_is_a_card_of_its_own(conn, tmp_path):
+def test_a_later_deck_with_the_same_word_keeps_its_source_data(conn, tmp_path):
     importer.import_notes(conn, [top2000(3, "house", "ház")], Media(), tmp_path / "m", now=NOW)
     importer.import_notes(conn, [magyarok(9, "ház", "~ak, ~at, ~a", "house, home")],
                           Media(), tmp_path / "m", now=NOW)

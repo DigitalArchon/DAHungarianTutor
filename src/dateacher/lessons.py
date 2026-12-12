@@ -88,7 +88,9 @@ class Lesson:
 
 
 def _vocab(conn: sqlite3.Connection, vocab_id: int) -> sqlite3.Row:
-    return conn.execute("SELECT * FROM vocab WHERE id=?", (vocab_id,)).fetchone()
+    return conn.execute("SELECT * FROM study_vocab WHERE id=coalesce("
+                        "(SELECT card FROM card_links WHERE member=?), ?)",
+                        (vocab_id, vocab_id)).fetchone()
 
 
 _BRACKETS = re.compile(r"\s*\([^)]*\)")
@@ -140,6 +142,13 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
             return course_lessons.build_question(conn, item_id)
         return course_lessons.build_sentence(conn, item_id, new=new)
     v = _vocab(conn, item["ref_id"])
+    if item["ref_id"] != v["id"]:
+        # An item selected just before an import may now be a secondary source.
+        active = conn.execute(
+            "SELECT id, direction FROM items WHERE kind='vocab' AND ref_id=? "
+            "ORDER BY direction!=? LIMIT 1", (v["id"], item["direction"])).fetchone()
+        if active:
+            item, item_id = active, active["id"]
     # What the AI grader accepted counts as right but isn't shown: it lets typos pass.
     graded = corrections.grader_meanings(conn, v["deck"], v["key"])
     hidden = {g.casefold() for g in graded}
@@ -172,7 +181,7 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
         from . import sounds
 
         def recording(hu: str) -> list[str]:
-            other = conn.execute("SELECT * FROM vocab WHERE key=?",
+            other = conn.execute("SELECT * FROM study_vocab WHERE key=?",
                                  (textnorm.normalize_answer(hu),)).fetchone()
             return _audio(conn, other) if other is not None else []
 
@@ -356,7 +365,7 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
     choices = [reply, other]
     random.shuffle(choices)
     number = str(choices.index(reply) + 1)
-    row = conn.execute("SELECT * FROM vocab WHERE key=?",
+    row = conn.execute("SELECT * FROM study_vocab WHERE key=?",
                        (textnorm.normalize_answer(heard),)).fetchone()
     audio = _audio(conn, row) if row is not None else []
     if not audio and e["audio_hash"]:
@@ -395,7 +404,7 @@ def _common_words(conn: sqlite3.Connection) -> frozenset[str]:
     """Every word in the word list that isn't a name (a name is only ever written with a
     capital inside a phrase: Péter in Ő Péter.), without its accents: Jol is jól typed
     without them, not a name."""
-    return frozenset(_unaccented(w) for (hu,) in conn.execute("SELECT hu FROM vocab")
+    return frozenset(_unaccented(w) for (hu,) in conn.execute("SELECT hu FROM study_vocab")
                      for i, w in enumerate(_LETTERS.findall(hu))
                      if not (i and w[0].isupper()))
 
@@ -421,7 +430,7 @@ def _gloss(conn: sqlite3.Connection, base: str, payload: dict) -> str:
     learner's word list, or "a name" for one with a capital (Ödön, Budapest)."""
     if payload.get("base_gloss"):
         return f" ({payload['base_gloss']})"
-    row = conn.execute("SELECT en FROM vocab WHERE key=? OR key LIKE ? ORDER BY known DESC "
+    row = conn.execute("SELECT en FROM study_vocab WHERE key=? OR key LIKE ? ORDER BY known DESC "
                        "LIMIT 1", (textnorm.normalize_answer(base),
                                    textnorm.normalize_answer(base) + "#%")).fetchone()
     if row and row[0]:
@@ -432,6 +441,7 @@ def _gloss(conn: sqlite3.Connection, base: str, payload: dict) -> str:
 def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
     """A useful phrase: no answer; read it, hear it, try it on someone."""
     v = _vocab(conn, vocab_id)
+    vocab_id = v["id"]
     examples = json.loads(v["examples"])
     more = [f"{ex['hu']} — {ex.get('en', '')}" for ex in examples[:3]]
     hidden = {g.casefold() for g in corrections.grader_meanings(conn, v["deck"], v["key"])}
@@ -583,7 +593,7 @@ def rival(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> str | None:
         return None
     wanted = _english([lesson.en])
     for row in conn.execute(
-            "SELECT id, hu, en, meanings FROM vocab WHERE (key=? OR key LIKE ?) AND id != ?",
+            "SELECT id, hu, en, meanings FROM study_vocab WHERE (key=? OR key LIKE ?) AND id != ?",
             (key, key + "#%", lesson.vocab_id)):
         if wanted & _english([row["en"], *json.loads(row["meanings"])]):
             return row["hu"]
@@ -738,7 +748,10 @@ def set_known(conn: sqlite3.Connection, vocab_id: int, known: bool) -> None:
     # Not updated_at: that says the word itself changed, and puts every word in order
     # again (frequency.needs_reorder). Known isn't part of the order; the grammar
     # writer's checks see it through factory.known_stamp.
-    conn.execute("UPDATE vocab SET known=? WHERE id=?", (int(known), vocab_id))
+    conn.execute("WITH target(id) AS (SELECT coalesce((SELECT card FROM card_links "
+                 "WHERE member=?), ?)) UPDATE vocab SET known=? WHERE id IN (SELECT id FROM target "
+                 "UNION ALL SELECT member FROM card_links WHERE card IN target)",
+                 (vocab_id, vocab_id, int(known)))
 
 
 def flag_drill(conn: sqlite3.Connection, item_id: int) -> int | None:

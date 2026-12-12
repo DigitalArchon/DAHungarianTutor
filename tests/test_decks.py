@@ -87,12 +87,12 @@ def test_the_word_list_shows_one_deck_and_removes_only_one_you_imported(two_deck
     wl.refresh()
     assert [wl.decks.itemText(i) for i in range(wl.decks.count())] == [
         "All decks", "DAHungarianTutor (1)", "MagyarOK+ (2)"]
-    assert wl.proxy.rowCount() == 3 and not wl.remove.isEnabled()
+    assert wl.proxy.rowCount() == 2 and not wl.remove.isEnabled()
     wl.decks.setCurrentIndex(1)                                     # ours: can't remove
     assert wl.proxy.rowCount() == 1 and not wl.remove.isEnabled()
     wl.decks.setCurrentIndex(2)
     assert wl.proxy.rowCount() == 2 and wl.remove.isEnabled()
-    assert {wl.proxy.index(r, 5).data() for r in range(2)} == {"MagyarOK+"}
+    assert {wl.proxy.index(r, 5).data() for r in range(2)} == {db.OUR_DECK, "MagyarOK+"}
     wl.decks.setCurrentIndex(0)
     wl.resize(1100, 680)
     wl.show()
@@ -114,3 +114,61 @@ def test_the_word_list_shows_one_deck_and_removes_only_one_you_imported(two_deck
     assert [wl.decks.itemText(i) for i in range(wl.decks.count())] == [
         "All decks", "DAHungarianTutor (1)"]
     assert wl.proxy.rowCount() == 1
+
+
+def test_removing_the_first_source_keeps_the_shared_schedule(conn, tmp_path):
+    for deck in ("A", "B", "C"):
+        importer.import_notes(conn, [easy(1, "ház", "house", deck=deck)], NoMedia(), tmp_path)
+    vid = word(conn, "A", "ház")["id"]
+    lessons.set_known(conn, vid, True)
+    item = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                        (vid,)).fetchone()[0]
+    conn.execute("UPDATE items SET fsrs_state='{}', due_at='2027' WHERE id=?", (item,))
+    conn.execute("INSERT INTO reviews(item_id, shown_at, result) VALUES(?, 't', 'correct')",
+                 (item,))
+    for deck in ("A", "B"):
+        decks.remove(conn, deck)
+        card, = conn.execute("SELECT * FROM study_vocab")
+        assert card["known"]
+        assert conn.execute("SELECT i.due_at FROM reviews r JOIN items i ON i.id=r.item_id "
+                            "WHERE i.ref_id=?", (card["id"],)).fetchone()[0] == "2027"
+
+
+def test_upgrade_combines_progress_once_and_backs_up_the_original():
+    import sqlite3
+
+    from dateacher import shared, stats
+
+    path = paths.database_file()
+    paths.ensure_dir(path.parent)
+    old = sqlite3.connect(path)
+    db.migrate(old, target=21)
+    for n, (deck, hu) in enumerate([(db.OUR_DECK, "Jó napot!"), ("Other", "jó napot")], 1):
+        old.execute("INSERT INTO vocab(id, deck, key, hu, en, known, created_at, updated_at) "
+                    "VALUES(?, ?, 'jó napot', ?, 'Good day', ?, 't', 't')", (n, deck, hu, n-1))
+        old.execute("INSERT INTO items(id, kind, ref_id, direction, fsrs_state, due_at, suspended) "
+                    "VALUES(?, 'vocab', ?, 'hu_en', '{}', ?, ?)", (n, n, f"due-{n}", n-1))
+        old.execute("INSERT INTO reviews(item_id, shown_at, result) VALUES(?, ?, 'correct')",
+                    (n, f"2026-01-0{n}"))
+    old.execute("INSERT INTO flags(vocab_id, reason, created_at) VALUES(2, 'user', 't')")
+    old.commit()
+    old.close()
+    conn = db.connect()
+    backup, = paths.backups_dir().glob("dateacher-*.db")
+    with sqlite3.connect(backup) as saved:
+        assert saved.execute("PRAGMA user_version").fetchone()[0] == 21
+        assert saved.execute("SELECT count(DISTINCT item_id) FROM reviews").fetchone()[0] == 2
+    assert db.get_state(conn, shared.NOTICE) == "1"
+    assert stats.summary(conn, db.now()).known == 1
+    assert [tuple(r) for r in conn.execute("SELECT id, hu FROM study_vocab")] == [(1, "Jó napot!")]
+    assert [r[0] for r in conn.execute("SELECT item_id FROM reviews")] == [1, 1]
+    assert tuple(conn.execute("SELECT due_at, suspended FROM items WHERE id=1").fetchone()) == (
+        "due-2", 1)
+    assert conn.execute("SELECT vocab_id FROM flags").fetchone()[0] == 1
+    assert lessons.build(conn, 2).item_id == 1
+    lessons.set_known(conn, 1, False)
+    conn.execute("UPDATE items SET suspended=0 WHERE id=1")
+    shared.rebuild(conn)
+    assert stats.summary(conn, db.now()).known == 0
+    assert not conn.execute("SELECT suspended FROM items WHERE id=1").fetchone()[0]
+    conn.close()

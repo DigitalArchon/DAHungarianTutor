@@ -94,7 +94,8 @@ def summary(conn: sqlite3.Connection, now: datetime) -> Summary:
         lo = db.iso(start) if offset else "0000"
         n = q("SELECT count(*) FROM items i WHERE fsrs_state IS NOT NULL AND suspended=0 "
               "AND due_at >= ? AND due_at < ? AND NOT (i.kind='vocab' AND i.ref_id IN "
-              "(SELECT id FROM vocab WHERE known=1 OR kind='letter'))", lo, db.iso(end))
+              "(SELECT id FROM vocab WHERE known=1 OR kind='letter' "
+              "UNION SELECT member FROM card_links))", lo, db.iso(end))
         forecast.append(((today + timedelta(days=offset)).strftime("%a"), n))
     points = []
     for gid, title, due in conn.execute(
@@ -106,10 +107,10 @@ def summary(conn: sqlite3.Connection, now: datetime) -> Summary:
                if results else None)
         points.append(PointStats(title, len(results), acc, due))
     return Summary(
-        words=q("SELECT count(*) FROM vocab WHERE kind != 'letter'"),
-        known=q("SELECT count(*) FROM vocab WHERE known=1"),
+        words=q("SELECT count(*) FROM study_vocab WHERE kind != 'letter'"),
+        known=q("SELECT count(*) FROM study_vocab WHERE known=1"),
         # Letters are practised in the alphabet window, never in timed lessons.
-        learning=q("SELECT count(DISTINCT i.ref_id) FROM items i JOIN vocab v ON "
+        learning=q("SELECT count(DISTINCT i.ref_id) FROM items i JOIN study_vocab v ON "
                    "v.id=i.ref_id WHERE i.kind='vocab' AND i.fsrs_state IS NOT NULL "
                    "AND v.kind != 'letter'"),
         grammar_started=q("SELECT count(*) FROM items WHERE kind='grammar' "

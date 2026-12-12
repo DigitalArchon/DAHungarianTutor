@@ -190,10 +190,9 @@ class ImportDialog(QDialog):
         grid.addWidget(browse_course, 6, 2)
         grid.addWidget(course_hint, 7, 1, 1, 2)
 
-        note = QLabel("Every deck is imported. A word that is in several decks is kept once, "
-                      "taking the best definition, every recording and every picture. "
-                      "Importing again adds and updates; it never deletes, and never undoes "
-                      "your Known marks or progress.", objectName="dim")
+        note = QLabel("Each word has one study card. The built-in wording takes priority. "
+                      "Imports add new words, recordings and pictures. "
+                      "Importing again keeps your Known marks and progress.", objectName="dim")
         note.setWordWrap(True)
         self.stage = QLabel("")
         self.bar = QProgressBar()

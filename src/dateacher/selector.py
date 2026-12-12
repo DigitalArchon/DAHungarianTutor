@@ -54,9 +54,6 @@ class Mix:
     words_per_point: int = 10
     # A point practised ahead of its time at most this often a day: more is drilling.
     early_grammar_per_day: int = 3
-    # A word counts as known once remembered this many days (or marked Known): until then,
-    # the same word from another deck waits (_SAME_WORD_WAITS).
-    known_days: float = 7
 
 
 @dataclass
@@ -74,7 +71,7 @@ class Choice:
 # keys, and "needs_any", at least one (a reply that doesn't fit, to choose against).
 # Any other question waits while it's built on a word the learner doesn't know: payload
 # "waits_for", kept up to date by the exercise writer (factory._recheck).
-_MET = ("EXISTS (SELECT 1 FROM vocab v WHERE v.key={} AND (v.known=1 OR EXISTS (SELECT 1 "
+_MET = ("EXISTS (SELECT 1 FROM study_vocab v WHERE v.key={} AND (v.known=1 OR EXISTS (SELECT 1 "
         "FROM items vi WHERE vi.kind='vocab' AND vi.ref_id=v.id AND "
         "vi.fsrs_state IS NOT NULL)))")
 USABLE = ("e.status='ready' AND json_type(e.payload, '$.waits_for') IS NULL "
@@ -84,7 +81,7 @@ USABLE = ("e.status='ready' AND json_type(e.payload, '$.waits_for') IS NULL "
           f"'$.needs_any') n WHERE {_MET.format('n.value')}))")
 
 # A word flagged as wrong waits for the review list's decision, like a flagged exercise.
-_VOCAB = ("FROM items i JOIN vocab v ON v.id = i.ref_id "
+_VOCAB = ("FROM items i JOIN study_vocab v ON v.id = i.ref_id "
           "WHERE i.kind='vocab' AND v.kind!='letter' AND v.known=0 AND i.suspended=0 "
           "AND v.id NOT IN "
           "(SELECT vocab_id FROM flags WHERE resolution IS NULL AND vocab_id IS NOT NULL) ")
@@ -99,16 +96,6 @@ _COURSE = ("FROM items i WHERE i.kind IN ('sentence','question') AND i.suspended
            "t.id=s.text_id, json_each(s.spans) sp WHERE s.id=i.ref_id AND "
            "json_extract(t.audio, '$.\"' || sp.key || '\"') IS NOT NULL)) ")
 _BASE = {"vocab": _VOCAB, "grammar": _GRAMMAR, "course": _COURSE}
-# The same word in another deck is a card of its own, but it isn't new while you are
-# learning that word from the other deck (started, not marked Known, not yet remembered
-# known_days): it waits until that one is done, so the same word never comes as new twice
-# in a row. (? = known_days.)
-_SAME_WORD_WAITS = (
-    "AND NOT EXISTS (SELECT 1 FROM vocab w WHERE w.key=v.key AND w.id != v.id "
-    "    AND w.known=0 AND EXISTS (SELECT 1 FROM items wi WHERE wi.kind='vocab' "
-    "        AND wi.ref_id=w.id AND wi.fsrs_state IS NOT NULL) "
-    "    AND coalesce((SELECT max(json_extract(wi.fsrs_state, '$.stability')) FROM items wi "
-    "        WHERE wi.kind='vocab' AND wi.ref_id=w.id AND wi.fsrs_state IS NOT NULL), 0) < ?) ")
 _NOT_TWIN = "AND NOT (i.kind=? AND i.ref_id=?)"
 
 
@@ -168,7 +155,7 @@ def words_met(conn: sqlite3.Connection) -> int:
     steps = {textnorm.normalize_answer(s["hu"]) for s in frequency.first_steps()}
     count = 0
     for hu, pos in conn.execute(
-            "SELECT v.hu, v.pos FROM vocab v WHERE v.kind='word' AND (v.known=1 OR "
+            "SELECT v.hu, v.pos FROM study_vocab v WHERE v.kind='word' AND (v.known=1 OR "
             "EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id AND "
             "i.fsrs_state IS NOT NULL))"):
         if set(pos.split("/")) & CONTENT_POS or (
@@ -226,7 +213,7 @@ def steps_met(conn: sqlite3.Connection, phrases: list[str]) -> bool:
     """Every one of these (first steps, by their Hungarian) met in a lesson or Known."""
     for hu in phrases:
         if not conn.execute(
-                "SELECT 1 FROM vocab v WHERE v.key=? AND (v.known=1 OR EXISTS (SELECT 1 "
+                "SELECT 1 FROM study_vocab v WHERE v.key=? AND (v.known=1 OR EXISTS (SELECT 1 "
                 "FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id AND "
                 "i.fsrs_state IS NOT NULL))", (textnorm.normalize_answer(hu),)).fetchone():
             return False
@@ -285,16 +272,16 @@ def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
             f"SELECT i.id {_VOCAB} AND i.fsrs_state IS NULL "
             "AND EXISTS (SELECT 1 FROM items j WHERE j.kind='vocab' AND j.ref_id=v.id "
             "            AND j.id != i.id AND j.fsrs_state IS NOT NULL) "
-            f"{_SAME_WORD_WAITS}AND i.id != ? {_NOT_TWIN} ORDER BY v.intro_order LIMIT 1",
-            (mix.known_days, skip, *twin)).fetchone()
+            f"AND i.id != ? {_NOT_TWIN} ORDER BY v.intro_order LIMIT 1",
+            (skip, *twin)).fetchone()
         if half:
             return Choice(half[0], True, "new", "vocab")
         row = conn.execute(
             f"SELECT i.id {_VOCAB} AND i.direction='hu_en' "
             "AND NOT EXISTS (SELECT 1 FROM items j WHERE j.kind='vocab' AND j.ref_id=v.id "
             "                AND j.fsrs_state IS NOT NULL) "
-            f"{_SAME_WORD_WAITS}AND i.id != ? ORDER BY v.intro_order LIMIT 1",
-            (mix.known_days, skip)).fetchone()
+            "AND i.id != ? ORDER BY v.intro_order LIMIT 1",
+            (skip,)).fetchone()
         return Choice(row[0], True, "new", "vocab") if row else None
 
     def early(kind: str) -> Choice | None:
@@ -356,10 +343,11 @@ def counts(conn: sqlite3.Connection, now: datetime) -> dict[str, int]:
         "AND suspended=0 AND fsrs_state IS NOT NULL AND due_at <= ?", (stamp,)).fetchone()[0]
     due += conn.execute(f"SELECT count(*) {_COURSE} AND i.fsrs_state IS NOT NULL "
                         "AND i.due_at <= ?", (stamp,)).fetchone()[0]
-    words = conn.execute("SELECT count(*) FROM vocab WHERE kind != 'letter'").fetchone()[0]
-    known = conn.execute("SELECT count(*) FROM vocab WHERE known=1").fetchone()[0]
+    words = conn.execute("SELECT count(*) FROM study_vocab WHERE kind != 'letter'").fetchone()[0]
+    known = conn.execute("SELECT count(*) FROM study_vocab WHERE known=1").fetchone()[0]
     learning = conn.execute(
-        "SELECT count(DISTINCT ref_id) FROM items WHERE kind='vocab' AND fsrs_state IS NOT NULL"
+        "SELECT count(DISTINCT i.ref_id) FROM items i JOIN study_vocab v ON v.id=i.ref_id "
+        "WHERE i.kind='vocab' AND i.fsrs_state IS NOT NULL"
     ).fetchone()[0]
     grammar = conn.execute(
         "SELECT count(*) FROM items WHERE kind='grammar' AND fsrs_state IS NOT NULL").fetchone()[0]

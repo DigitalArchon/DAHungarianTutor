@@ -33,7 +33,7 @@ def met_lemmas(conn: sqlite3.Connection, h: morph.Hunspell) -> set[str]:
     """The dictionary forms of the words the learner has met or ticked Known."""
     entries: set[str] = set()
     for r in conn.execute(
-            "SELECT key, hu, hu_variants FROM vocab v WHERE kind='word' AND (known=1 OR "
+            "SELECT key, hu, hu_variants FROM study_vocab v WHERE kind='word' AND (known=1 OR "
             "EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id AND "
             "i.fsrs_state IS NOT NULL))"):
         entries |= {r["key"].split("#")[0], r["hu"], *json.loads(r["hu_variants"])}

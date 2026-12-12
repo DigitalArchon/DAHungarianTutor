@@ -564,14 +564,14 @@ def words_needing_speech(conn: sqlite3.Connection) -> list[str]:
     soon = db.iso(db.now() + WORD_SPEECH_AHEAD)
     silent = "v.audio='[]' AND v.kind!='letter' AND v.known=0"
     due = conn.execute(
-        f"SELECT v.hu FROM vocab v JOIN items i ON i.kind='vocab' AND i.ref_id=v.id "
+        f"SELECT v.hu FROM study_vocab v JOIN items i ON i.kind='vocab' AND i.ref_id=v.id "
         f"WHERE {silent} AND i.fsrs_state IS NOT NULL AND i.due_at <= ? "
         f"GROUP BY v.id ORDER BY min(i.due_at)", (soon,)).fetchall()
     new = conn.execute(
-        f"SELECT v.hu FROM vocab v WHERE {silent} AND NOT EXISTS (SELECT 1 FROM items i "
+        f"SELECT v.hu FROM study_vocab v WHERE {silent} AND NOT EXISTS (SELECT 1 FROM items i "
         f"WHERE i.kind='vocab' AND i.ref_id=v.id AND i.fsrs_state IS NOT NULL) "
         f"ORDER BY v.intro_order LIMIT ?", (WORD_SPEECH_NEW,)).fetchall()
-    phrases = conn.execute(f"SELECT v.hu FROM vocab v WHERE {silent} AND v.kind='phrase' "
+    phrases = conn.execute(f"SELECT v.hu FROM study_vocab v WHERE {silent} AND v.kind='phrase' "
                            f"ORDER BY v.intro_order").fetchall()
     spoken = {r[0] for r in conn.execute("SELECT text FROM audio_cache")}
     out: list[str] = []
@@ -612,7 +612,7 @@ def known_stamp(conn: sqlite3.Connection, known_days: float) -> tuple:
     Known, or unmarked (a change of the words themselves, an import, changes it too). The
     sums of the ids and of their squares stand for which words they are."""
     return tuple(conn.execute(
-        "SELECT count(*), total(v.id), total(v.id * v.id), max(v.updated_at) FROM vocab v "
+        "SELECT count(*), total(v.id), total(v.id * v.id), max(v.updated_at) FROM study_vocab v "
         "WHERE v.kind='word' "
         "AND (v.known=1 OR EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND "
         "i.ref_id=v.id AND json_extract(i.fsrs_state, '$.stability') >= ?))",

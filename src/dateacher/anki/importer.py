@@ -41,7 +41,7 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from .. import corrections, db, netpolicy, paths, srs
+from .. import corrections, db, netpolicy, paths, shared, srs
 from .mapping import Candidate, candidate_from_note, is_remote, key_for, orient_ambiguous
 from .merge import Merged, merge, recordings_description
 from .model import Card, MediaSource, Note
@@ -92,7 +92,7 @@ def origin(note: Note) -> str:
 def deck_of(note: Note) -> str:
     """The deck a note's word belongs to: what comes with DAHungarianTutor (its own cards,
     the FSI course) is all one deck, ours; anything imported is its top-level deck's, and
-    stays apart from every other deck (the same word in two decks is two cards)."""
+    keeps its own source data even when the study card is shared."""
     top = origin(note)
     return db.OUR_DECK if top in db.BUILT_IN_ORIGINS else top
 
@@ -110,7 +110,7 @@ def _rename_ours(note: Note) -> None:
     its own and its notes never take the place of ours."""
     for card in note.cards:
         top, sep, rest = card.deck.partition("::")
-        if top in db.BUILT_IN_ORIGINS:
+        if top in db.BUILT_IN_ORIGINS or top == db.OUR_DECK:
             card.deck = f"{top} (imported){sep}{rest}"
 
 
@@ -230,6 +230,7 @@ def import_notes(conn: sqlite3.Connection, notes: list[Note], media: MediaSource
             words, new_links = merged()
             _resolve_media([w for _, w in words], fresh_ids, media, media_dir, files,
                            progress, cancelled, result)
+        linked = conn.execute("SELECT count(*) FROM card_links").fetchone()[0]
         keys = {}
         for deck, w in words:
             keys.setdefault(deck, set()).add(w.key)
@@ -250,6 +251,14 @@ def import_notes(conn: sqlite3.Connection, notes: list[Note], media: MediaSource
                 (top, nid, note.deck, note.notetype, db.dumps(note.fields),
                  db.dumps(note.media), stamp))
         result.words_removed = _absorb_moved(conn, moved) + _drop_orphans(conn)
+
+        def check():
+            if cancelled():
+                raise Cancel
+
+        shared.rebuild(conn, check)
+        extra = conn.execute("SELECT count(*) FROM card_links").fetchone()[0] - linked
+        result.words_new = max(0, result.words_new - max(0, extra))
         progress("save", len(words), len(words))
     return result
 

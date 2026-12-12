@@ -89,8 +89,13 @@ class WordModel(QAbstractTableModel):
                           AND i.suspended=1) AS taken_out,
                       EXISTS (SELECT 1 FROM flags f WHERE f.vocab_id=v.id
                           AND f.resolution IS NULL) AS flagged
-               FROM vocab v ORDER BY v.intro_order""")]
+               FROM study_vocab v ORDER BY v.intro_order""")]
+        contributors = {}
+        for card, deck_name in self.conn.execute(
+                "SELECT l.card, v.deck FROM card_links l JOIN vocab v ON v.id=l.member"):
+            contributors.setdefault(card, set()).add(deck_name)
         for n, r in enumerate(self.rows):
+            r["contributors"] = contributors.get(r["id"], ())
             r["n"] = n                                  # the order with no column chosen
             _set_status(r, now)
         self._sorted()
@@ -264,7 +269,7 @@ class WordFilter(QSortFilterProxyModel):
         r = self.sourceModel().rows[row]
         if self.text and self.text not in r["search"]:
             return False
-        if self.deck and r["deck"] != self.deck:
+        if self.deck and r["deck"] != self.deck and self.deck not in r["contributors"]:
             return False
         m = self.mode
         return (m == "All"
@@ -382,7 +387,10 @@ class WordDetail(QFrame):
             self.play.hide()
             self.picture.hide()
             return
-        v = self.conn.execute("SELECT * FROM vocab WHERE id=?", (vocab_id,)).fetchone()
+        v = self.conn.execute("SELECT * FROM study_vocab WHERE id=?", (vocab_id,)).fetchone()
+        if v is None:
+            self.show_word(None)
+            return
         e = html.escape
         dim, warn = theme.colour("text_dim"), theme.colour("warning")
         self.word.setText(v["hu"])
@@ -417,8 +425,8 @@ class WordDetail(QFrame):
                                    if x.get("en") else "") for x in examples[:6]) + "</p>")
         sources = self.conn.execute(
             "SELECT deck, hu, en, swapped, anki_note_id FROM vocab_sources WHERE vocab_id=? "
-            "ORDER BY deck",
-            (vocab_id,)).fetchall()
+            "OR vocab_id IN (SELECT member FROM card_links WHERE card=?) ORDER BY deck",
+            (vocab_id, vocab_id)).fetchall()
         source_lines = []
         for source in sources:
             name = source["deck"]
@@ -429,6 +437,11 @@ class WordDetail(QFrame):
                 line += f" <span style='color:{dim}'>(English on the front there)</span>"
             source_lines.append(line)
         parts.append("<p><b>From</b><br>" + "<br>".join(source_lines) + "</p>")
+        for name, hu, en, note in self.conn.execute(
+                "SELECT v.deck, v.hu, v.en, v.note FROM card_links l JOIN vocab v ON v.id=l.member "
+                "JOIN vocab_overrides o ON v.deck=o.deck AND v.key=o.key "
+                "WHERE l.card=? AND o.source='user'", (vocab_id,)):
+            parts.append(f"<p>Your edit in {e(name)}<br>{e(hu)} — {e(en)}<br>{e(note)}</p>")
         fixed = corrections.get(self.conn, v["deck"], v["key"])
         if corrections.corrected(fixed):
             who = "you" if fixed["source"] == "user" else "the AI review you approved"
@@ -655,13 +668,14 @@ class WordListWindow(QWidget):
         name = self.decks.currentData() or ""
         if not name or name == db.OUR_DECK or self.remover is not None:
             return
-        count = sum(1 for r in self.model.rows if r["deck"] == name)
-        studied = decks.studied(self.conn, name)
-        mine = (f" You have studied {studied:,} of them: that progress, your Known marks "
-                "and corrections go with them.") if studied else ""
+        only = [r for r in self.model.rows if r["deck"] == name and not r["contributors"]]
+        studied = sum(1 for r in only if r["known"] or r["due"])
+        mine = (f" You have studied {studied:,} of those words.") if studied else ""
         answer = QMessageBox.question(
             self, "DAHungarianTutor: remove a deck",
-            f"Take “{deck_label(name)}” out of your word list? Its {count:,} words go.{mine}"
+            f"Remove “{deck_label(name)}”? You will lose {len(only):,} words found only in "
+            f"this deck and their progress.{mine} Shared words keep their progress. "
+            "This deck's recordings, pictures and edits go with it."
             "\n\nA copy of your word list is put in the backups folder first, and you can "
             "import the deck again later.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,

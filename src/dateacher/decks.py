@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from . import addons, db
+from . import addons, db, shared
 
 
 def listed(conn: sqlite3.Connection) -> list[tuple[str, int]]:
@@ -35,6 +35,7 @@ def remove(conn: sqlite3.Connection, deck: str) -> int:
         raise ValueError("DAHungarianTutor's own deck can't be removed")
     ids = [r[0] for r in conn.execute("SELECT id FROM vocab WHERE deck=?", (deck,))]
     with db.transaction(conn):
+        shared.before_removal(conn, deck)
         for i in range(0, len(ids), 500):
             chunk = ids[i:i + 500]
             marks = ",".join("?" * len(chunk))
@@ -44,6 +45,7 @@ def remove(conn: sqlite3.Connection, deck: str) -> int:
                          [f"vocab:{v}" for v in chunk])
         conn.execute("DELETE FROM vocab WHERE deck=?", (deck,))   # its sources and flags
         conn.execute("DELETE FROM vocab_overrides WHERE deck=?", (deck,))
+        shared.rebuild(conn)
         addon = addons.for_deck(deck)
         if addon is not None:
             files = addons.imported_files(conn)

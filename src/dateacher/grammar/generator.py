@@ -183,7 +183,7 @@ def _vocabulary(conn: sqlite3.Connection, known_days: float, limit: int,
                   (SELECT max(json_extract(i.fsrs_state, '$.stability')) FROM items i
                    WHERE i.kind='vocab' AND i.ref_id=v.id AND i.fsrs_state IS NOT NULL)
                   AS stability
-           FROM vocab v WHERE v.kind='word'""").fetchall()
+           FROM study_vocab v WHERE v.kind='word'""").fetchall()
     known = [r for r in rows if r["known"] or (r["stability"] or 0) >= known_days]
     if not learning:
         return known[:limit]

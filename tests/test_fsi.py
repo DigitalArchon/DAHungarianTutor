@@ -80,7 +80,9 @@ def test_the_published_fsi_deck_is_refused_and_a_changed_copy_is_a_deck_of_its_o
     # Someone's own copy, changed: imported as is, apart from ours.
     result = importer.import_notes(conn, deck_notes("Hello there!"), Media(),
                                    tmp_path / "data" / "media")
-    assert result.refused == [] and result.words_new == 1
+    assert result.refused == [] and result.words_new == 0
+    assert [r[0] for r in conn.execute(
+        "SELECT deck FROM study_vocab WHERE key='jó napot'")] == [db.OUR_DECK]
     rows = dict(conn.execute("SELECT deck, en FROM vocab WHERE key='jó napot'").fetchall())
     assert rows[f"{DECK} (imported)"] == "Hello there!"
     assert db.OUR_DECK in rows and rows[db.OUR_DECK] != "Hello there!"

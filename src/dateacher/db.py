@@ -402,6 +402,8 @@ MIGRATIONS: list = [
     _reviews_understood,
     # 21: each deck's words apart (the same word in two decks is two cards)
     lambda conn: _words_by_deck(conn),
+    # 22: keep the deck sources, share one card and its progress.
+    lambda conn: _shared_cards(conn),
 ]
 
 _COURSES = """
@@ -445,6 +447,11 @@ OUR_DECK = "DAHungarianTutor"           # the deck of everything that ships: our
 BUILT_IN_ORIGINS = ("DATeacher", "Hungarian FSI I Vocab and Basic Sentences")
 SEPARATE_DECKS = 21                     # the first version that keeps each deck apart
 FRESH_NOTE = "fresh_start_note"         # state: where the old profile was saved, to say once
+
+
+def _shared_cards(conn: sqlite3.Connection) -> None:
+    from . import shared
+    shared.migrate(conn)
 
 
 def _words_by_deck(conn: sqlite3.Connection) -> None:

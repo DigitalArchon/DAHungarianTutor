@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Our own deck: installed as notes of its own, apart from every imported deck (the same
-word in another deck is another card)."""
+"""The built-in deck supplies the study card even when imports came first."""
 import json
 from pathlib import Path
 
@@ -51,7 +50,7 @@ def theirs(conn, key):
                         (key, db.OUR_DECK)).fetchone()
 
 
-def test_our_card_and_a_decks_same_word_are_two_cards(conn, tmp_path, shipped):
+def test_our_card_takes_priority_over_an_earlier_import(conn, tmp_path, shipped):
     importer.import_notes(conn, [magyarok(1, "ház", "~ak", "house (building)",
                                           audio="hypertts-haz.mp3")], Media(), tmp_path / "m")
     assert deck.needs_install(conn)
@@ -67,6 +66,8 @@ def test_our_card_and_a_decks_same_word_are_two_cards(conn, tmp_path, shipped):
     mok = theirs(conn, "ház")                               # MagyarOK's stays as it was
     assert (mok["deck"], mok["en"], mok["forms"]) == ("MagyarOK+", "house (building)", "~ak")
     assert len(json.loads(mok["audio"])) == 1
+    assert [tuple(r) for r in conn.execute(
+        "SELECT id, audio FROM study_vocab WHERE key='ház'")] == [(haz["id"], mok["audio"])]
     kutya = word(conn, "kutya")                                      # only in our deck
     assert kutya["en"] == "dog" and conn.execute(
         "SELECT count(*) FROM items WHERE kind='vocab' AND ref_id=?", (kutya["id"],)
@@ -138,7 +139,7 @@ def test_the_decks_card_stays_with_its_meaning_when_a_word_splits_later(conn, tm
                                                                          shipped):
     # vár is "to wait" and "castle". Our deck has the verb; more of our own notes (the FSI
     # course, say) bring the castle and a framed verb, and the verb becomes vár#verb: the
-    # card goes with it. (Only within a deck: another deck's vár is a card of its own.)
+    # card goes with it.
     rows = [{"deck": "DATeacher", "version": "v1"},
             {"id": "word-vár", "kind": "word", "hu": "vár", "en": "to wait",
              "meanings": ["to wait", "to expect"], "pos": "verb", "forms": "várt, várni",
@@ -310,3 +311,49 @@ def test_akkori_grades_the_adjective_in_english(conn, monkeypatch):
     lesson = lessons.build(conn, item)
     assert lessons.grade_answer(lesson, "of that time").result == "correct"
     assert lessons.grade_answer(lesson, "at the time").result == "wrong"
+
+
+def test_imports_add_media_and_missing_words_to_the_built_in_deck(conn, tmp_path, shipped):
+    from conftest import note
+    from dateacher import decks, frequency, lessons, stats
+    from test_gui import _silent_wav
+
+    class Files:
+        def media_bytes(self, name):
+            if name == "wave.png":
+                return b"\x89PNG\r\n\x1a\n"
+            wav = _silent_wav()
+            return wav if name == "speaker.wav" else wav[:-2] + b"\x01\0"
+
+    deck.install(conn)
+    imported = [
+        note(1, "Basic", "A", {"Hungarian": "szia", "English": "Hello",
+                               "Audio": "[sound:hypertts-hi.wav]"}),
+        note(2, "Basic", "B", {"Hungarian": "SZIA.", "English": "Goodbye",
+                               "Audio": "[sound:speaker.wav]", "Picture": '<img src="wave.png">'}),
+        note(3, "Basic", "B", {"Hungarian": "szélmalom", "English": "windmill"}),
+        note(4, "Basic", db.OUR_DECK, {"Hungarian": "Szia!", "English": "Another version",
+                                       "Audio": "[sound:speaker.wav]"})]
+    for count in (1, 0):
+        result = importer.import_notes(conn, imported, Files(), tmp_path / "m")
+        assert result.words_new == count
+        assert stats.summary(conn, db.now()).words == 4
+        assert len(frequency.order(conn, None)) == 4
+        szia, = conn.execute("SELECT * FROM study_vocab WHERE key='szia'")
+        assert szia["deck"] == db.OUR_DECK
+        item = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='hu_en'",
+                            (szia["id"],)).fetchone()[0]
+        lesson = lessons.build(conn, item)
+        assert (lesson.hu, lesson.en) == ("Szia!", "Hi! / Bye!")
+        assert "Informal, to one person." in lesson.explanation
+        assert "Another version" not in lesson.accepted
+        assert len(lesson.images) == 1
+        assert len(lesson.audio) == 2
+        assert (tmp_path / "m" / lesson.audio[0]).read_bytes() == _silent_wav()
+        assert conn.execute("SELECT en FROM study_vocab WHERE key='szélmalom'").fetchone()[0] \
+            == "windmill"
+    decks.remove(conn, "B")
+    decks.remove(conn, db.OUR_DECK + " (imported)")
+    after = lessons.build(conn, item)
+    assert after.audio == lesson.audio[1:] and not after.images
+    assert stats.summary(conn, db.now()).words == 3
