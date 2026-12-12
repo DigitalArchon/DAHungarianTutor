@@ -841,9 +841,13 @@ class LessonWindow(QWidget):
             if self.more_area.isVisible():
                 self.more_area.hide()
             else:
-                height = self.more.heightForWidth(self.explain.width())
-                self.more_area.setFixedHeight(min(DEEP_HEIGHT, max(24, height + 4)))
+                # Measured at the width it has once shown: another label's (the
+                # explanation's) is stale while that one is hidden.
+                self.more_area.setFixedHeight(DEEP_HEIGHT)
                 self.more_area.show()
+                self.layout().activate()
+                height = self.more.heightForWidth(self.more_area.viewport().width())
+                self.more_area.setFixedHeight(min(DEEP_HEIGHT, max(24, height + 4)))
             self.layout().activate()   # size now, so placing in the corner is exact
             self._place()
 

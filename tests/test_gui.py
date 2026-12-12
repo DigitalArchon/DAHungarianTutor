@@ -324,6 +324,30 @@ def test_long_lists_of_linked_meanings_can_be_read_to_the_end(ctl, qtbot):
     assert scroll.value() == scroll.maximum()
 
 
+def test_more_is_as_tall_as_its_lines_when_no_explanation_was_ever_shown(qapp, qtbot):
+    """More is measured at its own width: a hidden explanation's width (never shown yet,
+    so Qt's default, wider than the window) made a long list look shorter than it is,
+    and a scroll bar hid its last line."""
+    from dateacher import lessons
+    from dateacher.gui.lesson_window import LessonWindow
+    also = "Also: " + "; ".join(f"meaning {n}" for n in range(1, 21))
+    lesson = lessons.Lesson(item_id=1, vocab_id=1, mode="hu_en", prompt="kutya",
+                            instruction="Type it in English", tag="HU → EN", accepted=["dog"],
+                            english_answer=True, hu="kutya", en="dog", explanation="",
+                            more=[also, "Forms: kutyák, kutyát"])
+    w = LessonWindow()
+    qtbot.addWidget(w)
+    w.show_lesson(lesson, None, False)
+    qtbot.waitExposed(w)
+    w.answered, w.lesson = True, lesson
+    w.more_button.setEnabled(True)
+    assert w.explain.isHidden()
+    w._toggle_more()
+    needed = w.more.heightForWidth(w.more_area.viewport().width())
+    assert w.more_area.height() >= needed
+    assert w.more_area.verticalScrollBar().maximum() == 0
+
+
 def test_mp3_recordings_load(qapp, qtbot):
     """Decks' recordings are MP3; Qt's format list omits it, but FFmpeg plays it."""
     from pathlib import Path
