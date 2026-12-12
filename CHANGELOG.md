@@ -10,6 +10,12 @@ What each version of DAHungarianTutor brought, newest first.
   lesson with Ctrl+Alt+H, and start the tutor at login.
 - Move progress between Linux and Windows with Profile backup. Speech engines
   and stored AI keys stay on their original computer.
+- The lesson window stays on the screen when an explanation or More opens below
+  it: on a laptop-sized screen its buttons used to end up below the taskbar.
+- In conversation practice, the reply box has the cursor when a scene starts
+  and after each turn, so what you type answers the character.
+- The Windows installer isn't signed: README and the manual say how to unblock
+  it, or get past Windows' warning.
 
 ## 1.0.0b2 (second public beta)
 
