@@ -88,6 +88,23 @@ def test_escape_snoozes_and_lesson_now_brings_it_back(ctl, qtbot):
     assert ctl.lesson.item_id == item and debt.count(ctl.conn) == 0
 
 
+def test_snoozed_grammar_checks_the_words_and_known_mark_again(ctl):
+    from dateacher.grammar import course, syllabus
+
+    points = syllabus.load()
+    syllabus.sync(ctl.conn, points)
+    syllabus.sync_examples(ctl.conn, points)
+    item, exercise = course.practice(ctl.conn, course.load()[0])[0]
+    ctl._owe(lessons.build(ctl.conn, item, exercise_id=exercise))
+    ctl.conn.execute("UPDATE exercises SET payload=json_set(payload, '$.waits_for', "
+                     "json_array('ház')) WHERE id=?", (exercise,))
+    other = ctl._next_lesson()
+    assert other.item_id == item and other.exercise_id != exercise
+    ctl._owe(other)
+    course.set_known(ctl.conn, "vowel_harmony", True)
+    assert ctl._next_lesson().mode == "new"
+
+
 def test_a_snoozed_phrase_of_the_day_comes_back_as_the_phrase(ctl, qtbot):
     vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='mert'").fetchone()[0]
     ctl._owe(lessons.build_phrase(ctl.conn, vid))      # its notification was snoozed

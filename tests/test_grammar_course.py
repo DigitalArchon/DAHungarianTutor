@@ -12,7 +12,7 @@ import pytest
 from PySide6.QtCore import Qt
 
 from dateacher import config, db, lessons, selector, srs
-from dateacher.grammar import course, syllabus
+from dateacher.grammar import course, factory, generator, syllabus
 
 NOW = datetime(2026, 12, 6, 12, tzinfo=UTC)
 PHRASE_POINTS = {"polite_or_informal", "listen_and_answer"}
@@ -119,6 +119,37 @@ def test_learned_by_answers_counts_unless_only_known_counts(synced):
     assert course.all_learned(synced, course.load(), "both", 7)
     assert course.point_state(synced, "vowel_harmony", "button", 7) == "learning"
     assert not course.all_learned(synced, course.load(), "button", 7)
+
+
+def test_known_without_a_review_opens_the_next_point_and_undo_restores_the_gate(synced):
+    _words(synced, 10)
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0)
+    first = course.item_for(synced, "vowel_harmony")
+    second = course.item_for(synced, "present_indefinite")
+    course.set_known(synced, "vowel_harmony", True)
+    assert selector.next_item(synced, NOW, mix).item_id == second
+    assert factory.next_new_points(synced, 1) == [second]
+    point = syllabus.point_for_item(synced, second)
+    done, _ = generator.learned_grammar(synced, point)
+    assert syllabus.point_for_item(synced, first).title in done
+    course.set_known(synced, "vowel_harmony", False)
+    assert selector.next_item(synced, NOW, mix).item_id == first
+    assert factory.next_new_points(synced, 1) == [first]
+
+
+def test_known_point_and_its_drill_leave_the_due_queue_together(synced):
+    item, exercise = course.practice(synced, course.load()[0])[0]
+    for _ in range(2):
+        _answer(synced, item, exercise, "házhoz")
+    synced.execute("UPDATE items SET due_at='2000-01-01' WHERE kind IN ('form','grammar')")
+    drill = synced.execute("SELECT id FROM items WHERE kind='form'").fetchone()[0]
+    assert selector.counts(synced, NOW)["due"] == 2
+    course.set_known(synced, "vowel_harmony", True)
+    assert selector.counts(synced, NOW)["due"] == 0
+    assert not selector.can_resume(synced, drill, "form")
+    assert selector.next_item(synced, NOW, selector.Mix(grammar_ratio=1)) is None
+    course.set_known(synced, "vowel_harmony", False)
+    assert selector.next_item(synced, NOW, selector.Mix(grammar_ratio=1)).item_id == drill
 
 
 def test_the_setting_is_checked():

@@ -11,7 +11,7 @@ grammar_ratio of the time) or vocabulary to go first:
      1. an overdue item: a word, else grammar (one of the most overdue, at random)
      2. something new: a word (fewer than new_words_per_day today), else a point
      3. a review that isn't due yet, so a lesson is never empty
-A new grammar point needs each prerequisite answered right without a hint at least once
+A new grammar point needs each prerequisite marked Known or answered right without a hint
 after its introduction, fewer than new_grammar_per_day today, recent grammar accuracy above the
 gate, and words_per_point words met (nouns, verbs and adjectives, not set phrases) for
 each point open, itself included: grammar comes in words the learner knows (design §1),
@@ -88,6 +88,9 @@ _VOCAB = ("FROM items i JOIN study_vocab v ON v.id = i.ref_id "
 _GRAMMAR = ("FROM items i WHERE i.kind='grammar' AND i.suspended=0 AND i.ref_id NOT IN "
             "(SELECT id FROM grammar_points WHERE known=1) AND EXISTS "
             f"(SELECT 1 FROM exercises e WHERE e.item_id=i.id AND {USABLE}) ")
+_FORM = ("FROM items i JOIN forms f ON f.id=i.ref_id "
+         "JOIN grammar_points g ON g.key=f.grammar_key "
+         "WHERE i.kind='form' AND i.suspended=0 AND g.known=0 AND g.in_syllabus=1 ")
 # A dictation only once its sentence has a stretch of a recording to play: one that
 # couldn't be placed (or isn't yet, during the import) waits rather than ask you to type
 # what you can't hear.
@@ -143,6 +146,12 @@ def ready_exercise(conn: sqlite3.Connection, item_id: int) -> int | None:
     return row[0] if row else None
 
 
+def can_resume(conn: sqlite3.Connection, item_id: int, kind: str) -> bool:
+    """A snoozed point or drill may have been marked Known or taken out since."""
+    base = _FORM if kind == "form" else _GRAMMAR
+    return conn.execute(f"SELECT 1 {base} AND i.id=?", (item_id,)).fetchone() is not None
+
+
 CONTENT_POS = {"noun", "verb", "adjective"}
 
 
@@ -188,9 +197,11 @@ def _new_grammar(conn: sqlite3.Connection, now: datetime, mix: Mix, skip: int) -
     # whose phrases are met (USABLE, in the query).
     introduced = {r[0] for r in conn.execute(
         "SELECT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id "
-        "WHERE i.kind='grammar' AND i.introduced_at IS NOT NULL AND g.opens_with='[]'")}
+        "WHERE i.kind='grammar' AND i.suspended=0 AND g.known=0 "
+        "AND i.introduced_at IS NOT NULL AND g.opens_with='[]'")}
     words_ready = words_met(conn) >= mix.words_per_point * (len(introduced) + 1)
-    recalled = recalled_points(conn)
+    prerequisites_met = recalled_points(conn) | {
+        r[0] for r in conn.execute("SELECT key FROM grammar_points WHERE known=1")}
     from .grammar import course
     lessons = course.load()
     in_course, allowed = course.course_points(lessons), course.open_points(conn, lessons)
@@ -204,7 +215,7 @@ def _new_grammar(conn: sqlite3.Connection, now: datetime, mix: Mix, skip: int) -
             continue                     # the course leads: this comes with its lesson
         if not json.loads(opens_with) and not words_ready:
             continue
-        if all(p in recalled for p in json.loads(prereqs)):
+        if prerequisites_met.issuperset(json.loads(prereqs)):
             return item_id
     return None
 
@@ -244,8 +255,8 @@ def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
         if kind == "grammar":
             # Drills for forms missed before come first among grammar.
             drill = conn.execute(
-                "SELECT id FROM items WHERE kind='form' AND suspended=0 AND due_at <= ? "
-                "AND id != ? ORDER BY due_at LIMIT 1", (stamp, skip)).fetchone()
+                f"SELECT i.id {_FORM} AND i.due_at <= ? "
+                "AND i.id != ? ORDER BY i.due_at LIMIT 1", (stamp, skip)).fetchone()
             if drill:
                 return Choice(drill[0], False, "drill", "form")
         base = _BASE[kind]
@@ -330,19 +341,12 @@ def due_now(conn: sqlite3.Connection, now: datetime) -> int:
     total = sum(conn.execute(f"SELECT count(*) {base} AND i.fsrs_state IS NOT NULL "
                              "AND i.due_at <= ?", (stamp,)).fetchone()[0]
                 for base in _BASE.values())
-    return total + conn.execute("SELECT count(*) FROM items WHERE kind='form' AND "
-                                "suspended=0 AND due_at <= ?", (stamp,)).fetchone()[0]
+    return total + conn.execute(f"SELECT count(*) {_FORM} AND i.due_at <= ?",
+                                (stamp,)).fetchone()[0]
 
 
 def counts(conn: sqlite3.Connection, now: datetime) -> dict[str, int]:
-    stamp = db.iso(now)
-    due = conn.execute(f"SELECT count(*) {_VOCAB} AND i.fsrs_state IS NOT NULL AND i.due_at <= ?",
-                       (stamp,)).fetchone()[0]
-    due += conn.execute(
-        "SELECT count(*) FROM items WHERE kind='grammar' "
-        "AND suspended=0 AND fsrs_state IS NOT NULL AND due_at <= ?", (stamp,)).fetchone()[0]
-    due += conn.execute(f"SELECT count(*) {_COURSE} AND i.fsrs_state IS NOT NULL "
-                        "AND i.due_at <= ?", (stamp,)).fetchone()[0]
+    due = due_now(conn, now)
     words = conn.execute("SELECT count(*) FROM study_vocab WHERE kind != 'letter'").fetchone()[0]
     known = conn.execute("SELECT count(*) FROM study_vocab WHERE known=1").fetchone()[0]
     learning = conn.execute(
@@ -352,7 +356,7 @@ def counts(conn: sqlite3.Connection, now: datetime) -> dict[str, int]:
     grammar = conn.execute(
         "SELECT count(*) FROM items WHERE kind='grammar' AND fsrs_state IS NOT NULL").fetchone()[0]
     ready = conn.execute("SELECT count(*) FROM exercises e JOIN items i ON i.id=e.item_id "
-                         "WHERE e.status='ready' AND i.suspended=0 AND "
-                         "json_type(e.payload, '$.waits_for') IS NULL").fetchone()[0]
+                         "JOIN grammar_points g ON g.id=i.ref_id "
+                         f"WHERE i.suspended=0 AND g.known=0 AND {USABLE}").fetchone()[0]
     return {"due": due, "words": words, "known": known, "learning": learning,
             "new_today": introduced_today(conn, now), "grammar": grammar, "ready": ready}

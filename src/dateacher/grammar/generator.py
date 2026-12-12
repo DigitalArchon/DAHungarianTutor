@@ -317,13 +317,14 @@ UNKNOWN = "words the learner doesn't know, not glossed: "
 def prefixes_allowed(conn: sqlite3.Connection, point_key: str) -> bool:
     """Whether a prefixed verb counts as known when its verb is (once prefixes are taught,
     or on the prefix points themselves)."""
-    return point_key in PREFIX_POINTS or _introduced(conn, "verb_prefixes")
+    return point_key in PREFIX_POINTS or point_met(conn, "verb_prefixes")
 
 
-def _introduced(conn: sqlite3.Connection, key: str) -> bool:
+def point_met(conn: sqlite3.Connection, key: str) -> bool:
+    """The writer can use points the learner marked Known without practising them."""
     return conn.execute(
         "SELECT 1 FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE i.kind='grammar' "
-        "AND g.key=? AND i.introduced_at IS NOT NULL", (key,)).fetchone() is not None
+        "AND g.key=? AND (g.known=1 OR i.introduced_at IS NOT NULL)", (key,)).fetchone() is not None
 
 
 def pick_person(conn: sqlite3.Connection, point: Point, kind: str, register: str,
@@ -349,8 +350,9 @@ def learned_grammar(conn: sqlite3.Connection, point: Point) -> tuple[list[str], 
     """Titles of the grammar points introduced (with this one) and of those not yet. Not
     the listening one: what someone answers is no grammar to write with."""
     rows = [r for r in conn.execute(
-        "SELECT g.key, g.title, EXISTS (SELECT 1 FROM items i WHERE i.kind='grammar' AND "
-        "i.ref_id=g.id AND i.introduced_at IS NOT NULL), g.exercise_types "
+        "SELECT g.key, g.title, g.known OR EXISTS (SELECT 1 FROM items i "
+        "WHERE i.kind='grammar' AND i.ref_id=g.id AND i.introduced_at IS NOT NULL), "
+        "g.exercise_types "
         "FROM grammar_points g ORDER BY g.ord") if json.loads(r[3]) != ["respond"]]
     done = [r[1] for r in rows if r[2] or r[0] == point.key]
     todo = [r[1] for r in rows if not (r[2] or r[0] == point.key)]

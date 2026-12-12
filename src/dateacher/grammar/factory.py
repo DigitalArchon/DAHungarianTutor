@@ -331,7 +331,7 @@ class Factory(threading.Thread):
         knows now (generator.strangers, as when it was written): one built on a word they
         don't know waits (payload "waits_for", which the selector skips) until they do.
         Again whenever the words known change; True if any was looked at."""
-        stamp = known_stamp(conn, known_days)
+        stamp = known_stamp(conn, known_days), generator.point_met(conn, "verb_prefixes")
         if stamp != self.known_stamp:
             self.known_stamp, self.rechecked = stamp, set()
         rows = [r for r in conn.execute(
@@ -495,9 +495,7 @@ class Factory(threading.Thread):
         return False
 
     def _register(self, conn: sqlite3.Connection) -> str:
-        formal = conn.execute(
-            "SELECT 1 FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE i.kind='grammar' "
-            "AND g.key='formal_address' AND i.introduced_at IS NOT NULL").fetchone()
+        formal = generator.point_met(conn, "formal_address")
         return "ön" if formal and self.rng.random() < 0.3 else "te"
 
     def next_task(self, conn: sqlite3.Connection, queue_target: int) -> int | None:
@@ -510,12 +508,12 @@ class Factory(threading.Thread):
             "SELECT item_id, count(*) FROM exercises e WHERE status IN ('ready','checking') "
             "AND generator_model NOT LIKE 'course:%' AND generator_model != 'syllabus' "
             f"AND NOT {WAITING} GROUP BY item_id").fetchall())
-        # A point whose exercises are only made from its examples (situations): nothing
-        # for the writer.
+        # No writing for Known points or those made only from examples (situations).
         unwritable = {r[0] for r in conn.execute(
-            "SELECT i.id, g.exercise_types FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+            "SELECT i.id, g.exercise_types, g.known FROM items i "
+            "JOIN grammar_points g ON g.id=i.ref_id "
             "WHERE i.kind='grammar'")
-            if not set(json.loads(r[1])) & set(syllabus.WRITTEN_TYPES)}
+            if r[2] or not set(json.loads(r[1])) & set(syllabus.WRITTEN_TYPES)}
         soon = db.iso(db.now() + timedelta(days=2))
         due = [r[0] for r in conn.execute(
             "SELECT id FROM items WHERE kind='grammar' AND suspended=0 AND fsrs_state IS NOT "
@@ -595,8 +593,10 @@ def ready_count(conn: sqlite3.Connection, written: bool = False) -> int:
     syllabus, nor those waiting for words: they aren't asked."""
     only = (" AND e.generator_model NOT LIKE 'course:%' AND e.generator_model != 'syllabus'"
             if written else "")
-    return conn.execute(f"SELECT count(*) FROM exercises e JOIN items i ON i.id=e.item_id "
-                        f"WHERE e.status='ready' AND i.suspended=0 AND NOT {WAITING}{only}"
+    return conn.execute("SELECT count(*) FROM exercises e JOIN items i ON i.id=e.item_id "
+                        "JOIN grammar_points g ON g.id=i.ref_id "
+                        "WHERE e.status='ready' AND g.known=0 AND i.suspended=0 "
+                        f"AND NOT {WAITING}{only}"
                         ).fetchone()[0]
 
 
@@ -632,12 +632,12 @@ def next_new_points(conn: sqlite3.Connection, n: int) -> list[int]:
     examples, the situations, needs no writing)."""
     introduced = {r[0] for r in conn.execute(
         "SELECT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id "
-        "WHERE i.kind='grammar' AND i.introduced_at IS NOT NULL")}
+        "WHERE i.kind='grammar' AND (g.known=1 OR i.introduced_at IS NOT NULL)")}
     out = []
     for item_id, prereqs, types in conn.execute(
             "SELECT i.id, g.prereqs, g.exercise_types FROM items i JOIN grammar_points g "
             "ON g.id=i.ref_id WHERE i.kind='grammar' AND i.suspended=0 "
-            "AND i.introduced_at IS NULL ORDER BY g.ord"):
+            "AND g.known=0 AND i.introduced_at IS NULL ORDER BY g.ord"):
         if not set(json.loads(types)) & set(syllabus.WRITTEN_TYPES):
             continue
         if all(p in introduced for p in json.loads(prereqs)):

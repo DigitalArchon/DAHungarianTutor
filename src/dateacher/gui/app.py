@@ -667,6 +667,9 @@ class Controller(QObject):
                                          (item,)).fetchone()
                 if kind is None:
                     continue
+                if kind[0] in ("grammar", "form") and not selector.can_resume(
+                        self.conn, item, kind[0]):
+                    continue
                 if kind[0] == "form":
                     try:
                         return lessons.build(self.conn, item)
@@ -674,12 +677,13 @@ class Controller(QObject):
                         continue                     # the drill's form has gone
                 if kind[0] == "grammar":
                     exercise = owed.get("exercise")
-                    status = self.conn.execute("SELECT status FROM exercises WHERE id=?",
-                                               (exercise,)).fetchone() if exercise else None
+                    usable = self.conn.execute(
+                        f"SELECT 1 FROM exercises e WHERE e.id=? AND e.item_id=? "
+                        f"AND {selector.USABLE}", (exercise, item)).fetchone()
                     try:
                         return lessons.build(
                             self.conn, item,
-                            exercise_id=exercise if status and status[0] == "ready" else None)
+                            exercise_id=exercise if usable else None)
                     except LookupError:
                         continue                 # nothing ready for it any more
                 if kind[0] in ("sentence", "question"):
