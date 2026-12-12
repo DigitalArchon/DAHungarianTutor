@@ -149,7 +149,8 @@ def unsure(conn: sqlite3.Connection, names: list[str]) -> list[str]:
 def card_meanings(conn: sqlite3.Connection, v: sqlite3.Row) -> tuple[list[str], list[str]]:
     """Meanings to show and extra answers accepted by the grader. A grader-only
     answer can be a typo, but when another deck teaches it, show it. Built-in
-    cards use only built-in sources."""
+    cards use only built-in sources, and what the learner taught another deck's copy
+    (their edit, the grader's accepted answers)."""
     def source(row):
         graded = corrections.grader_meanings(conn, row["deck"], row["key"])
         hidden = {g.casefold() for g in graded}
@@ -163,10 +164,19 @@ def card_meanings(conn: sqlite3.Connection, v: sqlite3.Row) -> tuple[list[str], 
             "SELECT m.deck, m.key, m.en, m.meanings FROM card_links l "
             "JOIN vocab m ON m.id=l.member WHERE l.card=? ORDER BY m.id", (v["id"],)):
         if v["deck"] == db.OUR_DECK and row["deck"] != db.OUR_DECK:
-            continue
-        linked, extra = source(row)
-        graded.extend(extra)
-        for m in [row["en"], *linked]:
+            # Another deck's wording doesn't join ours, but what the learner taught its
+            # copy does: their own meaning (Edit) and the answers the grader accepted.
+            found = corrections.get(conn, row["deck"], row["key"])
+            fields = found["fields"] if found else {}
+            graded.extend(fields.get("extra_meanings", []))
+            taught = []
+            if found and found["source"] == "user":
+                taught = [fields.get("en", ""), *fields.get("meanings", [])]
+        else:
+            linked, extra = source(row)
+            graded.extend(extra)
+            taught = [row["en"], *linked]
+        for m in taught:
             key = textnorm.normalize_answer(m)
             if m.strip() and key not in have:
                 have.add(key)
@@ -178,6 +188,16 @@ def card_meanings(conn: sqlite3.Connection, v: sqlite3.Row) -> tuple[list[str], 
             have.add(key)
             extras.append(m)
     return meanings, extras
+
+
+def _taught_spellings(conn: sqlite3.Connection, card: int) -> list[str]:
+    """Hungarian answers the grader accepted on a copy that now shares this card."""
+    out = []
+    for deck, key in conn.execute("SELECT m.deck, m.key FROM card_links l JOIN vocab m "
+                                  "ON m.id=l.member WHERE l.card=? ORDER BY m.id", (card,)):
+        found = corrections.get(conn, deck, key)
+        out += found["fields"].get("extra_hu_variants", []) if found else []
+    return out
 
 
 def _study_item(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row:
@@ -209,7 +229,7 @@ def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
         return course_lessons.build_sentence(conn, item_id, new=new)
     v = _vocab(conn, item["ref_id"])
     meanings, graded = card_meanings(conn, v)
-    variants = json.loads(v["hu_variants"])
+    variants = json.loads(v["hu_variants"]) + _taught_spellings(conn, v["id"])
     examples = json.loads(v["examples"])
     pos = v["pos"]
     hu_answers = [v["hu"]] + variants

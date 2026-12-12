@@ -72,6 +72,11 @@ def _carry(conn: sqlite3.Connection, member: int, card: int, *, removing: bool =
         if removing or item["suspended"]:
             conn.execute("UPDATE items SET suspended=? WHERE id=?",
                          (item["suspended"], target["id"]))
+            if not removing:
+                # Passed on once: the card holds it now. Left on the copy, it would come
+                # back after the learner brought the word back, whenever the word's card
+                # changed again.
+                conn.execute("UPDATE items SET suspended=0 WHERE id=?", (item["id"],))
         if item["fsrs_state"] is not None and (
                 removing or target["fsrs_state"] is None
                 or _last_local(conn, item["id"]) > _last_local(conn, target["id"])):
@@ -167,3 +172,21 @@ def before_removal(conn: sqlite3.Connection, deck: str) -> None:
             "GROUP BY l.card", (deck,)).fetchall():
         _carry(conn, card, other, removing=True)
         conn.execute("UPDATE vocab SET known=? WHERE id=?", (known, other))
+        _carry_edit(conn, card, other)
+
+
+def _carry_edit(conn: sqlite3.Connection, card: int, other: int) -> None:
+    """The learner's own correction of the card (and the answers the grader accepted)
+    stays with the word when the copy it was made on goes, unless the surviving copy
+    has a correction of its own."""
+    from . import corrections
+    was, now = (conn.execute("SELECT deck, key FROM vocab WHERE id=?", (v,)).fetchone()
+                for v in (card, other))
+    found = corrections.get(conn, was[0], was[1])
+    if not found or corrections.get(conn, now[0], now[1]):
+        return
+    conn.execute(
+        "INSERT INTO vocab_overrides(deck, key, fields, source, created_at, updated_at) "
+        "SELECT ?, ?, fields, source, created_at, updated_at FROM vocab_overrides "
+        "WHERE deck=? AND key=?", (now[0], now[1], was[0], was[1]))
+    corrections.refresh(conn, now[0], now[1])

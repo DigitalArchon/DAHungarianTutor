@@ -91,19 +91,36 @@ def retire_add_ons(conn: sqlite3.Connection) -> dict | None:
     gone = _replaced()
     names = {d for (d,) in conn.execute("SELECT DISTINCT deck FROM vocab")
              if any(a.has_deck(d) or (a.course and d == a.course) for a in gone)}
-    courses = sorted({a.course for a in gone if a.course})
-    marks = ",".join("?" * len(courses))
-    texts = [r[0] for r in conn.execute(
-        f"SELECT id FROM texts WHERE course IN ({marks})", courses)] if courses else []
+    retired = sorted({a.course for a in gone if a.course})
+    marks = ",".join("?" * len(retired))
+    found = conn.execute(f"SELECT id, course FROM texts WHERE course IN ({marks})",
+                         retired).fetchall() if retired else []
+    texts = [r[0] for r in found]
+    courses = {r[1] for r in found}
     if not names and not texts:
         db.set_state(conn, RETIRED_FOR, version)
         return None
-    backup = db.backup(conn, paths.backups_dir() / "before-retired-add-ons", keep=1000)
+    # Lost: a word studied on a card of theirs that no other deck's copy keeps (a copy
+    # that stays takes the card's progress over, shared.before_removal).
+    name_marks = ",".join("?" * len(names))
     lost = sum(conn.execute(
         "SELECT count(*) FROM vocab v WHERE v.deck=? AND NOT EXISTS (SELECT 1 FROM "
-        "card_links l WHERE l.member=v.id) AND (v.known=1 OR EXISTS (SELECT 1 FROM items i "
+        "card_links l WHERE l.member=v.id) AND NOT EXISTS (SELECT 1 FROM card_links l "
+        f"JOIN vocab m ON m.id=l.member WHERE l.card=v.id AND m.deck NOT IN ({name_marks})) "
+        "AND (v.known=1 OR EXISTS (SELECT 1 FROM items i "
         "WHERE i.kind='vocab' AND i.ref_id=v.id AND i.fsrs_state IS NOT NULL))",
-        (name,)).fetchone()[0] for name in names)
+        (name, *names)).fetchone()[0] for name in names)
+    backup = db.backup(conn, paths.backups_dir() / "before-retired-add-ons", keep=1000)
+    try:
+        return _retire(conn, version, gone, names, texts, courses, lost, backup)
+    except BaseException:
+        # Not taken out (the database was busy: tried again later): no copy for it, or
+        # every try would leave one, never rotated away.
+        backup.unlink(missing_ok=True)
+        raise
+
+
+def _retire(conn, version, gone, names, texts, courses, lost, backup) -> dict:
     with db.transaction(conn):                   # all of it or none (remove's nest in it)
         words = sum(remove(conn, name) for name in sorted(names))
         if texts:
