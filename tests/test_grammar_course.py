@@ -272,3 +272,26 @@ def test_both_past_tense_lessons_explain_the_prefixed_form():
     rule = next(p.rule for p in syllabus.load() if p.key == "past_tense")
     for text in (" ".join(page.text for page in lesson.pages), rule):
         assert all(form in text for form in ("futottam", "elfutottam", "szerettem"))
+
+
+def test_wrapped_lists_keep_each_example_together_between_paragraphs():
+    from dateacher.gui.grammar_window import page_html
+
+    page = course.Page("t", "Examples\n- first\n  <more>\n- second\nAfterwards", ())
+    assert page_html(page) == ("<p>Examples</p><ul><li>first &lt;more&gt;</li>"
+                               "<li>second</li></ul><p>Afterwards</p>")
+    for lesson in course.load():
+        for page in lesson.pages:
+            count = sum(line.startswith("- ") for line in page.text.splitlines())
+            assert page_html(page).count("<li>") == count, page.title
+
+
+def test_first_lessons_show_the_article_and_all_three_forms_for_going_to():
+    first = course.load()[0]
+    opening = first.pages[0]
+    for example in opening.examples[:2]:
+        assert example.hu in opening.text and example.en in opening.text
+    forms = " ".join(page.text for page in first.pages)
+    assert all(word in forms for word in ("házhoz", "kerthez", "sörhöz"))
+    plural = next(lesson for lesson in course.load() if "plural_k" in lesson.points)
+    assert "két almát" in plural.pages[0].text

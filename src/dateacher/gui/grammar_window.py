@@ -17,8 +17,10 @@ and Alt+Right (or the buttons) go back and on.
 from __future__ import annotations
 
 import html
+import re
 import sqlite3
 from collections.abc import Callable
+from itertools import groupby
 
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
@@ -54,14 +56,15 @@ def page_html(page: course.Page) -> str:
     examples, the Hungarian first. Everything from the file is escaped."""
     parts = []
     for block in page.text.split("\n\n"):
-        lines = [ln.strip() for ln in block.strip().splitlines() if ln.strip()]
-        if not lines:
-            continue
-        if all(ln.startswith("- ") for ln in lines):
-            items = "".join(f"<li>{html.escape(ln[2:])}</li>" for ln in lines)
-            parts.append(f"<ul>{items}</ul>")
-        else:
-            parts.append(f"<p>{html.escape(' '.join(lines))}</p>")
+        # A list can follow a sentence in the same paragraph. An indented
+        # continuation belongs to the preceding item (e.g. the verb tables).
+        lines = re.sub(r"\n[ \t]+", " ", block.strip()).splitlines()
+        for bullets, group in groupby(lines, key=lambda ln: ln.startswith("- ")):
+            if bullets:
+                items = "".join(f"<li>{html.escape(ln[2:])}</li>" for ln in group)
+                parts.append(f"<ul>{items}</ul>")
+            else:
+                parts.append(f"<p>{html.escape(' '.join(group))}</p>")
     if page.examples:
         rows = "".join(
             f"<tr><td style='padding:3px 14px 3px 0'><b>{html.escape(e.hu)}</b></td>"

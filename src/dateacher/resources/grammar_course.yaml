@@ -18,18 +18,18 @@
   pages:
     - title: "Hungarian adds endings"
       text: |
-        Where English puts a little word in front (in, into, from, with),
-        Hungarian adds an ending to the end of the word. Ház means house;
-        házban means in the house. One word does the job of two or three.
+        Ház means 'house'. Put a in front for 'the' and you have a ház
+        ('the house'). Now add -ban for 'in'. The result is a házban
+        ('in the house').
 
-        You'll meet a lot of these endings, because they do the work of
-        English in, on, to, from and with. Grammar books call them cases and
-        give each a long name. You don't need the names: every ending here
-        comes with what it means.
+        Hungarian often uses endings where English uses separate words
+        like 'in', 'into', 'from' or 'with'. Grammar books call these cases.
+        Here you'll learn each ending with its meaning.
 
-        The word itself stays the same underneath, so once you know ház, you
-        can spot it in házban, házba and házból. (a = the; before a vowel it's
-        az: az iskola = the school.)
+        You can spot ház in házban, házba and házból. Some words change a
+        little before an ending. For example, iskola (school) becomes
+        iskolában. Before a vowel, use az for 'the', as in az iskolában
+        (in the school).
       examples:
         - hu: "a ház"
           en: "the house"
@@ -51,9 +51,8 @@
         Say the word and listen to its vowels. A, á, o, ó, u and ú are made
         towards the back of the mouth: a word with only these takes the first
         form, -ban. E, é, i, í, ö, ő, ü and ű are made further forward: a word
-        with only these usually takes the second form, -ben: kertben (in the
-        garden). A few common words with i, í or é take the first form all the
-        same: learn hídhoz (to the bridge) and célhoz (to the goal) with them.
+        with only these usually takes the second form, -ben, as in a kertben
+        (in the garden).
 
         So the ending's vowel follows the word's, and the whole thing sounds of
         a piece. (Grammar books call these back and front vowels, and the
@@ -77,10 +76,14 @@
         i, í or é usually takes the first form: papír (paper) gives papírban,
         kávé (coffee) gives kávéban.
 
-        A few endings have three forms, like -hoz, -hez and -höz, meaning to a
-        person (megyek = I'm going). A word whose last vowel is ö, ő, ü or ű
-        takes the third: sör (beer) gives sörhöz. With a two-form ending it
-        just takes the second: sörben.
+        Some endings have three forms. Use -hoz, -hez or -höz for going to a
+        person or up to something. Megyek means I'm going. Compare a házhoz
+        (up to the house) and a kerthez (up to the garden). When the last
+        vowel is ö, ő, ü or ű, use -höz. Sör (beer) gives sörhöz.
+        With a two-form ending it takes the second form, as in sörben (in beer).
+
+        A few words with i, í or é take the first form. Learn a hídhoz
+        (to the bridge) and a célhoz (to the goal) as exceptions.
 
         A word made of two words follows its last part: fogorvos (dentist,
         from fog = tooth and orvos = doctor) gives fogorvoshoz.
@@ -229,9 +232,10 @@
         gyümölcs (fruit) gives gyümölcsök. Some common words take -ak instead:
         ház (house) gives házak.
 
-        After a number, or a word like sok (many), the noun stays as it is:
-        két alma (two apples), sok ember (many people; ember = person). The
-        number already says there's more than one.
+        After a number or a word like sok (many), leave off the plural -k.
+        Két alma means two apples and sok ember means many people (ember =
+        person). Other endings still go on, as in két almát kérek (I'd like
+        two apples).
       examples:
         - hu: "A gyerekek a parkban játszanak."
           en: "The children are playing in the park."
@@ -304,7 +308,7 @@
         ű usually take -ben. A final a or e becomes á or é: iskola (school)
         gives iskolában.
 
-        Foreign cities and countries take it too: Londonban (in London),
+        Most foreign cities and countries take it too: Londonban (in London),
         Angliában (in England; Anglia = England). Most Hungarian towns don't:
         the next lesson shows why it's Budapesten.
       examples:
@@ -345,14 +349,13 @@
           note: "jöttem = I came; Anglia + -ból"
     - title: "One word, three endings"
       text: |
-        The three go together: in, into, out of. Learn them on one word and
-        they work on every word:
+        These three endings go together when you mean in, into or out of
+        something. Compare the two sets below.
         - a házban, a házba, a házból (in, into, out of the house)
         - a kertben, a kertbe, a kertből (in, into, out of the garden)
 
-        Ask which question the sentence answers: hol? (where?) takes
-        -ban/-ben, hova? (where to?) -ba/-be, honnan? (where from?)
-        -ból/-ből.
+        For these places, hol? (where?) takes -ban/-ben, hova? (where to?)
+        takes -ba/-be, and honnan? (where from?) takes -ból/-ből.
 
         Going to see a person is different: megyek az orvoshoz (I'm going to
         the doctor), never az orvosba. That's in the next lesson.
@@ -644,7 +647,7 @@
       text: |
         - our: -nk, -unk or -ünk (kutyánk = our dog)
         - your, to several people: -tok, -tek, -tök (autótok), with a vowel first after a
-        consonant (házatok)
+          consonant (házatok)
         - their: -uk, -ük, -juk or -jük (autójuk = their car)
 
         Hungarian has no everyday verb for have. It says 'there is my car':
