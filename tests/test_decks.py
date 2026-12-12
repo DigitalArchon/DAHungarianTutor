@@ -240,3 +240,65 @@ def test_anki_history_on_a_later_import_can_start_a_shared_word(two_decks, tmp_p
     importer.import_notes(conn, [magyarok(2, "ház", "~ak", "house", ivl=30)], NoMedia(), tmp_path)
     assert conn.execute("SELECT fsrs_state FROM items WHERE id=?", (item["id"],)).fetchone()[0] \
         == item["fsrs_state"]
+
+
+def _replacing_deck(tmp_path, monkeypatch, conn, replaces=("magyarok", "verbs")):
+    """A shipped deck whose first line says which retired add-ons it has replaced,
+    installed (its version in the profile)."""
+    from dateacher import deck
+    path = tmp_path / "deck.jsonl"
+    path.write_text(json.dumps({"deck": "DATeacher", "version": "v2",
+                                "replaces": list(replaces)}) + "\n", "utf-8")
+    monkeypatch.setattr(deck, "cards_file", lambda: path)
+    db.set_state(conn, "deck_version", "v2")
+
+
+def _verbs_course(conn):
+    from dateacher.courses import catchbudapest as cb
+    from dateacher.courses import store
+    text = cb.Text("verbs/megy", cb.VERBS, "examples", "Megy", 1, [cb.Sentence("Megyek.")])
+    with db.transaction(conn):
+        store.save(conn, cb.Course(cb.VERBS, [text]), paths.media_dir())
+    importer.import_notes(conn, [easy(9, "kimegy", "to go out", deck=cb.VERBS)], NoMedia(),
+                          paths.media_dir())
+
+
+def test_retired_add_ons_stay_until_our_deck_says_it_replaced_them(two_decks, tmp_path,
+                                                                   monkeypatch):
+    conn = two_decks
+    _replacing_deck(tmp_path, monkeypatch, conn, replaces=())
+    assert not decks.retire_due(conn)
+    assert decks.retire_add_ons(conn) is None
+    assert word(conn, "MagyarOK+", "kutya")                       # still there
+
+
+def test_retired_add_ons_go_once_our_deck_replaced_them(two_decks, tmp_path, monkeypatch):
+    conn = two_decks
+    _verbs_course(conn)
+    ours, theirs = word(conn, db.OUR_DECK, "ház")["id"], word(conn, "MagyarOK+", "ház")["id"]
+    kutya = word(conn, "MagyarOK+", "kutya")["id"]
+    for vid in (ours, kutya):                         # ház studied on the shared card
+        conn.execute("UPDATE items SET fsrs_state='{}', due_at='2027' WHERE kind='vocab' AND "
+                     "ref_id=?", (vid,))
+    conn.execute("INSERT INTO reviews(item_id, shown_at, result) SELECT id, 't', 'correct' "
+                 "FROM items WHERE kind='vocab' AND ref_id=?", (ours,))
+    reviews = conn.execute("SELECT count(*) FROM reviews").fetchone()[0]
+    _replacing_deck(tmp_path, monkeypatch, conn)
+    assert decks.retire_due(conn)
+    note = decks.retire_add_ons(conn)
+    assert note["words"] == 3 and note["lost"] == 1 and note["texts"] == 1   # kutya studied
+    assert note["addons"] == ["The 10+5 Most Essential Hungarian Verbs",
+                              "MagyarOK A1+ & A2+ (with audio)"]
+    assert {r[0] for r in conn.execute("SELECT DISTINCT deck FROM vocab")} == {db.OUR_DECK}
+    assert conn.execute("SELECT count(*) FROM vocab WHERE id=?", (theirs,)).fetchone()[0] == 0
+    # Ours keeps the progress made on the shared card.
+    assert conn.execute("SELECT count(*) FROM reviews r JOIN items i ON i.id=r.item_id "
+                        "WHERE i.ref_id=?", (ours,)).fetchone()[0] == reviews
+    assert conn.execute("SELECT count(*) FROM texts").fetchone()[0] == 0
+    assert conn.execute("SELECT count(*) FROM items WHERE kind IN ('sentence', 'question')"
+                        ).fetchone()[0] == 0
+    saved = list((paths.backups_dir() / "before-retired-add-ons").glob("dateacher-*.db"))
+    assert len(saved) == 1 and note["backup"] == str(saved[0])
+    assert json.loads(db.get_state(conn, decks.RETIRED_NOTE)) == note
+    assert not decks.retire_due(conn)                 # once for this version of our deck
+

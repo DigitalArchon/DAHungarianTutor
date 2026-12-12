@@ -1573,6 +1573,21 @@ def test_sound_underlining_skips_letters_that_belong_to_another_sound(ctl):
     assert w.prompt.text() == "bu<u>ssz</u>al"
 
 
+def test_the_app_says_once_what_retiring_add_ons_took_out(ctl):
+    import json
+
+    from dateacher import db, decks
+    db.set_state(ctl.conn, decks.RETIRED_NOTE, json.dumps({
+        "addons": ["MagyarOK A1+ & A2+ (with audio)"], "words": 9, "lost": 4, "texts": 0,
+        "backup": "/b/x.db"}))
+    ctl._retired_note()
+    assert ctl.last_notice.startswith("MagyarOK A1+ & A2+ (with audio) is no longer used")
+    assert "4 words only they had" in ctl.last_notice and "/b/x.db" in ctl.last_notice
+    ctl.last_notice = ""
+    ctl._retired_note()
+    assert ctl.last_notice == ""
+
+
 def test_shared_words_notice_is_shown_once(ctl):
     from dateacher import db, shared
     db.set_state(ctl.conn, shared.NOTICE, "7")

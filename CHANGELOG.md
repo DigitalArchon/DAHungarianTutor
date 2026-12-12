@@ -20,7 +20,10 @@ What each version of DAHungarianTutor brought, newest first.
   compare what each says.
 - **MagyarOK A1+ & A2+ and the Essential Verbs PDF are no longer imported**: the
   app's own deck has what was worth having from them. Found in the add-ons
-  folder, they are left alone, and the import says why. The Hungarian Dictionary
+  folder, they are left alone, and the import says why. If you imported them
+  before, they are taken out once the app's own cards for their words are in:
+  your progress on words both have carries over, a copy of your word list from
+  before is kept in `backups/`, and the app tells you once what went. The Hungarian Dictionary
   only ever gives recordings to words you have: none of its words become cards.
 
 ## 1.0.0b1 (first public beta)

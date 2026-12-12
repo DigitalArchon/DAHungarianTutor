@@ -201,6 +201,9 @@ class Controller(QObject):
         from .. import shared
         if self._state(shared.NOTICE):
             QTimer.singleShot(3000, self, self._shared_note)
+        from .. import decks
+        if self._state(decks.RETIRED_NOTE):
+            QTimer.singleShot(3000, self, self._retired_note)
         if self._state(db.UPGRADE_NOTE):
             QTimer.singleShot(3000, self, self._upgrade_note)
         if self._state(db.FRESH_NOTE):
@@ -1542,6 +1545,29 @@ class Controller(QObject):
                         "sources and recordings. A copy from before the update is in backups.",
                         seconds=30)
 
+    def _retired_note(self) -> None:
+        """Once, after the add-ons our deck replaces were taken out: what went, and where
+        the copy from before is."""
+        from .. import decks
+        try:
+            text = self._state(decks.RETIRED_NOTE)
+            if not text:
+                return
+            self.conn.execute("DELETE FROM state WHERE key=?", (decks.RETIRED_NOTE,))
+        except sqlite3.OperationalError:
+            return                              # busy: said next time
+        note = json.loads(text)
+        lost = note.get("lost", 0)
+        said = (f"{' and '.join(note.get('addons', []))} "
+                f"{'are' if len(note.get('addons', [])) > 1 else 'is'} no longer used: "
+                "DAHungarianTutor's own cards have taken their place. Your progress on "
+                "words we also have carried over.")
+        if lost:
+            said += (f" {lost:,} words only they had, which you had studied, went with "
+                     "them.")
+        said += f" A copy of your word list from before is in {note.get('backup', 'backups')}."
+        self.notice(said, seconds=30)
+
     def _upgrade_note(self) -> None:
         """Once, after the upgrade that gave each deck's note its own media: what had to
         be taken off, and how it comes back."""
@@ -1682,6 +1708,8 @@ class Controller(QObject):
 
     def _factory_changed(self, status: str) -> None:
         self.factory_status = status
+        if status == grammar_factory.RETIRING:
+            QTimer.singleShot(0, self, self._retired_note)
 
     def handle_message(self, message: str) -> None:
         if message == "lesson-now":

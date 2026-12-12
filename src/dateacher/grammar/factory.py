@@ -25,13 +25,16 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .. import db, deck, frequency, fsi, textnorm
+from .. import db, deck, decks, frequency, fsi, textnorm
 from ..ai.client import AIAnswerError, AIError, AITimeout, AIUnreachable, KeyringLocked, NoKey
 from ..tts import cache as tts_cache
 from . import generator, morph, syllabus, validator
 from .generator import generate
 
 log = logging.getLogger(__name__)
+
+# The status while taking out the add-ons our deck replaces (decks.retire_add_ons).
+RETIRING = "taking out the add-ons our own cards replace"
 
 IDLE_WAIT = 120.0          # nothing to do: look again in this long (or when poked)
 ERROR_WAIT = 300.0         # after a failed call; doubled after each failure in a row
@@ -182,6 +185,10 @@ class Factory(threading.Thread):
             if fsi.needs_install(conn):
                 self._set_status("adding the FSI course's words and sentences")
                 fsi.install(conn)
+            if decks.retire_due(conn):
+                self._set_status(RETIRING)
+                decks.retire_add_ons(conn)
+                self.on_change(RETIRING)            # done: the app says what went
             if frequency.needs_reorder(conn):
                 self._set_status("putting new words in order")
                 frequency.reorder(conn)
