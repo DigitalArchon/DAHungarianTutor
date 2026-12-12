@@ -65,3 +65,21 @@ def test_windows_probe_and_hotkey_filter(qapp):
         assert listener.bind("") == "off"
     finally:
         listener.close()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows dictionary")
+def test_windows_dictionary_paths(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from dateacher.grammar import morph
+    monkeypatch.setattr(morph, "sys", SimpleNamespace(executable=str(tmp_path / "python.exe")))
+    monkeypatch.delenv("DATEACHER_HUNSPELL_LIB", raising=False)
+    monkeypatch.delenv("DATEACHER_HUNSPELL_DICT", raising=False)
+    folder = tmp_path / "hunspell"
+    folder.mkdir()
+    dll = folder / "libhunspell-1.7-0.dll"
+    dll.touch()
+    for name in ("hu_HU.dic", "hu_HU.aff"):
+        (folder / name).touch()
+    assert morph.find_library() == str(dll)
+    assert morph.find_dictionary() == folder / "hu_HU"

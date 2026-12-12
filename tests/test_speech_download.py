@@ -164,3 +164,25 @@ def test_settings_turns_its_download_button_into_cancel(qapp, monkeypatch):
     assert not setup.running and setup.cancelled
     assert d.download.text() == "Download Piper and the voices"
     assert d.speech_state.text() == "Download cancelled."
+
+
+def test_windows_piper_archive(tmp_path, monkeypatch):
+    import zipfile
+    binary = tmp_path / "engine" / "piper" / "piper.exe"
+    monkeypatch.setattr(piper, "binary", lambda: binary)
+    monkeypatch.setattr(piper, "PIPER_URL", "https://example.test/piper_windows_amd64.zip")
+
+    def download(url, target, digest, progress, label, stop):
+        if url == piper.PIPER_URL:
+            with zipfile.ZipFile(target, "w") as archive:
+                archive.writestr("piper/piper.exe", b"stand-in")
+                archive.writestr("piper/espeak-ng-data/test", b"data")
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"voice")
+
+    monkeypatch.setattr(piper, "_download", download)
+    piper.install(["hu_HU-anna-medium"])
+    assert piper.ready()
+    assert (binary.parent / "espeak-ng-data/test").read_bytes() == b"data"
+    assert not list(binary.parent.parent.glob("*.zip"))

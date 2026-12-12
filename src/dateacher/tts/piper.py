@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +29,9 @@ from .. import netpolicy, paths, proc
 PIPER_URL = ("https://github.com/rhasspy/piper/releases/download/2023.11.14-2/"
              "piper_linux_x86_64.tar.gz")
 PIPER_SHA256 = "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992"
+if os.name == "nt":
+    PIPER_URL = PIPER_URL.rsplit("/", 1)[0] + "/piper_windows_amd64.zip"
+    PIPER_SHA256 = "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea"
 VOICE_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/hu/hu_HU"
 RENDER_LIMIT = 20.0
 DOWNLOAD_TIMEOUT = 30.0
@@ -78,7 +82,7 @@ def home() -> Path:
 
 
 def binary() -> Path:
-    return paths.profile_root() / "piper" / "piper" / "piper"
+    return paths.profile_root() / "piper" / "piper" / ("piper.exe" if os.name == "nt" else "piper")
 
 
 def voice_file(name: str) -> Path:
@@ -173,14 +177,25 @@ def install(voices: list[str], progress: Progress = lambda *_: None,
     root = paths.ensure_dir(binary().parent.parent)
     sweep()
     if not binary().exists():
-        archive = root / "piper_linux_x86_64.tar.gz"
+        archive = root / PIPER_URL.rsplit("/", 1)[1]
         _download(PIPER_URL, archive, PIPER_SHA256, progress, "Piper", stop)
         staging = Path(tempfile.mkdtemp(dir=root, prefix=".piper-"))
         try:
             if stop.is_set():
                 raise Cancelled("cancelled")
-            with tarfile.open(archive) as tar:
-                tar.extractall(staging, filter="data")
+            if archive.suffix == ".zip":
+                with zipfile.ZipFile(archive) as package:
+                    for member in package.infolist():
+                        if stop.is_set():
+                            raise Cancelled("cancelled")
+                        package.extract(member, staging)
+            else:
+                with tarfile.open(archive) as tar:
+                    tar.extractall(staging, filter="data")
+            if stop.is_set():
+                raise Cancelled("cancelled")
+            if not (staging / "piper" / binary().name).is_file():
+                raise TTSError("The download didn't contain Piper.")
             if (root / "piper").exists():
                 shutil.rmtree(root / "piper")
             os.replace(staging / "piper", root / "piper")

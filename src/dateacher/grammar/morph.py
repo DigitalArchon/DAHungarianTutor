@@ -21,6 +21,7 @@ import ctypes.util
 import logging
 import os
 import re
+import sys
 import threading
 import unicodedata
 from pathlib import Path
@@ -77,6 +78,10 @@ def find_library() -> str | None:
     env = os.environ.get("DATEACHER_HUNSPELL_LIB")
     if env and Path(env).exists():
         return env
+    if os.name == "nt":
+        # Load the bundled DLL by absolute path only, never from the working directory.
+        library = Path(sys.executable).parent / "hunspell" / "libhunspell-1.7-0.dll"
+        return str(library) if library.is_file() else None
     for name in ("hunspell-1.7", "hunspell"):
         found = ctypes.util.find_library(name)
         if found:
@@ -90,6 +95,8 @@ def find_dictionary() -> Path | None:
     env = os.environ.get("DATEACHER_HUNSPELL_DICT")
     if env:
         candidates.append(Path(env))
+    if os.name == "nt":
+        candidates.append(Path(sys.executable).parent / "hunspell" / DICT_NAME)
     candidates += [_repo_build() / DICT_NAME, Path("/usr/share/hunspell") / DICT_NAME,
                    Path("/usr/share/myspell") / DICT_NAME]
     for base in candidates:
