@@ -4,6 +4,7 @@ tatoeba.org #10018343 & #10018359 (ddnktr & maaster): Itt mély.
 tatoeba.org #10022979 & #9027254 (Cabo & Cabo): Merre van észak?
 tatoeba.org #10023182 & #9982430 (Cabo & Cabo): Szép a folyó.
 tatoeba.org #10025914 & #10025940 (sundown & Cabo): Vitaminban gazdag a gyümölcs.
+tatoeba.org #10028715 & #11992473 (shekitten & Cabo): Háromszor is próbáltak lebeszélni róla.
 tatoeba.org #1003118 & #8671226 (ellasevia & maaster): Hol van az igazgató?
 tatoeba.org #10031994 & #12101453 (ddnktr & maaster): Kinyitom az ablakot.
 tatoeba.org #1003906 & #9532410 (CK & maaster): Házastársak vagyunk.
@@ -13,6 +14,7 @@ tatoeba.org #10054004 & #10054032 (DJ_Saidez & maaster): Ki lőtte az első gól
 tatoeba.org #10057163 & #10057176 (CK & maaster): Reméljük, nemsokára megnyílik megint a múzeum.
 tatoeba.org #10057725 & #10971277 (carlosalberto & H_Liliom): A lovak erősebbek, mint a szarvasok.
 tatoeba.org #1006157 & #8555526 (datrukup & Wydy99): Ez nem tartozik egyik kategóriába sem.
+tatoeba.org #1006542 & #2162559 (CK & Muelisto): A tejet viszonylag alacsony hőmérsékleten kell tárolni.
 tatoeba.org #10068428 & #10710598 (CK & maaster): A koalák nem medvék.
 tatoeba.org #10071224 & #11909644 (ddnktr & Cabo): Végre október van.
 tatoeba.org #1009212 & #7047489 (CM & H_Liliom): Jobban szeretem az ásványvizet.
@@ -32,6 +34,7 @@ tatoeba.org #10164896 & #10633299 (ddnktr & Polgar1): Szereted a gyömbért?
 tatoeba.org #10165344 & #11548967 (CK & kiseva33) (changed): Mária fiút szült.
 tatoeba.org #10169073 & #11463187 (shekitten & kiseva33): Szeretem a gombát.
 tatoeba.org #10171234 & #11538591 (CK & kiseva33): Ki a polgármester?
+tatoeba.org #1017956 & #4445596 (DanaDescalza & bandeirante): Apám abbahagyta az ivást.
 tatoeba.org #10205663 & #12684804 (shekitten & kiseva33): Elvihetem a tányérodat?
 tatoeba.org #1020589 & #10050414 (CM & Cabo): Mindent kritizál.
 tatoeba.org #10218988 & #10219903 (megamanenm & maaster): Nem dolgozom délelőtt.
@@ -64,6 +67,7 @@ tatoeba.org #10268629 & #11590610 (sundown & kiseva33): Köszönöm, jól vagyok
 tatoeba.org #10270877 & #10270876 (maaster & maaster): Véres volt a járda.
 tatoeba.org #10276636 & #674809 (CK & Aleksandro40): Tegnap óta esik.
 tatoeba.org #10278553 & #11586696 (CK & kiseva33): Eltörtem valamit.
+tatoeba.org #1028025 & #4933191 (CK & maaster) (changed): Tomi körbevezette Marit a városon.
 tatoeba.org #10283468 & #10553307 (CK & kiseva33): Tegnap volt a tizenharmadik születésnapom.
 tatoeba.org #10286263 & #11994230 (CK & Cabo) (changed): Az a hegy valóban egy aktív vulkán.
 tatoeba.org #10287880 & #4157401 (CM & Martika): Ez a második házasságom.
@@ -82,6 +86,7 @@ tatoeba.org #10336770 & #11558059 (AlanF_US & kiseva33): A tejföl már megromlo
 tatoeba.org #10336779 & #12730124 (AlanF_US & kiseva33): Adj egy csokor petrezselymet!
 tatoeba.org #10345252 & #10345372 (CK & maaster) (changed): Elfér a bőröndöm?
 tatoeba.org #10348912 & #10348913 (maaster & maaster): Ettél ebédet?
+tatoeba.org #10348912 & #10349641 (maaster & maaster): Megebédeltél?
 tatoeba.org #10349391 & #10971371 (sundown & H_Liliom): Add át üdvözletemet édesanyádnak!
 tatoeba.org #10352548 & #8184388 (DJ_Saidez & Pandaa): Hol van a hátizsákom?
 tatoeba.org #10357744 & #12619092 (CK & kiseva33): Van otthon interneted?
@@ -98,6 +103,7 @@ tatoeba.org #10493512 & #10493569 (CK & maaster): Nem látom innen a tornyot.
 tatoeba.org #10495252 & #10495260 (soliloquist & maaster): Kifejeztem a hálámat.
 tatoeba.org #1050047 & #1592209 (Brian255 & Trillian): Már két órája itt vagyok.
 tatoeba.org #10511402 & #10576093 (CK & kiseva33): Tedd a komód felső fiókjába!
+tatoeba.org #10511616 & #10512322 (shekitten & maaster) (changed): A mókusok mindig rájárnak a madáreleségre, amit kirakunk.
 tatoeba.org #10512007 & #10512207 (ddnktr & maaster) (changed): Tudod, mit jelent e szimbólum?
 tatoeba.org #10512196 & #10512501 (shekitten & maaster): Ismert dal.
 tatoeba.org #10515893 & #10974121 (sundown & H_Liliom): Gyere, élvezd a napsütést!
@@ -128,6 +134,7 @@ tatoeba.org #1060106 & #1060107 (Mofli & Mofli): Emlékeztetsz valakire.
 tatoeba.org #10608539 & #10939774 (sundown & H_Liliom): Azért csak mondd el.
 tatoeba.org #10616203 & #11571900 (DJ_Saidez & kiseva33): Fújd fel a léggömböket!
 tatoeba.org #10625392 & #12218013 (CK & gay_boy): Félsz a szellemektől?
+tatoeba.org #10625535 & #10625538 (CK & maaster): Kimostam a ruháidat.
 tatoeba.org #10626743 & #11391049 (felidad & kiseva33): Minden részlet fontos.
 tatoeba.org #10629501 & #10938422 (DJ_Saidez & H_Liliom): Engem ne sorolj közéjük.
 tatoeba.org #10630213 & #10938439 (JoeStrout & H_Liliom): Ezt az eszközt használd.
@@ -141,6 +148,7 @@ tatoeba.org #10659166 & #10659131 (maaster & maaster): Élvezem a napsütést.
 tatoeba.org #10659953 & #10984619 (CK & H_Liliom): Jogász szeretnék lenni.
 tatoeba.org #10665331 & #10924221 (sundown & H_Liliom) (names changed): Tom óvodába jár.
 tatoeba.org #10674628 & #10674624 (CM & maaster): Kétféle sört vettem.
+tatoeba.org #10687178 & #10687408 (sundown & maaster): Ezt itt gyártották?
 tatoeba.org #1068771 & #7428851 (CK & felvideki): A könyvtárban vagyok.
 tatoeba.org #10687804 & #10688085 (Adelpa & Cabo): Az egy róka?
 tatoeba.org #10692489 & #9964172 (Cabo & Cabo): Hol laksz jelenleg?
@@ -183,6 +191,7 @@ tatoeba.org #10864530 & #10935030 (ddnktr & H_Liliom): Add ide a botomat.
 tatoeba.org #10899371 & #10937991 (Ergulis & H_Liliom) (names changed): Örülök, hogy megszabadultunk Tomtól.
 tatoeba.org #10900285 & #11549866 (CM & kiseva33): Hogyan segíthetek, asszonyom?
 tatoeba.org #10921621 & #12753849 (CK & kiseva33): Minden résztvevő pólót kap.
+tatoeba.org #1092337 & #7480707 (CK & Muelisto) (names changed): Tamás volt az, aki megfőzte a vacsorát.
 tatoeba.org #1092378 & #10982727 (CK & H_Liliom) (names changed): Tom nem volt más, csak csont és bőr.
 tatoeba.org #1092913 & #6299895 (CK & kiseva33) (names changed): Tom énekel a templomi kórusban.
 tatoeba.org #1094582 & #5694020 (CK & felvideki) (names changed): Tamás eltűnt.
@@ -202,6 +211,7 @@ tatoeba.org #11026203 & #11027499 (CK & H_Liliom): Ez az aktuális tendencia.
 tatoeba.org #11026249 & #11027427 (CK & H_Liliom) (names changed): Tom verset írt.
 tatoeba.org #1102981 & #6712356 (jamessilver & bandeirante): Ugorj!
 tatoeba.org #1103278 & #4581318 (supplementfacts & juliusbear): Kihagytam a reggelit.
+tatoeba.org #11038773 & #11045534 (CK & maaster): Ha leviszed az árat, megveszem.
 tatoeba.org #1103947 & #3577567 (adri42 & Aleksandro40): Vedd meg a teljes verziót.
 tatoeba.org #11041738 & #11982581 (CK & felvideki) (names changed): Tamás még általánosba jár.
 tatoeba.org #11046698 & #11046872 (CK & maaster) (names changed): Elégedettség ült ki Tom arcára.
@@ -233,6 +243,7 @@ tatoeba.org #11165841 & #11991796 (sundown & Cabo): Süt kinn a nap?
 tatoeba.org #11211909 & #11211908 (maaster & maaster): Ködös az idő.
 tatoeba.org #1121323 & #2879332 (cntrational & Aleksandro40): Felébresztettelek.
 tatoeba.org #1121362 & #4578666 (cntrational & juliusbear): Szeretem a gyümölcsöt.
+tatoeba.org #11213818 & #11214645 (CK & maaster): Szeretném átbeszélni a családommal, mielőtt döntést hozok.
 tatoeba.org #11214642 & #11395177 (ddnktr & kiseva33) (names changed): Tom újra összejött az exével.
 tatoeba.org #1122514 & #741690 (Shishir & Muelisto): Nő vagyok.
 tatoeba.org #1122648 & #4838004 (CM & bandeirante): Művész vagyok.
@@ -279,10 +290,13 @@ tatoeba.org #1164310 & #6117826 (CK & kiseva3) (changed): Tom kihúzta Marit az 
 tatoeba.org #1164811 & #4560804 (cntrational & bandeirante): Beszéltél?
 tatoeba.org #1169896 & #3250466 (etoile & mraz): Melyik emeleten laksz?
 tatoeba.org #1169990 & #1807614 (etoile & Goe): Tévedsz.
+tatoeba.org #1172469 & #6050401 (mickey86 & maaster): Mindjárt feljön a nap.
 tatoeba.org #1172803 & #4933179 (CK & maaster): A show-nak folytatódnia kell.
 tatoeba.org #1173625 & #4599867 (CK & juliusbear): Utálom a politikát.
 tatoeba.org #1173652 & #2710089 (CK & Aleksandro40): Tud gitározni.
 tatoeba.org #1173661 & #3241831 (CK & Aleksandro40): Tudok szaladni.
+tatoeba.org #1174276 & #6002241 (CK & kiseva3): A múlt hónapban elköltöztem.
+tatoeba.org #1174758 & #884796 (CK & szaby78): Abba kell hagynod az ivást.
 tatoeba.org #1174876 & #2176613 (CK & Aleksandro40): Megyek.
 tatoeba.org #1176979 & #6046954 (bart & kiseva3): Már késő.
 tatoeba.org #1177499 & #4266257 (CK & Mofli) (names changed): Tomnak fáj a torka.
@@ -302,6 +316,7 @@ tatoeba.org #11856188 & #11856297 (CK & maaster): Mindig kritizálsz engem.
 tatoeba.org #11861726 & #11861885 (CK & maaster): Minden lány miniszoknyában volt.
 tatoeba.org #11871256 & #11871264 (CK & maaster): Próbáltam tüzet gyújtani.
 tatoeba.org #11873480 & #4694993 (CK & Tarsolyos): Én csak salátát kérek.
+tatoeba.org #1188714 & #12656157 (cntrational & kiseva33): A hajam világosbarna.
 tatoeba.org #11895064 & #13233252 (sundown & maaster) (changed): Terjedt a hír.
 tatoeba.org #11895261 & #11895856 (sundown & maaster) (changed): Mi az app neve?
 tatoeba.org #1189719 & #4599884 (Vortarulo & juliusbear): Eszem.
@@ -363,6 +378,7 @@ tatoeba.org #12319344 & #12943855 (Miktsoanit & maaster): Rövid volt.
 tatoeba.org #12330822 & #10712126 (Objectivesea & maaster): Nem érdekelnek a mesterséges nyelvek.
 tatoeba.org #12332345 & #12332343 (maaster & maaster): Pókokat láttam mindenütt.
 tatoeba.org #1233916 & #2787309 (tsayng & Muelisto): Az autóbusz tele volt.
+tatoeba.org #12341402 & #12602688 (CK & kiseva33): Ügyelj a részletekre!
 tatoeba.org #12344103 & #12344244 (Miktsoanit & maaster): Ideadnád a csípős szószt, kérlek?
 tatoeba.org #12380185 & #3948648 (ddnktr & Martika): Porcelánból van a teáskanna.
 tatoeba.org #12386566 & #12386578 (Miktsoanit & maaster): Nincs a nevem a beosztáson.
@@ -375,6 +391,7 @@ tatoeba.org #12436879 & #12435349 (Miktsoanit & maaster): Itt töltjük az éjsz
 tatoeba.org #1244355 & #7531818 (Shishir & felvideki): Hozz egy italt!
 tatoeba.org #1246422 & #10565933 (alec & kiseva33) (changed): Ha Rómában jársz, élj úgy, mint a rómaiak!
 tatoeba.org #12484519 & #12484523 (CK & maaster): Két kólát, legyen szíves!
+tatoeba.org #12490645 & #12492764 (CK & maaster): Az emberek szeretnek kibeszélni másokat.
 tatoeba.org #1256377 & #3767489 (CK & felvideki): Van jegyed?
 tatoeba.org #12614625 & #12614663 (Adelpa & maaster): Mennyi foga van a disznónak?
 tatoeba.org #12621 & #8248882 (Swift & maaster): Csak egy perc!
@@ -531,6 +548,7 @@ tatoeba.org #1474133 & #4416451 (CK & Aleksandro40): Havonta hányszor mész moz
 tatoeba.org #1474616 & #3930119 (Chrikaru & mraz): Álmodom?
 tatoeba.org #1474806 & #4603331 (Spamster & juliusbear) (names changed): Tom fejlődik.
 tatoeba.org #1474826 & #8195958 (Spamster & jegaevi) (names changed): Tom a nyertes.
+tatoeba.org #1475478 & #8374692 (CK & Pandaa): Bármennyire is kivagy, meg kell tenned!
 tatoeba.org #1475781 & #4654236 (CM & juliusbear): Különleges vagy.
 tatoeba.org #1475824 & #3435939 (CM & mraz): Láttalak tegnap.
 tatoeba.org #1475903 & #2156226 (niceguydave & Muelisto): Milyen borzasztó időjárás!
@@ -594,6 +612,7 @@ tatoeba.org #1543317 & #9837458 (Bah_Dure & felvideki): Ez egy nagyon fontos sze
 tatoeba.org #1544435 & #11349132 (Bah_Dure & kiseva33): A gazdaság lassan fejlődött.
 tatoeba.org #1545101 & #10607408 (emory989 & kiseva33) (changed): A tevék a sivatagok hajói.
 tatoeba.org #1553288 & #4618273 (CK & juliusbear): Szerencsés vagy.
+tatoeba.org #1553318 & #4618275 (CK & juliusbear): Mi motivál téged?
 tatoeba.org #1553335 & #6537165 (CK & kiseva33): Egy nyári táborban találkoztunk.
 tatoeba.org #1553385 & #4618279 (CK & juliusbear): Ez váratlan volt.
 tatoeba.org #1553393 & #7865399 (CK & maaster): Lépj hátra!
@@ -609,6 +628,7 @@ tatoeba.org #1556507 & #3459738 (brymck & mraz): Van testvéred?
 tatoeba.org #1556507 & #5582720 (brymck & maaster): Van tesód?
 tatoeba.org #1556514 & #8149318 (brymck & Pandaa): Gyalogoltam.
 tatoeba.org #1557007 & #3676797 (brymck & pernilla8): Én bárhol tudok aludni.
+tatoeba.org #1559444 & #11581291 (sam_m & kiseva33): A nővérem recepciós.
 tatoeba.org #1559847 & #6485886 (gleki & kiseva33): Keresek valami kevésbé drágát.
 tatoeba.org #1561530 & #5582724 (CM & maaster): Vannak unokái?
 tatoeba.org #1563 & #538464 (CK & Muelisto): Mind egyforma?
@@ -648,6 +668,7 @@ tatoeba.org #1624935 & #8124656 (marcelostockle & Pandaa): Számolj százig!
 tatoeba.org #1625113 & #9750525 (wallebot & kiseva33): Kattints a linkre!
 tatoeba.org #16268 & #2811508 (CK & Aleksandro40): Mi ébresztett föl?
 tatoeba.org #1627336 & #4562315 (Spamster & juliusbear): Üdv újra!
+tatoeba.org #1629162 & #4976256 (Spamster & maaster): A kertészkedés jó időtöltés.
 tatoeba.org #1629909 & #4278208 (Spamster & Mofli): Óriási siker volt.
 tatoeba.org #1630 & #580096 (al_ex_an_der & Muelisto): Van egy álmom.
 tatoeba.org #16314 & #5515283 (CK & Muelisto): Sohasem leszel egyedül.
@@ -716,6 +737,7 @@ tatoeba.org #1723781 & #4618407 (belgavox & juliusbear): Micsoda nap!
 tatoeba.org #1723934 & #11571916 (belgavox & kiseva33): Lehetetlen volt kihúzni a dugót.
 tatoeba.org #1730025 & #10638709 (CM & Cabo): Hívd a tűzoltóságot!
 tatoeba.org #17308 & #7847671 (CK & jegaevi): Javul az angolod.
+tatoeba.org #17309 & #4864288 (CK & felvideki): Tökéletes az angoltudásod.
 tatoeba.org #1731530 & #6483323 (Spamster & kiseva33): Ugyanezt érzem.
 tatoeba.org #1737350 & #10050156 (Spamster & Cabo): Mindent elvesztett.
 tatoeba.org #1737375 & #4618412 (Spamster & juliusbear): Micsoda rendetlenség!
@@ -846,6 +868,7 @@ tatoeba.org #1860803 & #8488726 (CM & Wydy99): A kaland elkezdődik.
 tatoeba.org #1862564 & #9115974 (Spamster & kiseva33): Harisnya van rajta.
 tatoeba.org #1867347 & #3159088 (CM & Aleksandro40): Menjünk holnap cirkuszba.
 tatoeba.org #1867827 & #4619094 (CK & juliusbear) (names changed): Tom megfordult.
+tatoeba.org #1868197 & #7852478 (CK & jegaevi) (names changed): Tom a zuhanyzóban van.
 tatoeba.org #1868229 & #7870659 (CK & jegaevi) (names changed): Tom árva.
 tatoeba.org #1876228 & #8497169 (zalaim & maaster): A templom a 15. században épült.
 tatoeba.org #1876992 & #2098314 (Spamster & cerige): A halál végleges.
@@ -933,10 +956,12 @@ tatoeba.org #1897787 & #4657992 (CK & juliusbear): Ez fantasztikus.
 tatoeba.org #1897861 & #4836256 (Spamster & maaster): Nincs veszély.
 tatoeba.org #1897877 & #2118031 (Spamster & Aleksandro40): Könnyű megjegyezni.
 tatoeba.org #1898136 & #4658003 (CK & juliusbear): Tönkretették.
+tatoeba.org #1898245 & #4466088 (CK & bandeirante): Van valaki a zuhanyzóban.
 tatoeba.org #1898983 & #4169915 (sysko & mraz): Nagy orrod van.
 tatoeba.org #1901778 & #7745303 (Spamster & jegaevi) (names changed): Tom és Mary nem ugyanabban az államban élnek.
 tatoeba.org #1901807 & #3254753 (Spamster & mraz): Megtaláltam.
 tatoeba.org #1904409 & #7632539 (Spamster & felvideki): Nem eladó.
+tatoeba.org #1904459 & #8106116 (Spamster & jegaevi) (names changed): Tomnak erős német akcentusa van.
 tatoeba.org #19047 & #5466692 (CK & maaster): Menj ki a teremből!
 tatoeba.org #1908942 & #4466090 (CK & bandeirante): Nagyon hamar itt lesz.
 tatoeba.org #1911175 & #7967980 (zahurdias & barczib): Ha mondok neked egy mesét, akkor elalszol?
@@ -958,6 +983,7 @@ tatoeba.org #1915771 & #2696323 (Spamster & tommg): Milyen gyakran mosod a farme
 tatoeba.org #1916314 & #4329842 (CK & bandeirante): Legyél rendes.
 tatoeba.org #1916317 & #4329844 (CK & bandeirante): Légy nyugodt.
 tatoeba.org #1918316 & #7577956 (Spamster & maaster): A barátság bizalom kérdése.
+tatoeba.org #1918450 & #3250921 (wwkudu & mraz): Az idő igen gyorsan elszaladt.
 tatoeba.org #19191 & #6911912 (CK & maaster): Erős szél fújt.
 tatoeba.org #1920431 & #3317712 (Spamster & mraz): Szemüveges vagy?
 tatoeba.org #1920431 & #7293331 (Spamster & maaster): Hordasz szemüveget?
@@ -1015,6 +1041,7 @@ tatoeba.org #19766 & #4422917 (CK & bandeirante): Pihenj!
 tatoeba.org #1977241 & #8897119 (Spamster & bandeirante): Van valami innivaló?
 tatoeba.org #1977250 & #9479050 (Spamster & kiseva33): Van valami kaja?
 tatoeba.org #1981850 & #8556114 (AryKiss & Wydy99): A kontextus fontos.
+tatoeba.org #1983851 & #9377241 (Spamster & Cabo): Mindent elmeséltem nekik.
 tatoeba.org #1983989 & #11390827 (CK & kiseva33): Borzasztóan vicces volt.
 tatoeba.org #1985745 & #7446291 (FlamingTofu & H_Liliom): Szükségem van egy hajvágásra.
 tatoeba.org #1987940 & #6112642 (kerbear407 & kiseva3): Hiszek a képességeimben.
@@ -1047,6 +1074,7 @@ tatoeba.org #2007650 & #4365188 (CK & bandeirante): Rendezzük el ezt most.
 tatoeba.org #2007652 & #4365191 (CK & bandeirante) (changed): Játsszunk egy új partit!
 tatoeba.org #2007720 & #4322080 (CK & bandeirante) (changed): Együnk egy fánkot!
 tatoeba.org #2007728 & #10558162 (CK & kiseva33): Szedjük szét!
+tatoeba.org #2007752 & #4295539 (CK & bandeirante): Menjünk sörözni.
 tatoeba.org #2007834 & #4658050 (CK & juliusbear): Koncentráljunk!
 tatoeba.org #2007886 & #4658056 (CK & juliusbear): Ünnepeljünk!
 tatoeba.org #2007892 & #4658057 (CK & juliusbear): Gyakoroljunk!
@@ -1122,6 +1150,7 @@ tatoeba.org #20768 & #697758 (CK & Aleksandro40): Piros az arcod.
 tatoeba.org #2077741 & #3266854 (Spamster & bandeirante): Ez egy klasszikus.
 tatoeba.org #2077766 & #8374713 (Spamster & Pandaa): Nem ismerlek többé!
 tatoeba.org #2079850 & #4657984 (Spamster & juliusbear): Meglepettnek tűnsz.
+tatoeba.org #20801 & #1617058 (CK & Muelisto): A rákot meg lehet gyógyítani, ha időben felfedezik.
 tatoeba.org #2082688 & #7895032 (halfb1t & mraz): Ezek komoly nehézségek.
 tatoeba.org #20876 & #2816799 (CK & Muelisto): Ez egy gyakori tévedés.
 tatoeba.org #20899 & #5868348 (CK & maaster): Sajnos nem!
@@ -1133,6 +1162,7 @@ tatoeba.org #20931 & #2696154 (CK & tommg): A turizmus számos új munkahelyet t
 tatoeba.org #2093410 & #4437838 (gleki & bandeirante): Gonosz vagy.
 tatoeba.org #2093475 & #6098680 (gleki & kiseva3): Bocs, nem figyeltem.
 tatoeba.org #2094643 & #4748933 (AlanF_US & juliusbear): Mindenki egyedi.
+tatoeba.org #2094786 & #4854246 (CK & maaster): Mindenkivel elvagyok.
 tatoeba.org #2096051 & #3492151 (gleki & pernilla8): Nem tudom, mi ez.
 tatoeba.org #2096096 & #4584472 (gleki & bandeirante): Ennyi elég?
 tatoeba.org #2099994 & #6069709 (AlanF_US & kiseva3): Szóval mit javasolsz?
@@ -1202,6 +1232,7 @@ tatoeba.org #2111442 & #4662232 (CK & juliusbear): Ez drága.
 tatoeba.org #2111443 & #4662233 (CK & juliusbear): Ez kiváló.
 tatoeba.org #2111453 & #4662250 (CK & juliusbear): Ez aranyos.
 tatoeba.org #2111454 & #4662251 (CK & juliusbear): Ez kegyetlen.
+tatoeba.org #2111457 & #3647183 (CK & alaptibor): Ez zavaró.
 tatoeba.org #2111458 & #4212669 (CK & Aleksandro40): Ez zseniális.
 tatoeba.org #2111479 & #4536921 (CK & juliusbear): Fogd ezt!
 tatoeba.org #2111515 & #4193716 (CK & felvideki): Maradj közel!
@@ -1255,6 +1286,7 @@ tatoeba.org #2111805 & #4537935 (CK & juliusbear): Túloztam.
 tatoeba.org #2111811 & #4537943 (CK & juliusbear): Milyen tragikus!
 tatoeba.org #2111818 & #4540440 (CK & juliusbear): Milyen izgalmas!
 tatoeba.org #2111823 & #4540458 (CK & juliusbear): Egyél néhányat!
+tatoeba.org #2111847 & #4527214 (CK & bandeirante): Mindenről lehet tárgyalni.
 tatoeba.org #2111851 & #4375313 (CK & bandeirante): Minden más.
 tatoeba.org #2111858 & #4699173 (CK & juliusbear): Mindenki vár.
 tatoeba.org #2111892 & #4582145 (CK & Tarsolyos): Mindenki tapsolt.
@@ -1296,6 +1328,7 @@ tatoeba.org #2123610 & #4699232 (CK & juliusbear): Ez kényelmes.
 tatoeba.org #2123615 & #3829670 (CK & juliusbear): Ez pontos.
 tatoeba.org #2123617 & #4540561 (CK & juliusbear) (changed): Ez megtörténik.
 tatoeba.org #2123618 & #4540562 (CK & juliusbear): Megtörtént.
+tatoeba.org #2123620 & #4699242 (CK & juliusbear): Motivált vagyok.
 tatoeba.org #2123622 & #4323260 (CK & bandeirante): Elkéstem.
 tatoeba.org #2123628 & #3335648 (CK & okt01): Vártam.
 tatoeba.org #2123629 & #4323356 (CK & bandeirante): Túléltem.
@@ -1321,6 +1354,7 @@ tatoeba.org #2160876 & #4050094 (Hybrid & mraz): Megveszem.
 tatoeba.org #2162938 & #12189726 (Hybrid & Cabo): Ez csak egy kifejezés.
 tatoeba.org #2163054 & #4699254 (Hybrid & juliusbear): Kellemes napot!
 tatoeba.org #2163148 & #4852999 (Source_VOA & bandeirante): A színész karrierje harminc évig tartott.
+tatoeba.org #2163197 & #4852019 (Source_VOA & bandeirante): Holnap fognak tárgyalni.
 tatoeba.org #2164519 & #8344746 (CM & felvideki): Majd rád csörgök.
 tatoeba.org #2166075 & #4527219 (freddy1 & bandeirante): Történik ilyesmi.
 tatoeba.org #21678 & #673579 (CK & eliza): Emlékszel?
@@ -1331,6 +1365,8 @@ tatoeba.org #2175 & #3937060 (CM & maaster): Dehogy is!
 tatoeba.org #2175 & #5377172 (CM & maaster) (changed): Á dehogy!
 tatoeba.org #2175 & #5377176 (CM & maaster): Szó sincs róla!
 tatoeba.org #2175 & #5377184 (CM & maaster): Semmi esetre sem!
+tatoeba.org #2175947 & #9676891 (Hybrid & jegaevi): Űrhajós szeretnék lenni.
+tatoeba.org #2179034 & #5262559 (Hybrid & juliusbear): Továbbítsd ezt mindenkinek, akit ismersz.
 tatoeba.org #2182396 & #9711938 (Hybrid & maaster): Nehéz elhinni.
 tatoeba.org #2182526 & #7632796 (Hybrid & felvideki): Milyen volt az esküvő?
 tatoeba.org #2182717 & #5862178 (Hybrid & maaster): Ellopta a ruháimat!
@@ -1368,6 +1404,7 @@ tatoeba.org #2202590 & #4699363 (CK & juliusbear) (names changed): Tom figyelmes
 tatoeba.org #2202592 & #4699307 (CK & juliusbear) (names changed): Mary vonzó.
 tatoeba.org #2202621 & #2419065 (CK & Aleksandro40): Kétnyelvű vagyok.
 tatoeba.org #2202655 & #3986149 (CK & felvideki): Ügyes vagy.
+tatoeba.org #2202690 & #4437841 (CK & bandeirante): Klassz vagy.
 tatoeba.org #2202718 & #4322167 (CK & bandeirante): Kegyetlen vagy.
 tatoeba.org #2202724 & #4699395 (CK & juliusbear): Kíváncsiak vagyunk.
 tatoeba.org #2202758 & #2198320 (CK & Aleksandro40): Szorgalmas vagy.
@@ -1412,6 +1449,7 @@ tatoeba.org #2203608 & #7902516 (CK & jegaevi) (changed): Tom lemondta.
 tatoeba.org #2203679 & #4320901 (CK & bandeirante) (names changed): Tom elesett.
 tatoeba.org #2203685 & #7907227 (CK & jegaevi): Követjük.
 tatoeba.org #2203694 & #2174432 (CK & Aleksandro40): Ki ő?
+tatoeba.org #2203715 & #4514211 (CK & bandeirante): Ki viccelődik?
 tatoeba.org #2203782 & #4543173 (CK & juliusbear): Ki válaszolt?
 tatoeba.org #2203785 & #8611155 (CK & Pandaa): Ki a felelős?
 tatoeba.org #2203796 & #3613189 (CK & Tarsolyos): Majd meglátjuk.
@@ -1429,6 +1467,7 @@ tatoeba.org #2207242 & #8835355 (Hybrid & bandeirante): Nem tudlak megvédeni.
 tatoeba.org #2207461 & #4672348 (Hybrid & bandeirante): Túl sok fokhagyma van.
 tatoeba.org #22089 & #4466230 (CK & bandeirante): Halvány fogalmam sincs.
 tatoeba.org #2210285 & #7009014 (Hybrid & H_Liliom) (changed): Tom és Mari éppen videójátékot játszanak.
+tatoeba.org #2210536 & #4278882 (Hybrid & Mofli): Megszólnak az emberek.
 tatoeba.org #2213537 & #4273183 (Hybrid & Mofli): Nagyon kicsi.
 tatoeba.org #2214296 & #4068074 (Hybrid & felvideki): Kövér vagyok?
 tatoeba.org #2218041 & #4456561 (CK & bandeirante): Sztár vagy.
@@ -1504,6 +1543,8 @@ tatoeba.org #2241029 & #6369962 (CK & maaster): Együtt bringázunk.
 tatoeba.org #2241029 & #6369966 (CK & maaster): Együtt biciklizünk.
 tatoeba.org #2241031 & #4806193 (CK & bandeirante): Mindketten sírtunk.
 tatoeba.org #2241086 & #10053336 (CK & Cabo): Együtt eszünk.
+tatoeba.org #2241100 & #5827831 (CK & felvideki): Megreggeliztünk.
+tatoeba.org #2241102 & #6587244 (CK & juliusbear): Megebédeltünk.
 tatoeba.org #2241114 & #6578204 (CK & juliusbear): Van helyünk.
 tatoeba.org #2241118 & #5234110 (CK & maaster) (changed): Látogatók jöttek.
 tatoeba.org #2241124 & #4881359 (CK & bandeirante): Lövéseket hallottunk.
@@ -1567,6 +1608,7 @@ tatoeba.org #2244965 & #4866912 (CK & felvideki): Testvérek vagytok?
 tatoeba.org #2244986 & #6968527 (CK & kiseva33): Kérdezz meg egy szakembert!
 tatoeba.org #2244992 & #4543998 (CK & bandeirante): A megjelenés kötelező.
 tatoeba.org #2245001 & #4376405 (CK & bandeirante): A szépség nem fontos.
+tatoeba.org #2245012 & #4226597 (CK & felvideki): A reggeli tálalva van.
 tatoeba.org #2245055 & #3900698 (CK & felvideki): Segítesz?
 tatoeba.org #2245061 & #4277831 (CK & bandeirante): Tudsz fordítani?
 tatoeba.org #2245069 & #4543999 (CK & bandeirante): Mindenhol gyertyák voltak.
@@ -1623,6 +1665,7 @@ tatoeba.org #2246009 & #4323317 (CK & bandeirante): Szükségem van rá.
 tatoeba.org #2246017 & #4674722 (CK & bandeirante): Műtétre van szükségem.
 tatoeba.org #2246030 & #7906081 (CK & jegaevi): Sosem fogadok.
 tatoeba.org #22463 & #4836052 (CK & bandeirante) (changed): A kijáratnál fizessen a pénztárnál.
+tatoeba.org #2246966 & #4068047 (Eldad & felvideki): A vállalatot ő alapította.
 tatoeba.org #2246988 & #1301744 (Amastan & Muelisto) (changed): Mit főzöl?
 tatoeba.org #2247029 & #10640194 (Amastan & felvideki): Mennyi kétszer kettő?
 tatoeba.org #2247258 & #13570678 (Hybrid & maaster): Még mindig együtt van a banda.
@@ -1652,11 +1695,13 @@ tatoeba.org #2247783 & #7883685 (CK & mraz): Készítek teát.
 tatoeba.org #2247871 & #8106021 (CK & jegaevi): Kipróbálom.
 tatoeba.org #2247900 & #4847157 (CK & Larson): Tanú vagyok.
 tatoeba.org #2247916 & #5794239 (CK & felvideki): Könyvelő vagyok.
+tatoeba.org #2247959 & #7881071 (CK & jegaevi): Elvagyok.
 tatoeba.org #2248007 & #5800311 (CK & felvideki): Öltözködöm.
 tatoeba.org #2248019 & #10520994 (CK & maaster): Felmegyek az emeletre.
 tatoeba.org #2248036 & #4729255 (CK & maaster): Börtönben vagyok.
 tatoeba.org #2248037 & #6053393 (CK & kiseva3): Szerelmes vagyok.
 tatoeba.org #2248058 & #7725099 (CK & felvideki): Hamarosan elmegyek.
+tatoeba.org #2248059 & #2211760 (CK & Aleksandro40): Holnap elutazom.
 tatoeba.org #2248061 & #7668017 (CK & felvideki): Elhagylak.
 tatoeba.org #2248103 & #12730173 (CK & kiseva33): Vacsorát készítek.
 tatoeba.org #2248128 & #4185796 (CK & Aleksandro40): Nem vagyok katolikus.
@@ -1783,6 +1828,7 @@ tatoeba.org #2258381 & #3897963 (_undertoad & Aleksandro40): Barna haja van.
 tatoeba.org #2258613 & #3687383 (_undertoad & alaptibor) (changed): Ő a kanadai kormány egy hivatalos képviselője.
 tatoeba.org #22587 & #7741986 (CK & jegaevi): Jó volt megismerni.
 tatoeba.org #2259313 & #7927782 (_undertoad & Aleksandro40): A magyarázat világos.
+tatoeba.org #2259663 & #4476200 (_undertoad & maaster): A parton napoztak.
 tatoeba.org #2259771 & #10971473 (_undertoad & H_Liliom): Hallottuk a templom harangjait.
 tatoeba.org #2259795 & #10971545 (_undertoad & H_Liliom): Körben ültünk.
 tatoeba.org #2260646 & #9171541 (Amastan & kiseva33): Dolgozol egyáltalán?
@@ -1803,6 +1849,7 @@ tatoeba.org #2266968 & #3792040 (_undertoad & gabci255): Korán kelek.
 tatoeba.org #2267088 & #5880069 (_undertoad & maaster): Jobban szeretem az egyszerű anyagokat.
 tatoeba.org #2267499 & #10023081 (_undertoad & Cabo): Belépés előtt kopogj!
 tatoeba.org #2267503 & #10976624 (_undertoad & H_Liliom): Vezess minket, hiszen te tudod az utat.
+tatoeba.org #2267505 & #11421166 (_undertoad & kiseva33) (changed): Tanuld meg beosztani az időt!
 tatoeba.org #2267575 & #2951706 (_undertoad & jingwumen): A legtöbb gyerek játékos.
 tatoeba.org #2267689 & #12913074 (_undertoad & kiseva33): Tegyél két takarót az ágyra.
 tatoeba.org #2267817 & #11391139 (_undertoad & kiseva33): Ez a szokás nagyon elterjedt.
@@ -1858,6 +1905,7 @@ tatoeba.org #2283736 & #4545554 (CK & juliusbear): Sikerült.
 tatoeba.org #2283742 & #2996677 (CK & Aleksandro40): Ez furcsa.
 tatoeba.org #2283743 & #5623275 (CK & felvideki): Nyitva van.
 tatoeba.org #2283744 & #3943273 (CK & felvideki): Ez tökéletes.
+tatoeba.org #2283758 & #4488012 (CK & bandeirante): Nem érettségiztem le.
 tatoeba.org #2283758 & #4488013 (CK & bandeirante) (changed): Nem fejeztem be a tanfolyamot.
 tatoeba.org #22844 & #2702998 (adjusting & Aleksandro40): Heten vagyunk.
 tatoeba.org #2288180 & #11355066 (CK & kiseva33): Folyton elfelejted befizetni a számlákat.
@@ -1889,6 +1937,7 @@ tatoeba.org #2303400 & #6578745 (Hybrid & juliusbear): A zivatarok félelmetesek
 tatoeba.org #2304 & #6717083 (CK & maaster): Jó üzlet.
 tatoeba.org #2304073 & #8994215 (CM & maaster): Vécén vagyok.
 tatoeba.org #2306578 & #4566177 (Hybrid & bandeirante): Vak vagy?
+tatoeba.org #2308116 & #4293790 (CK & bandeirante) (names changed): Hozzámehettem volna Tomihoz.
 tatoeba.org #2309276 & #4505366 (Hybrid & bandeirante): Már tudom.
 tatoeba.org #2311273 & #4358195 (CM & bandeirante): Ágyban vagyok.
 tatoeba.org #2312006 & #7756108 (thalitanjos & felvideki): Vettél paradicsomot?
@@ -1909,6 +1958,7 @@ tatoeba.org #2329616 & #8617067 (CK & maaster): Születésnapomra kaptam.
 tatoeba.org #2331582 & #7885218 (CK & mraz): Jó edzőm volt.
 tatoeba.org #2331652 & #2759073 (CK & Aleksandro40) (changed): Mindent ellenőrzésem alatt tartottam.
 tatoeba.org #2331834 & #9700319 (CK & kiseva33): Választanom kellett a csokoládé és a vanília között.
+tatoeba.org #23320 & #1589255 (Swift & Muelisto): Befejezzük a munkát, még ha az egész napunk is rámegy.
 tatoeba.org #2332094 & #4323272 (Sharaf78 & bandeirante): Megettem.
 tatoeba.org #2337359 & #10590249 (Hybrid & kiseva33): Adj hozzá egy teáskanál paprikát!
 tatoeba.org #2356194 & #8103097 (Hybrid & jegaevi): Lekapcsoltad a tűzhelyet?
@@ -1924,6 +1974,7 @@ tatoeba.org #2359592 & #4636072 (CK & bandeirante): Van munkám.
 tatoeba.org #2359901 & #11321091 (CK & kiseva33) (names changed): Tomot születése óta ismerem.
 tatoeba.org #2359905 & #8249064 (CK & felvideki): Régóta ismerlek.
 tatoeba.org #2359943 & #7010896 (CK & kiseva33): Haladtam valamennyit.
+tatoeba.org #2360206 & #4809829 (CK & Tammmasss): Megterveztem az utunkat.
 tatoeba.org #2360211 & #5596946 (CK & maaster): Van egy rakás ötletem.
 tatoeba.org #2360660 & #3765924 (CK & csabus) (changed): Nehezen alszom el.
 tatoeba.org #2360831 & #5321204 (CK & bandeirante): Úgy hallottam, hogy bébiszittert keresel.
@@ -1960,12 +2011,14 @@ tatoeba.org #2380432 & #6959553 (CK & kiseva33): Neked készítettem.
 tatoeba.org #2383 & #3499135 (CK & mraz): Hogyhogy nem jössz velünk?
 tatoeba.org #238511 & #4950089 (CK & maaster): A hibái ellenére szeretem őt.
 tatoeba.org #23859 & #4281088 (CK & Mofli): Oltsd el a tüzet!
+tatoeba.org #23865 & #2102320 (CM & cerige): A tűz éget.
 tatoeba.org #2387790 & #7427944 (CK & maaster): Huszonnégy órára van szükségem.
 tatoeba.org #2387839 & #8096730 (CK & jegaevi): Szükségem van az aláírásodra.
 tatoeba.org #238808 & #1571098 (CK & Trillian): A Holdon nincs élet.
 tatoeba.org #23884 & #7006719 (AlanF_US & H_Liliom): Nincsen füst tűz nélkül.
 tatoeba.org #238862 & #2207632 (CK & Aleksandro40): Hétfő van.
 tatoeba.org #238989 & #11312447 (CM & kiseva33) (changed): Az egészség a boldogság egyik fontos tényezője.
+tatoeba.org #2389913 & #7673831 (CK & felvideki): Felmondtam.
 tatoeba.org #2389927 & #4424463 (CK & bandeirante): Sok regényt olvastam.
 tatoeba.org #2390 & #6485630 (CK & kiseva33): Többször jött.
 tatoeba.org #2390855 & #2115690 (CK & Muelisto): Nagyon szeretlek.
@@ -2008,10 +2061,12 @@ tatoeba.org #2423 & #578234 (CK & Aleksandro40): Adtál borravalót?
 tatoeba.org #2423572 & #4515730 (CM & bandeirante): A pohár üres.
 tatoeba.org #24246 & #7847690 (CK & jegaevi): Sok bútorunk volt.
 tatoeba.org #2425764 & #3983857 (bionicboy & felvideki): Reggeliztél?
+tatoeba.org #2425764 & #8063867 (bionicboy & maaster): Megreggeliztél?
 tatoeba.org #242641 & #725215 (CK & Muelisto): Mára elég.
 tatoeba.org #242651 & #2977612 (CK & Muelisto): Ma másnapos vagyok.
 tatoeba.org #242751 & #5660408 (CK & maaster) (changed): Hú, nagyon rossz ma az idő!
 tatoeba.org #2427963 & #12474738 (CK & mraz): Tizenöt perc múlva ott leszek.
+tatoeba.org #242857 & #8338080 (CK & felvideki): Ma nem túlórázom.
 tatoeba.org #242881 & #5210423 (CK & maaster): Kánikula van ma.
 tatoeba.org #242886 & #3370574 (CK & okt01): Rettenetes ma a hőség.
 tatoeba.org #242969 & #694217 (CK & Aleksandro40): Ma nincs szél.
@@ -2055,6 +2110,7 @@ tatoeba.org #245694 & #3891311 (CK & maaster) (changed): Néhány gyerek játszi
 tatoeba.org #245968 & #4279680 (CK & Mofli): A gyerekek kockákkal játszanak.
 tatoeba.org #24599 & #7109699 (CM & maaster): Nagyjából hánykor?
 tatoeba.org #246104 & #4986268 (adjusting & mraz): A farkas ölte meg a bárányt.
+tatoeba.org #246182 & #8487560 (CK & Pandaa): Körbevezetlek a városban.
 tatoeba.org #246197 & #5387606 (CK & mraz): A városháza a város központjában van.
 tatoeba.org #246204 & #10135028 (CK & maaster): Nem jut eszembe.
 tatoeba.org #246222 & #4616023 (CK & juliusbear): Jól tippeltem.
@@ -2141,6 +2197,7 @@ tatoeba.org #251002 & #10553240 (CK & kiseva33): Az irodám az ötödik emeleten
 tatoeba.org #25108 & #7129428 (CK & maaster): Szabad megjegyeznem valamit?
 tatoeba.org #2510812 & #4098666 (Hybrid & bandeirante): Nehéz elképzelni.
 tatoeba.org #25111 & #7847699 (CK & jegaevi): Mi az ok?
+tatoeba.org #251144 & #4787601 (CK & bandeirante): A fényképezés a hobbim.
 tatoeba.org #25117 & #1059721 (CK & Mofli): Van terved?
 tatoeba.org #251191 & #2799420 (CK & jingwumen): A nagynénim öt gyereket felnevelt.
 tatoeba.org #251366 & #6712368 (CK & Muelisto): A nagyanyám vidéken él.
@@ -2191,8 +2248,11 @@ tatoeba.org #25359 & #3467366 (CK & Muelisto): Javítsd ki az aláhúzott szavak
 tatoeba.org #253768 & #4565303 (CK & juliusbear): Szeretem a vígjátékokat.
 tatoeba.org #2539378 & #10575669 (CK & kiseva33) (names changed): Tom vett három kilogramm almát.
 tatoeba.org #2539599 & #4070349 (CK & mraz): Ezt már százszor mondtad nekem.
+tatoeba.org #2540023 & #8104281 (CK & jegaevi): A falakat világosbarnára festették.
 tatoeba.org #254041 & #5792501 (CK & maaster): Felvettem a nadrágom.
 tatoeba.org #2540440 & #10626606 (CK & kiseva33): Három órába telik eljutni oda.
+tatoeba.org #2540890 & #4863671 (CK & felvideki): Bocsánat, elismételné?
+tatoeba.org #2540898 & #11312533 (CK & kiseva33): Felmondom a tanári állásom.
 tatoeba.org #2541270 & #3580606 (CK & Tarsolyos): Félreértés történt.
 tatoeba.org #2541797 & #6287374 (CK & kiseva33): Bocsi, nem hallottalak.
 tatoeba.org #2541828 & #12697726 (CK & kiseva33): Nem csodálkozom, hogy ezt hallom.
@@ -2213,10 +2273,12 @@ tatoeba.org #254358 & #7983334 (CK & mraz): Látom a hegycsúcsot.
 tatoeba.org #2543927 & #5992413 (CK & Aleksandro40): Nincs mosogatógépünk.
 tatoeba.org #2543975 & #9509317 (CK & kiseva33) (names changed): Tom egy kukacot tett a horogra.
 tatoeba.org #25441 & #6956487 (CK & H_Liliom): Zenét hallok.
+tatoeba.org #2544191 & #8805727 (CK & felvideki): Majd visszahívlak.
 tatoeba.org #2544251 & #4422054 (CK & bandeirante): Azonnal elintézem.
 tatoeba.org #2544537 & #4399108 (CK & bandeirante) (names changed): Tom levette az esőkabátját.
 tatoeba.org #2544541 & #4399116 (CK & bandeirante) (names changed): Tom leült a padra.
 tatoeba.org #2544555 & #4399146 (CK & bandeirante) (names changed): Tom a képernyőre mutatott.
+tatoeba.org #2544620 & #5781584 (CK & maaster): Csökkentették az áraikat.
 tatoeba.org #2544927 & #4410472 (CK & bandeirante) (names changed): Tom nélkül nem megyek.
 tatoeba.org #2544981 & #9763694 (CK & felvideki): A múlt héten betöltöttem a harmincat.
 tatoeba.org #2545021 & #7851796 (CK & jegaevi): Kölcsönvehetném a vonalzódat?
@@ -2224,10 +2286,12 @@ tatoeba.org #2545079 & #4452894 (CK & pernilla8): Harminc alkalmazottunk van.
 tatoeba.org #2545139 & #4414369 (CK & bandeirante) (names changed): Tom jelezte Marynek, hogy várjon.
 tatoeba.org #2545272 & #4292635 (CK & bandeirante): Én vagyok az autós.
 tatoeba.org #2545388 & #7548491 (CK & felvideki): A repülőtérre megyek.
+tatoeba.org #254541 & #2465596 (CK & Muelisto): El akartam olvasni a krimit.
 tatoeba.org #2545646 & #10796025 (CK & Polgar1): Természetesen igaza van.
 tatoeba.org #2545684 & #3324666 (CK & mraz) (names changed): Mi volt Tom reakciója?
 tatoeba.org #2545812 & #7345632 (CK & H_Liliom) (names changed): Tom kiszállt a kádból.
 tatoeba.org #2545845 & #4569087 (CK & bandeirante): Üres volt a kuka.
+tatoeba.org #2546074 & #2696318 (CK & tommg): Visszamegyek és elhozom.
 tatoeba.org #2546299 & #4380002 (CK & bandeirante) (changed): Új szomszédunk van.
 tatoeba.org #2546300 & #4380004 (CK & bandeirante): Nincs szükségünk létrára.
 tatoeba.org #2546391 & #3115218 (CK & mraz) (names changed): Tom kereste a golyóstollát.
@@ -2315,6 +2379,7 @@ tatoeba.org #2549631 & #4577544 (CK & bandeirante): Pakold össze a holmidat.
 tatoeba.org #2549632 & #7098500 (CK & maaster) (changed): Ez veszélyt rejt magában.
 tatoeba.org #2549662 & #4121125 (CK & felvideki): Sokat utazom.
 tatoeba.org #2549666 & #9713495 (CK & Cabo): Utálom a sárgarépát.
+tatoeba.org #254971 & #4425074 (CK & bandeirante): Abbahagytam a dohányzást.
 tatoeba.org #2549717 & #4847657 (CK & maaster): Bár tudnám!
 tatoeba.org #2549717 & #8446302 (CK & maaster): Bárcsak tudnám!
 tatoeba.org #2549727 & #4674707 (CK & bandeirante): Hitelre van szükségem.
@@ -2339,6 +2404,7 @@ tatoeba.org #255003 & #4702025 (CK & bandeirante): Legyőztem sakkban.
 tatoeba.org #255034 & #4565311 (CK & juliusbear): Szeretem a csokoládét.
 tatoeba.org #255080 & #4562417 (CK & juliusbear): Szeretem a teniszt.
 tatoeba.org #255093 & #4562420 (adjusting & juliusbear): Teniszezem.
+tatoeba.org #255121 & #4045061 (CK & Muelisto): Nem nézek televíziót.
 tatoeba.org #255222 & #2323944 (CK & Muelisto): Nekem teljesen mindegy.
 tatoeba.org #255228 & #2413519 (CK & Muelisto): Mindkettő tetszik.
 tatoeba.org #255250 & #3790596 (CK & Muelisto): Magányos vagyok.
@@ -2361,6 +2427,8 @@ tatoeba.org #2561317 & #2685311 (Hybrid & Aleksandro40): Ki a következő?
 tatoeba.org #256144 & #7681225 (CK & maaster): Mákom volt.
 tatoeba.org #256155 & #5844893 (CK & Aleksandro40) (changed): Eladó vagyok.
 tatoeba.org #256251 & #8239982 (CK & felvideki) (changed): Az állomástól 200 méterre lakom.
+tatoeba.org #256339 & #699302 (CK & Aleksandro40): Zenehallgatás közben gyakran tanulok.
+tatoeba.org #2563400 & #4968115 (CM & maaster): Én képviseltem a hazámat.
 tatoeba.org #256348 & #3474012 (CK & pernilla8) (changed): Albérletben lakom.
 tatoeba.org #2564244 & #7718822 (CM & felvideki): Kint voltam.
 tatoeba.org #2564749 & #7953697 (Hybrid & maaster): Pánikra semmi szükség.
@@ -2369,6 +2437,7 @@ tatoeba.org #256490 & #3763010 (CK & felvideki): Hazamentem.
 tatoeba.org #25652 & #1653897 (CK & Muelisto): A király irányította az országot.
 tatoeba.org #2566220 & #7353517 (VirtuOZ & H_Liliom): Ez a gyémánt hamis.
 tatoeba.org #256726 & #4278855 (CK & Mofli): Nővér vagyok.
+tatoeba.org #2568556 & #4901850 (Hybrid & Tammmasss): Gyors a kiszolgálás.
 tatoeba.org #2569072 & #8333998 (VirtuOZ & felvideki): Mit csinálsz mostanában?
 tatoeba.org #256959 & #7030300 (CM & kiseva33): Jó viszonyban vagyok a szomszédokkal.
 tatoeba.org #256982 & #3254400 (CK & mraz): Megyek a bankba.
@@ -2387,9 +2456,11 @@ tatoeba.org #2577245 & #7880751 (CM & maaster): Te felhasználtál engem.
 tatoeba.org #25776 & #7446373 (CK & H_Liliom): A ceruzám leesett az asztalom széléről.
 tatoeba.org #25783 & #7968141 (CK & maaster): Beszélj hát!
 tatoeba.org #25783 & #7968143 (CK & maaster): Na, beszélj!
+tatoeba.org #257902 & #5053650 (CK & bandeirante): Nem szeretem összekeverni az üzletet és a szórakozást.
 tatoeba.org #258113 & #3596257 (CK & Tarsolyos): Ritkán járok moziba.
 tatoeba.org #258206 & #2195593 (CK & Aleksandro40): Tudok biciklizni.
 tatoeba.org #258249 & #4464228 (CM & maaster): Az egészségem érdekében csináltam ezt.
+tatoeba.org #258260 & #4464266 (CK & maaster): Nem vagyok elégedett az angoltudásommal.
 tatoeba.org #2582714 & #10568694 (MethodGT & maaster): Három fa áll az udvaron.
 tatoeba.org #258309 & #5664624 (CK & maaster): Büszke a fiára.
 tatoeba.org #2583378 & #7024878 (VirtuOZ & kiseva33): Ugyanúgy gondolkodunk.
@@ -2406,6 +2477,7 @@ tatoeba.org #2586818 & #7757114 (CM & H_Liliom) (changed): Ez rossznak tűnik.
 tatoeba.org #258713 & #1297455 (CK & szaby78): Nevettem.
 tatoeba.org #258752 & #2050015 (CK & Muelisto): Meg kell változtatnom az étrendemet?
 tatoeba.org #258783 & #1044440 (CK & foolzizz): Egy új sütőt akarok.
+tatoeba.org #258902 & #9291828 (adjusting & kiseva33): Szeretek krimit olvasni.
 tatoeba.org #259069 & #3986448 (CK & felvideki): Tanító vagyok.
 tatoeba.org #2591009 & #7852822 (CK & jegaevi): Hogyha tényleg tudni akarod, csak annyit kell tenned, hogy megkérdezed.
 tatoeba.org #259117 & #3513845 (CK & mraz): Olyan erős vagyok, mint azelőtt.
@@ -2484,6 +2556,7 @@ tatoeba.org #2644881 & #12742242 (CK & kiseva33) (names changed): Tom egyenruhá
 tatoeba.org #264495 & #1058033 (CK & Mofli): Nincs biciklim.
 tatoeba.org #264497 & #10554305 (CK & Cabo): Van bringád?
 tatoeba.org #2645042 & #7456526 (CK & felvideki): Ez a te felelősséged.
+tatoeba.org #2645062 & #4292542 (CK & bandeirante): Ebbe soha nem fogok belemenni.
 tatoeba.org #2645190 & #9129848 (CK & kiseva33): Hánykor indul a géped?
 tatoeba.org #2645519 & #8555676 (CK & Wydy99): Hogyan kommunikálnak?
 tatoeba.org #2645545 & #4624010 (CK & bandeirante): Mindketten éhesek.
@@ -2497,6 +2570,7 @@ tatoeba.org #2646020 & #4380874 (CK & bandeirante): Egyikünk sem gyáva.
 tatoeba.org #2646042 & #10583476 (CK & kiseva33): Ez a te felszerelésed?
 tatoeba.org #2646049 & #4559815 (CK & bandeirante): Már nem vagyok hajléktalan.
 tatoeba.org #2646087 & #9250861 (CK & maaster): Ráérünk?
+tatoeba.org #2646089 & #4380890 (CK & bandeirante): A vacsora tálalva.
 tatoeba.org #2646222 & #6053121 (CK & kiseva3): Mik a hobbijaid?
 tatoeba.org #2646232 & #4368018 (CK & bandeirante): Párszor már találkoztunk.
 tatoeba.org #2646379 & #4893080 (CK & maaster) (names changed): Tomi sincs itt.
@@ -2577,6 +2651,7 @@ tatoeba.org #265233 & #13626882 (CK & maaster): Mi történt tulajdonképpen?
 tatoeba.org #265297 & #4653863 (edelyn90 & Muelisto): Elégtelen a fény a fotózáshoz.
 tatoeba.org #265297 & #4653865 (edelyn90 & Muelisto): Nincs elég fény a fotózáshoz.
 tatoeba.org #265374 & #640475 (CK & Aleksandro40): Hol van az elnök?
+tatoeba.org #265472 & #3730877 (Dejo & gabci255): Elviszlek.
 tatoeba.org #2654806 & #3879061 (CK & mraz): Van szótárad?
 tatoeba.org #265623 & #1058296 (CK & Mofli): Autóra spórolok.
 tatoeba.org #265623 & #3593529 (CK & Aleksandro40): Autóra gyűjtök.
@@ -2592,6 +2667,7 @@ tatoeba.org #266415 & #4120324 (CM & Aleksandro40) (changed): A szombat a hét h
 tatoeba.org #266423 & #12784569 (CK & kiseva33): Menjünk diszkóba a hétvégén?
 tatoeba.org #266425 & #7895126 (CK & mraz): Menjünk túrázni a hétvégén.
 tatoeba.org #266506 & #676499 (CM & szaby78): December az év utolsó hónapja.
+tatoeba.org #2667567 & #4716626 (CK & maaster): Megittam a bort.
 tatoeba.org #26676 & #8088863 (CK & maaster): Esős napunk van.
 tatoeba.org #266790 & #686960 (CK & debian2007): Kifelé!
 tatoeba.org #266856 & #7556402 (CK & felvideki): Hívj fel, mielőtt elmész.
@@ -2613,6 +2689,7 @@ tatoeba.org #268292 & #732722 (CK & Aleksandro40): Mikor kezdődik a show?
 tatoeba.org #268357 & #11313149 (CK & kiseva33): Levehetem a kabátomat?
 tatoeba.org #2684322 & #3414864 (CK & mraz): Ebben a gyárban dolgoztam.
 tatoeba.org #2684410 & #2684420 (CH & mraz): Énekesnő akart lenni.
+tatoeba.org #268463 & #9296870 (CK & kiseva33): Nincs kedvem viccelődni.
 tatoeba.org #26856 & #2997935 (CK & Muelisto): Úgy sejtem, hogy esni fog.
 tatoeba.org #268570 & #1471531 (CK & Muelisto): Minden növénynek vízre és fényre van szüksége.
 tatoeba.org #2685785 & #4462414 (Joseph & maaster): A repülőgép készen áll.
@@ -2640,6 +2717,7 @@ tatoeba.org #269800 & #3666029 (CK & blaznivy) (changed): Elfelejtettem hozni a 
 tatoeba.org #269835 & #3666054 (Vortarulo & blaznivy): Van személyid?
 tatoeba.org #2698873 & #8342211 (WestofEden & Pandaa): Heti kétszer jön ide.
 tatoeba.org #269904 & #4269194 (CM & Mofli): Két fülünk van.
+tatoeba.org #269932 & #8990568 (CM & bandeirante): Semmit nem nyersz azzal, ha leszólsz másokat.
 tatoeba.org #270275 & #2579952 (CK & Muelisto): Az ember az egyetlen állat, amely beszélni tud.
 tatoeba.org #270304 & #4547204 (CK & bandeirante): Minden ember egyenlő.
 tatoeba.org #270580 & #6903243 (CK & maaster) (changed): Csodás az élet.
@@ -2691,6 +2769,7 @@ tatoeba.org #2723884 & #5309489 (CM & dajkalaszlo) (changed): Tetszenek a színe
 tatoeba.org #272494 & #7296214 (CK & H_Liliom): Hol van a jegypénztár?
 tatoeba.org #27254 & #3771265 (CK & felvideki): Hol van a legközelebbi patika?
 tatoeba.org #272555 & #4748571 (CK & maaster): Ki csinálta a hóembert?
+tatoeba.org #272961 & #4630782 (CK & maaster): A tanár összekeverte a nevünket.
 tatoeba.org #273002 & #7741059 (CK & jegaevi): A tanár felírta a nevét a táblára.
 tatoeba.org #2730924 & #4575977 (Hybrid & Emerilda): A villa piszkos.
 tatoeba.org #2731710 & #9156893 (sharptoothed & Cabo): Elrejtettem valahová.
@@ -2770,6 +2849,7 @@ tatoeba.org #2784255 & #5222890 (robbieheslop & felvideki): Nagyon elegáns vagy
 tatoeba.org #2784302 & #10974108 (sharptoothed & H_Liliom): Próbáld meg sorrendbe rakni ezeket a papírokat!
 tatoeba.org #278464 & #12755932 (CK & maaster): Alul fogd!
 tatoeba.org #27849 & #4401191 (CK & maaster): Elmesélek neked egy sztorit.
+tatoeba.org #27849 & #7669769 (CK & Aleksandro40): Elmesélek egy történetet.
 tatoeba.org #278519 & #1823211 (CK & Muelisto): A negyedik hónapot áprilisnak nevezik.
 tatoeba.org #278579 & #4921843 (CK & felvideki): Van egy javaslatom.
 tatoeba.org #278655 & #8487563 (CK & Pandaa): Két rabló tört be a boltba.
@@ -2790,6 +2870,7 @@ tatoeba.org #2793106 & #7899496 (CK & jegaevi): A mandarin kisebb, mint a naranc
 tatoeba.org #2793114 & #5883474 (CK & maaster): Nagyon drága a málna.
 tatoeba.org #279363 & #4443899 (sacredceltic & mraz): Nézd meg a számot a telefonkönyvben.
 tatoeba.org #2793987 & #4559846 (Hybrid & bandeirante) (changed): Új frizurám van.
+tatoeba.org #2794746 & #7431939 (CK & H_Liliom): Segítesz majd nekem bepakolni a bőröndömet?
 tatoeba.org #2795798 & #3401845 (CM & bandeirante): Hála Istennek!
 tatoeba.org #279585 & #1452522 (CK & Aleksandro40): Ne kiabálj!
 tatoeba.org #27960 & #10551878 (CK & kiseva33): Az orvos megvizsgálta a torkom.
@@ -2805,6 +2886,7 @@ tatoeba.org #280203 & #4329785 (CK & bandeirante): Fogd meg!
 tatoeba.org #2802889 & #7446377 (patgfisher & H_Liliom): Nem tudok önálló döntést hozni.
 tatoeba.org #2803104 & #3795096 (Dejo & juliusbear): Bármire képes.
 tatoeba.org #280393 & #4565349 (CK & juliusbear): Eltévedtél?
+tatoeba.org #280509 & #3646246 (CM & alaptibor): Mi a specialitásod?
 tatoeba.org #2805165 & #10854357 (patgfisher & H_Liliom): Tegnap nagyon hideg volt, úgyhogy otthon maradtam.
 tatoeba.org #280576 & #598049 (CK & szaby78): Ön egyedülálló?
 tatoeba.org #2805893 & #3675490 (CK & mraz): Szereti az állatokat.
@@ -2868,6 +2950,7 @@ tatoeba.org #284815 & #3385160 (CK & gmed): Nincs gyermeke.
 tatoeba.org #285212 & #8501888 (CM & Wydy99): A haragja érthető.
 tatoeba.org #28568 & #4552093 (CK & juliusbear): Beteg lettem.
 tatoeba.org #2857211 & #10858136 (patgfisher & H_Liliom): - Ettél már eredeti magyar gulyást? - Nem, de nagyon szeretnék.
+tatoeba.org #2862022 & #4432496 (Amastan & maaster) (names changed): Tom megijesztett.
 tatoeba.org #2862873 & #3639654 (rsankarpillai & Tarsolyos): Régen találkoztunk.
 tatoeba.org #2862873 & #5649333 (rsankarpillai & felvideki): Rég nem láttalak.
 tatoeba.org #286296 & #1351201 (CK & Muelisto): A viselkedése időnként különös.
@@ -2898,6 +2981,7 @@ tatoeba.org #2883594 & #6948522 (AlanF_US & maaster): Elindult az autó.
 tatoeba.org #2883595 & #6948524 (AlanF_US & maaster) (changed): Leállt az autó.
 tatoeba.org #288449 & #4318589 (CK & bandeirante): Kivett egy napot.
 tatoeba.org #2884557 & #10545044 (CK & maaster): Amatőrök ezek.
+tatoeba.org #288533 & #9462114 (CK & maaster) (changed): Márciusban kijárja az iskolát.
 tatoeba.org #288560 & #9949911 (CK & Cabo): Negyven körül van.
 tatoeba.org #288577 & #4873126 (CK & felvideki): Ötven dollárja volt.
 tatoeba.org #2887054 & #9160703 (CK & kiseva33) (names changed): Tom bezárta a csomagtartót.
@@ -2949,6 +3033,7 @@ tatoeba.org #2895169 & #6635383 (AlanF_US & juliusbear): Mely nyelveken beszéls
 tatoeba.org #289543 & #4349119 (CK & bandeirante): Régen szerette.
 tatoeba.org #2897032 & #9999142 (megamanenm & maaster): Hívj fel néha!
 tatoeba.org #2897033 & #10611630 (megamanenm & kiseva33): Hívj fel időnként!
+tatoeba.org #289763 & #2716554 (CK & Aleksandro40): Ő képviselte az osztályát az összejövetelen.
 tatoeba.org #289776 & #4565370 (CK & juliusbear): Megfordult.
 tatoeba.org #289805 & #7354496 (CK & H_Liliom): Kivett egy érmét a zsebéből.
 tatoeba.org #289927 & #3978970 (CK & maaster): Tavaly augusztusban jött vissza.
@@ -2966,6 +3051,7 @@ tatoeba.org #290768 & #7852958 (CK & jegaevi): Örökbe fogadta az árvát.
 tatoeba.org #290850 & #4348992 (CK & bandeirante): Elfogadta az állást.
 tatoeba.org #2909062 & #4425082 (CK & bandeirante): Földrajzot tanítok.
 tatoeba.org #2909490 & #9810186 (CK & felvideki): Csak ötvenen jöttek el.
+tatoeba.org #291122 & #6091112 (CK & Szatemp): Nem engedték őt beiratkozni a főiskolára.
 tatoeba.org #291130 & #4565385 (CK & juliusbear): Megölte őt.
 tatoeba.org #2912505 & #9247642 (CK & kiseva33): Hány főből áll a személyzeted?
 tatoeba.org #291381 & #6046151 (CM & kiseva3): Sorban állt.
@@ -3023,6 +3109,7 @@ tatoeba.org #294286 & #7906403 (CK & mraz) (changed): Hazament, anélkül hogy s
 tatoeba.org #2943081 & #10146326 (CK & Cabo) (changed): Nyár a kedvenc évszakom.
 tatoeba.org #29440 & #4552096 (CK & juliusbear): Tartsd a kötelet!
 tatoeba.org #2944128 & #2297059 (CK & Farkas): Váltsunk témát!
+tatoeba.org #294451 & #2395733 (CK & tommg): Lefényképezte a családot.
 tatoeba.org #294460 & #4047734 (CK & maaster) (changed): A jövedelme elégséges, hogy eltartsa a családját.
 tatoeba.org #294473 & #12732396 (CK & kiseva33): Ő tudós.
 tatoeba.org #294485 & #7323531 (CK & H_Liliom): Énekelt, miközben dolgozott.
@@ -3046,6 +3133,7 @@ tatoeba.org #295297 & #4565396 (CK & juliusbear): Ő erős.
 tatoeba.org #295303 & #4565398 (CK & juliusbear): Erősnek látszik.
 tatoeba.org #2953068 & #7947723 (CK & jegaevi): Csak egy pletyka volt.
 tatoeba.org #2953069 & #4369537 (CK & bandeirante): Csak egy gondolat volt.
+tatoeba.org #2953284 & #4476210 (CK & maaster): Egyesek napoztak, mások úsztak.
 tatoeba.org #2953333 & #618292 (CK & Muelisto): Ez teljesen értelmetlen.
 tatoeba.org #295346 & #3190540 (CK & mraz): Ő tanár.
 tatoeba.org #2953629 & #4832523 (CK & Larson): Van közös barátunk.
@@ -3054,6 +3142,7 @@ tatoeba.org #2953718 & #11475938 (CK & kiseva33): Orvosi felszerelésre van szü
 tatoeba.org #2953762 & #4369548 (CK & bandeirante): Visszaadtuk a pénzt.
 tatoeba.org #295391 & #3745250 (CM & Aleksandro40) (changed): A hátán feküdt és fölfelé nézett az égre.
 tatoeba.org #2953917 & #10645971 (CK & kiseva33): Egy csoportban vagyunk, igaz?
+tatoeba.org #2954177 & #8149078 (CK & Pandaa) (changed): Mikor érettségiztél?
 tatoeba.org #2954411 & #7914945 (CK & maaster): Mehetsz elsőnek.
 tatoeba.org #2954491 & #5584389 (CK & maaster): Fölösleges aggódnod.
 tatoeba.org #2954496 & #6704442 (CK & maaster): Elfelejtetted megemlíteni.
@@ -3075,8 +3164,10 @@ tatoeba.org #2961517 & #7062467 (meerkat & H_Liliom): Mit tanulsz ebben a félé
 tatoeba.org #296209 & #5900733 (mamat & juliusbear): Visszanézett.
 tatoeba.org #296355 & #1578552 (CK & PajerBoro): Rosszul viselkedett.
 tatoeba.org #296376 & #4545607 (CK & juliusbear): Megadta magát.
+tatoeba.org #2966113 & #10875611 (patgfisher & H_Liliom): Lefényképeznél?
 tatoeba.org #296698 & #698437 (CM & szaby78): Még egyszer megpróbálta, de hiába.
 tatoeba.org #2967915 & #10875647 (patgfisher & H_Liliom): Határozatlanok. Nem tudják, mit akarnak.
+tatoeba.org #297123 & #697596 (CK & szaby78): Rászólt a gyerekeire, hogy ne csapjanak akkora zajt.
 tatoeba.org #29717 & #4314079 (CK & Aleksandro40): Hol van a mosoda?
 tatoeba.org #297172 & #11538582 (CK & kiseva33): Polgármesternek választották.
 tatoeba.org #29721 & #4683300 (CK & maaster): Hozok ebédet.
@@ -3225,6 +3316,7 @@ tatoeba.org #306120 & #4565460 (CK & juliusbear): Ők birkózók.
 tatoeba.org #306215 & #4949764 (CM & maaster) (changed): Egy szinttel alattunk laknak.
 tatoeba.org #306242 & #4181368 (CK & felvideki): Házat építenek.
 tatoeba.org #306281 & #4595467 (CK & Tammmasss): Megbeszéltek egy találkozót.
+tatoeba.org #3066281 & #7748683 (CK & jegaevi) (names changed): Tom visszatette a könyvet a polcra.
 tatoeba.org #306737 & #4565468 (CK & juliusbear): Ismernek bennünket.
 tatoeba.org #306757 & #8752930 (CK & Pandaa): Időre felépült a híd.
 tatoeba.org #306808 & #10311541 (CK & maaster) (changed): Fűben feküdtek.
@@ -3261,6 +3353,7 @@ tatoeba.org #309703 & #4449524 (CK & Muelisto): Az apja kitűnő zongorista.
 tatoeba.org #3097132 & #5998728 (CK & kiseva3): Ez a farm már generációk óta a családunkhoz tartozik.
 tatoeba.org #3097162 & #5415584 (CK & maaster) (names changed): Múlt nyáron Tomi egy gazdaságban dolgozott.
 tatoeba.org #309734 & #9766480 (CM & maaster): A dombon van a villája.
+tatoeba.org #309832 & #2732726 (CK & Muelisto): A zenehallgatás az egyetlen öröme.
 tatoeba.org #309992 & #5819630 (CK & felvideki): Matematikát tanul.
 tatoeba.org #310080 & #7047222 (CK & H_Liliom): Az ötvenes években született.
 tatoeba.org #310113 & #646087 (CK & mraz): Húsz cigarettát szív el naponta.
@@ -3304,7 +3397,9 @@ tatoeba.org #312533 & #584238 (CK & Muelisto): Elhatározta, hogy orvos lesz.
 tatoeba.org #312538 & #4441270 (CK & Muelisto): Támogatja a családját.
 tatoeba.org #3125720 & #9354122 (Hybrid & kiseva33): Lehetnél kicsit konkrétabb?
 tatoeba.org #31264 & #5760008 (CK & felvideki): Kérsz még?
+tatoeba.org #3126561 & #8011284 (CK & jegaevi) (names changed): Miért ilyen ellenszenves számodra Tom?
 tatoeba.org #31269 & #1476420 (CK & Muelisto): Azt hiszem, még nézelődök egy kicsit.
+tatoeba.org #312764 & #7871739 (CK & jegaevi): Hozzáment egy zenészhez.
 tatoeba.org #312850 & #4420821 (CK & Muelisto): Elment haza.
 tatoeba.org #3128957 & #7023941 (Theocracy & kiseva33): Közös az érdeklődésünk.
 tatoeba.org #312911 & #4565491 (CK & juliusbear): Virágokat szedett.
@@ -3371,6 +3466,7 @@ tatoeba.org #3155748 & #4292641 (CK & bandeirante) (names changed): Tom betette 
 tatoeba.org #315634 & #5593503 (CK & Aleksandro40): Sok értékes könyve van.
 tatoeba.org #315637 & #8106134 (CK & jegaevi): Legfeljebb tizennyolc éves.
 tatoeba.org #31564 & #5377232 (CM & maaster): Még egy kör?
+tatoeba.org #3156598 & #10893526 (patgfisher & H_Liliom) (names changed): Tom nem tudta feldolgozni a történteket.
 tatoeba.org #315684 & #4441061 (CK & Muelisto): Ő egyetemi hallgató.
 tatoeba.org #315788 & #2112168 (mamat & Muelisto): Tisztázta, hogy miért késett.
 tatoeba.org #315842 & #2196632 (CK & Muelisto): Nem tetszett neki a városi élet.
@@ -3398,11 +3494,15 @@ tatoeba.org #3170516 & #10573433 (CK & kiseva33): Kérsz egy pohár fehérbort?
 tatoeba.org #3170534 & #7899514 (CK & jegaevi) (names changed): Tom ajkai kékek.
 tatoeba.org #3170548 & #7900074 (CK & jegaevi) (names changed): Tom egy sötétkék öltönyt viselt.
 tatoeba.org #3170600 & #7900088 (CK & jegaevi) (names changed): Tom világoskékre festette a plafont.
+tatoeba.org #317062 & #4152352 (CK & Aleksandro40): Hetenként egyszer eljár moziba.
+tatoeba.org #3170637 & #7900094 (CK & jegaevi) (names changed): Tom átadott Marynek egy kék mappát.
 tatoeba.org #3170698 & #7899536 (CK & jegaevi) (names changed): Mary rózsaszín blúzt viselt.
 tatoeba.org #3171003 & #3656003 (CK & Tarsolyos): Mikor kapunk fizetést?
 tatoeba.org #3171015 & #4329546 (CK & bandeirante): Átgondoljuk.
 tatoeba.org #3171136 & #10370916 (CK & Polgar1) (names changed): Tom szerény volt.
+tatoeba.org #3171233 & #4424887 (CK & bandeirante) (names changed): Tom eljöhet.
 tatoeba.org #3171269 & #4068069 (CK & felvideki) (names changed): Tom nem sovány.
+tatoeba.org #3171430 & #4264578 (CK & maaster) (names changed): Tomi három éve diplomázott a főiskolán.
 tatoeba.org #317194 & #7949609 (CK & jegaevi): Vonzó szeme van.
 tatoeba.org #31723 & #3455383 (CK & pernilla8): Próbáld újra!
 tatoeba.org #3172311 & #3972255 (CK & maaster): Megtarthatom?
@@ -3415,6 +3515,7 @@ tatoeba.org #3172408 & #8179451 (CK & pernilla8): Kétnyelvű vagy?
 tatoeba.org #3172412 & #8501990 (CK & Wydy99): Sportos vagy?
 tatoeba.org #3172817 & #4329549 (CK & bandeirante) (changed): Kiderítjük az igazságot.
 tatoeba.org #317304 & #604593 (CK & szaby78): Gazdag családba született és jó nevelést kapott.
+tatoeba.org #317391 & #3279768 (CK & bandeirante): Megfőzte a tojásokat.
 tatoeba.org #317439 & #9991725 (Swift & maaster): Jól főz.
 tatoeba.org #3174750 & #7094924 (CK & maaster) (names changed): Tomi megőrizte a levelet.
 tatoeba.org #317518 & #8103089 (CK & jegaevi) (changed): Folytatta a beszédet.
@@ -3431,7 +3532,9 @@ tatoeba.org #317979 & #4423595 (CK & bandeirante): Láttam egy repülőt.
 tatoeba.org #317979 & #4732320 (CK & felvideki): Láttam egy repülőgépet.
 tatoeba.org #318001 & #719432 (CK & Muelisto): A repülés az utazás leggyorsabb módja.
 tatoeba.org #318005 & #1851360 (CK & Goldoon): Utaztál már repülővel?
+tatoeba.org #318043 & #2109959 (CK & Aleksandro40): A repülőgép bombákat szórt a városra.
 tatoeba.org #3181123 & #4822369 (CK & bandeirante) (changed): Beszéltünk erről.
+tatoeba.org #3181153 & #4329585 (CK & bandeirante): Már átbeszéltük.
 tatoeba.org #318167 & #3882934 (CK & felvideki): Hol van a múzeum?
 tatoeba.org #3181977 & #10929675 (CK & LSanya) (names changed): Tom az, akiről beszéltem.
 tatoeba.org #318205 & #7849319 (CK & jegaevi): Folyik az orrom.
@@ -3444,6 +3547,7 @@ tatoeba.org #3185028 & #9408306 (CK & kiseva33): Maradj, ameddig csak akarsz!
 tatoeba.org #3185801 & #3930233 (CK & felvideki) (changed): Figyelmet kérek!
 tatoeba.org #3185817 & #4323576 (CK & bandeirante) (names changed): Tom kifizette a lakbért?
 tatoeba.org #3186583 & #3186585 (piterkeo & mraz): Szeretem a pillangókat.
+tatoeba.org #319081 & #4173901 (CK & mraz): Apám abbahagyta a dohányzást.
 tatoeba.org #319082 & #7450158 (CK & Muelisto) (changed): Apám otthon lustálkodik.
 tatoeba.org #319168 & #1340230 (CK & Muelisto): Apám meghalt, mielőtt megszülettem.
 tatoeba.org #319259 & #8504469 (CM & Pandaa) (changed): Apám átalakította a garázst dolgozószobává.
@@ -3475,12 +3579,15 @@ tatoeba.org #320200 & #692746 (CK & debian2007): A rizs ára csökkent.
 tatoeba.org #320369 & #3191247 (CK & Aleksandro40): Szólj hozzám!
 tatoeba.org #320383 & #4567743 (CK & juliusbear): Maradj kapcsolatban!
 tatoeba.org #3205318 & #11035220 (patgfisher & H_Liliom): Parancsra cselekedett.
+tatoeba.org #320653 & #3189886 (CK & mraz): Édesanyám megkóstolta a tejet.
 tatoeba.org #32071 & #4552116 (CK & juliusbear): Undorító vagy!
 tatoeba.org #320720 & #606856 (CK & szaby78): Édesanyám folyóiratot olvas.
+tatoeba.org #320781 & #800620 (CK & scipyo): Az anyukám levitt a parkba.
 tatoeba.org #3209833 & #3769035 (Dreamk33 & felvideki): Fordítsd le ezt a szöveget!
 tatoeba.org #321124 & #4323560 (CK & bandeirante): Vedd le a sapkádat.
 tatoeba.org #321160 & #8217015 (CK & Cabo): Írd le, mielőtt elfelejted.
 tatoeba.org #321497 & #6573102 (CK & maaster): Szeretsz?
+tatoeba.org #32161 & #8503293 (CM & maaster): Leszólta mindenki a véleményemet.
 tatoeba.org #321679 & #581873 (CK & szaby78): Szeretek kosárlabdázni.
 tatoeba.org #321689 & #2255884 (CK & Aleksandro40): Még sosem ettem mangót.
 tatoeba.org #321715 & #9666020 (CK & Cabo): Doktor akarok lenni.
@@ -3490,6 +3597,7 @@ tatoeba.org #321846 & #673127 (CK & Muelisto): Van egy szótáram.
 tatoeba.org #321897 & #8321386 (CK & jegaevi): Nyomás alatt dolgozom legjobban.
 tatoeba.org #321940 & #4311602 (CK & mraz): Zongorán kísértem.
 tatoeba.org #321985 & #3380747 (CK & gmed): Én is.
+tatoeba.org #322096 & #2714455 (Swift & Muelisto): Olvasás közben elaludtam.
 tatoeba.org #322128 & #9826905 (CK & Cabo): Valóban szeretsz?
 tatoeba.org #322153 & #3467649 (CK & Mofli): Igaz?
 tatoeba.org #322167 & #5403937 (CK & maaster): Szörnyen sajnálom!
@@ -3502,6 +3610,7 @@ tatoeba.org #322429 & #12727020 (Swift & kiseva33): Mindennap megyek a városi u
 tatoeba.org #3224692 & #3215737 (CM & mraz): Ez a valóság.
 tatoeba.org #32263 & #3154293 (CK & Aleksandro40): A méhek mézet készítenek.
 tatoeba.org #3226383 & #4659152 (CK & maaster): Elmúlt a veszély.
+tatoeba.org #3226540 & #9198039 (CK & kiseva33): Ez a kereszteződés veszélyes.
 tatoeba.org #3227083 & #4332730 (CK & bandeirante): Legyünk optimisták!
 tatoeba.org #322709 & #596393 (CK & szaby78): Álmos vagy?
 tatoeba.org #322841 & #10019774 (CK & Cabo): Ingyen van?
@@ -3541,6 +3650,7 @@ tatoeba.org #325464 & #4570555 (CK & juliusbear): A divat gyorsan változik.
 tatoeba.org #325503 & #7848011 (CK & jegaevi) (changed): A sárkány az egy kitalált lény.
 tatoeba.org #3256233 & #3455364 (CK & pernilla8): Fáj a torkom.
 tatoeba.org #32569 & #1807559 (CK & Goe): Még nem tudom.
+tatoeba.org #3258115 & #10945792 (CK & H_Liliom): Meg ne égesd magad.
 tatoeba.org #3258164 & #9157190 (CK & Cabo): Dobd ide a labdát!
 tatoeba.org #325817 & #7849335 (CK & jegaevi): A vadász lelőtt egy medvét.
 tatoeba.org #3258546 & #3643058 (CK & mraz): Nincs késem.
@@ -3561,6 +3671,7 @@ tatoeba.org #3273292 & #10607995 (CM & kiseva33): Gyakran sportolok.
 tatoeba.org #3274480 & #8011327 (Aggriken & jegaevi): Miért nem jöttél el a tegnapi bulira?
 tatoeba.org #32820 & #3668888 (CK & Muelisto): Kérem, töltse ki először ezt az űrlapot.
 tatoeba.org #3283019 & #6915338 (Farvoyager & maaster): Nagyon gyenge ez a kötél.
+tatoeba.org #3286268 & #4337599 (CK & bandeirante): Nem akartam kidobni.
 tatoeba.org #3286806 & #4369742 (CK & bandeirante): Építsünk valamit!
 tatoeba.org #3286811 & #4405254 (CK & bandeirante): Nincs semmi látnivaló.
 tatoeba.org #3289799 & #3571322 (CK & mraz): Nem eszem disznóhúst.
@@ -3589,6 +3700,7 @@ tatoeba.org #3311147 & #4410979 (CK & bandeirante): Bostonba költözünk.
 tatoeba.org #3311978 & #4351831 (CK & bandeirante): A teherautóval megyünk.
 tatoeba.org #3312003 & #4490507 (CK & bandeirante) (names changed): Gondoskodunk Tomiról.
 tatoeba.org #3312068 & #4351833 (CK & bandeirante): Vállaljuk ezt a kockázatot.
+tatoeba.org #3312077 & #5268239 (CK & maaster): Egyszerűen azt tesszük majd, amit eredetileg elterveztünk.
 tatoeba.org #3312124 & #4410982 (CK & bandeirante): Szervezünk egy találkozót.
 tatoeba.org #3312844 & #4351885 (CK & bandeirante): Ez az ingatlan a miénk.
 tatoeba.org #3312929 & #6053399 (CK & kiseva3): Szerelembe estünk.
@@ -3633,6 +3745,7 @@ tatoeba.org #33577 & #4696980 (CM & maaster): Akár várhatunk is.
 tatoeba.org #3360530 & #9088697 (CK & kiseva33) (changed): Tom intett Marinak.
 tatoeba.org #3360548 & #9686210 (CK & Cabo) (changed): Vigyél esernyőt.
 tatoeba.org #3360565 & #11547046 (CK & kiseva33) (names changed): Tom nem udvarias.
+tatoeba.org #3360599 & #5672906 (CK & maaster): Elhoztad?
 tatoeba.org #3360946 & #6008428 (CK & felvideki): Már régóta vársz?
 tatoeba.org #3363728 & #5579008 (CK & Mofli): Csak én vagyok az.
 tatoeba.org #3368869 & #10911100 (patgfisher & H_Liliom): A tinik gyakran szégyellik, ha nyilvánosan mutatkoznak a szüleikkel.
@@ -3709,6 +3822,7 @@ tatoeba.org #3428516 & #4371207 (CK & bandeirante): Nagyon mókás volt.
 tatoeba.org #3428548 & #4415130 (CK & bandeirante): Megálltunk a kapunál.
 tatoeba.org #3434294 & #7143259 (CK & maaster) (names changed): Tominak azonnali segítség kell.
 tatoeba.org #3434460 & #4357146 (CK & bandeirante): Itt a rendőrség.
+tatoeba.org #3436634 & #4371218 (CK & bandeirante): Ez órákig eltarthat.
 tatoeba.org #3436691 & #4359304 (CK & bandeirante): Még mindig fáj a könyököm.
 tatoeba.org #3439442 & #7031385 (CK & H_Liliom) (changed): Milyen mérkőzés volt?
 tatoeba.org #3439470 & #7031482 (CK & H_Liliom): Hogy tudom bebizonyítani?
@@ -3792,6 +3906,7 @@ tatoeba.org #3592877 & #3738977 (CK & gabci255) (names changed): Tamás olyan bu
 tatoeba.org #3594023 & #8534059 (CK & Wydy99): Ez egy zseniális terv.
 tatoeba.org #3594059 & #4360562 (CK & bandeirante): Ez egy szép zakó.
 tatoeba.org #3594112 & #3678615 (CK & pernilla8): Az egy jó márka.
+tatoeba.org #35942 & #11360098 (CM & kiseva33) (changed): Newton megalkotta a gravitáció törvényét.
 tatoeba.org #3594749 & #3678604 (CK & pernilla8): Hős akarok lenni.
 tatoeba.org #3597282 & #3678582 (CK & pernilla8): Ez most valami tréfa?
 tatoeba.org #3597385 & #8534095 (CK & Wydy99): Nincs több golyó.
@@ -3874,6 +3989,7 @@ tatoeba.org #3719078 & #4795273 (CK & pernilla8): Van joghurt a hűtőben.
 tatoeba.org #371916 & #10075670 (saeb & maaster) (changed): Norvég vagyok.
 tatoeba.org #371939 & #8109049 (saeb & bandeirante): Mindössze egy vöröshagyma kell nekem ehhez a recepthez.
 tatoeba.org #3720011 & #10066502 (CK & Cabo): Van lovam.
+tatoeba.org #3721725 & #4415871 (CM & bandeirante): Elégedetlenek voltak.
 tatoeba.org #3721776 & #2812382 (CM & kitkat129) (names changed): Tom megérkezett.
 tatoeba.org #3721954 & #4672294 (CM & bandeirante): Nem volt hang.
 tatoeba.org #37222 & #4831349 (CM & Larson) (names changed): Tom kis adag pitét kapott.
@@ -3990,6 +4106,7 @@ tatoeba.org #3789593 & #3796410 (e78xx_xxx & juliusbear): Szabad leszel holnaput
 tatoeba.org #3791469 & #3796320 (Hybrid & juliusbear) (names changed): Tom épp most küldött nekem egy emailt.
 tatoeba.org #3791476 & #3792359 (ferra & juliusbear): Hány játék van a gyűjteményedben?
 tatoeba.org #3791492 & #3795086 (Hybrid & juliusbear) (names changed): Tom belerúgott a szemetesbe.
+tatoeba.org #3791497 & #3792343 (Hybrid & juliusbear): Elvinnél?
 tatoeba.org #379238 & #8161422 (CK & bandeirante): A latin holt nyelv.
 tatoeba.org #37934 & #7245314 (CM & maaster): Bármelyik nap jó.
 tatoeba.org #3795266 & #3795267 (popball & felvideki): Hol van a fésűm?
@@ -3998,6 +4115,7 @@ tatoeba.org #37992 & #8195986 (CK & jegaevi): Vedd el, amelyiket akarod.
 tatoeba.org #3799414 & #3801138 (Muskwalker & juliusbear) (changed): Nem tudod, hogy itt a közelben van-e szauna?
 tatoeba.org #3800009 & #3801110 (CM & juliusbear): A szavak sorrendjét meg kell változtatni.
 tatoeba.org #38082 & #636942 (CK & Muelisto): Hol parkolhatok?
+tatoeba.org #38125 & #7267160 (CK & H_Liliom): Hol fogsz megszállni?
 tatoeba.org #3815118 & #13024014 (Jenn & maaster): A kanapén ültem.
 tatoeba.org #38161 & #4669313 (CK & bandeirante): Hol vehetek bélyeget?
 tatoeba.org #3818379 & #6013453 (CK & kiseva3): Idén késett a tavasz.
@@ -4073,6 +4191,7 @@ tatoeba.org #3824849 & #3634912 (CK & Tarsolyos): Mindig vannak kivételek.
 tatoeba.org #3824944 & #3940222 (CK & solis): Nincs energiám.
 tatoeba.org #3825026 & #11015008 (CK & H_Liliom): Lehetőleg korán gyere!
 tatoeba.org #3825105 & #5821247 (CK & felvideki): Az ajtó mellett volt.
+tatoeba.org #3825317 & #9453882 (CK & Cabo): Elmosogattam.
 tatoeba.org #3825352 & #4429894 (CK & bandeirante): A vizsga nehéz volt.
 tatoeba.org #3825397 & #4363812 (CK & bandeirante): Ezt érdemeljük.
 tatoeba.org #3825514 & #3630267 (CK & Tarsolyos): Utálom a tömeget.
@@ -4092,6 +4211,7 @@ tatoeba.org #3826228 & #4020671 (CK & felvideki): A te módszered jobb.
 tatoeba.org #3826249 & #4020683 (CK & felvideki): Hallottad a csengőt?
 tatoeba.org #3826268 & #3942831 (CK & solis): Fölösleges könyörögni.
 tatoeba.org #3826385 & #4181315 (CK & felvideki): Ritkán használok műanyag zacskót.
+tatoeba.org #3826409 & #9474782 (CK & Cabo): Visszatettem.
 tatoeba.org #3826420 & #4373767 (CK & bandeirante): Hátul üljünk le!
 tatoeba.org #3826435 & #4044259 (CK & felvideki): A madár elrepült.
 tatoeba.org #3826487 & #4545631 (CK & juliusbear): Az ellentétek vonzzák egymást.
@@ -4099,6 +4219,7 @@ tatoeba.org #3826524 & #4193686 (CK & felvideki): Olvastad a cikket?
 tatoeba.org #3826545 & #3936182 (CK & solis): Felesleges vitatkozni.
 tatoeba.org #3826829 & #3829820 (CK & juliusbear): Új albumot adtak ki.
 tatoeba.org #3826830 & #3829819 (CK & juliusbear): Ez a kedvenc dalom az albumon.
+tatoeba.org #3826921 & #3829591 (CK & juliusbear): Holnap délután elutazom.
 tatoeba.org #3826951 & #10865606 (CK & tukacsr): Ez egy melléknév.
 tatoeba.org #3826952 & #3829690 (CK & juliusbear) (names changed): Tom téves címre küldte a levelet.
 tatoeba.org #3826966 & #3829667 (CK & juliusbear): A forgalmi dugót baleset okozta.
@@ -4137,6 +4258,7 @@ tatoeba.org #3879668 & #3880022 (Amastan & juliusbear): Kérsz tortát?
 tatoeba.org #3879788 & #3786076 (Verdastelo & csabus) (changed): Kié ez a pohár?
 tatoeba.org #3880690 & #3881371 (CH & juliusbear): Szereti a miniszoknyákat.
 tatoeba.org #38820 & #673576 (CK & eliza): Bocsásson meg!
+tatoeba.org #388366 & #896329 (CK & Aleksandro40): Sikeresen rávette, hogy igazat mondjon.
 tatoeba.org #3884412 & #11444633 (raggione & maaster): Megvannak.
 tatoeba.org #388695 & #4439415 (CK & Muelisto): Keserűen sírt.
 tatoeba.org #388697 & #1371478 (CK & Muelisto): Sírt a levél olvasása közben.
@@ -4157,7 +4279,9 @@ tatoeba.org #3919925 & #3955565 (CH & felvideki): Őt kérdezd!
 tatoeba.org #3921517 & #4018746 (CK & felvideki) (names changed): Tom egy jó dobos.
 tatoeba.org #3922949 & #7898490 (CK & jegaevi) (names changed): Tom utálja a zöldpaprikát.
 tatoeba.org #3923012 & #10628364 (CK & kiseva33) (names changed): Tom szereti az indiai ételeket.
+tatoeba.org #3923781 & #13133697 (CK & maaster) (changed): Tomi rávette Marit.
 tatoeba.org #3924471 & #3118795 (BHO & Aleksandro40): Üdv mindenkinek!
+tatoeba.org #39262 & #5542297 (CK & mraz): A televízió nem működik.
 tatoeba.org #39299 & #710617 (CM & szaby78): Viszont drága.
 tatoeba.org #3930181 & #7876467 (Youmu970 & jegaevi): Visszautasítom.
 tatoeba.org #3932272 & #3263838 (jm & Aleksandro40): Játszol valamilyen hangszeren?
@@ -4248,16 +4372,20 @@ tatoeba.org #4080949 & #4082343 (CK & juliusbear): A postahivatal zárva van.
 tatoeba.org #408293 & #11036320 (CK & Cabo) (changed): A neved?
 tatoeba.org #40832 & #4805700 (CK & maaster) (changed): Bő egy órán át tartott.
 tatoeba.org #408351 & #897993 (Liface & Aleksandro40): Almafát ültettem a kertembe.
+tatoeba.org #4083733 & #3687466 (CK & alaptibor): Apukád hogy van?
 tatoeba.org #4087658 & #3645059 (CK & Tarsolyos): Tudsz dobolni?
 tatoeba.org #408906 & #2207620 (CM & Aleksandro40): Hányadika van ma?
 tatoeba.org #408906 & #2736601 (CM & Aleksandro40): Mi a mai dátum?
+tatoeba.org #40899 & #4941818 (CM & maaster): Anyu! Megjöttem!
 tatoeba.org #40960 & #9940403 (Swift & kiseva33): Taxit fogni számomra luxus.
 tatoeba.org #40966 & #2185894 (Swift & Aleksandro40) (changed): Melyik gyorsabb, egy taxi vagy a metró?
+tatoeba.org #40974 & #4250802 (CK & mraz): Megjött a taxi.
 tatoeba.org #4098111 & #4098622 (patgfisher & bandeirante): Adhatok neked egy baráti tanácsot?
 tatoeba.org #4098152 & #4098616 (CK & bandeirante): Milyen volt a tegnap esti buli?
 tatoeba.org #4098153 & #4098615 (CK & bandeirante): Mikor megy az utolsó komp?
 tatoeba.org #4099322 & #4347489 (CK & mraz): Hol van a patika?
 tatoeba.org #4099322 & #4347491 (CK & mraz): Hol van a gyógyszertár?
+tatoeba.org #4104425 & #6982516 (Hybrid & bandeirante) (changed): Még fiatalkoromban eljártunk a folyóra úszni.
 tatoeba.org #410594 & #4047104 (CK & felvideki): Megérkeztünk.
 tatoeba.org #410596 & #5001259 (CK & maaster): Menjünk hát!
 tatoeba.org #410597 & #4335895 (CK & bandeirante): Várj egy pillanatot!
@@ -4287,6 +4415,7 @@ tatoeba.org #413611 & #4421573 (blay_paul & maaster): Nem gáz!
 tatoeba.org #413756 & #1059715 (CK & Mofli): Rendben.
 tatoeba.org #413821 & #522346 (CK & Muelisto): Mi ez?
 tatoeba.org #413830 & #7314833 (CK & H_Liliom): Itt lakom, a környéken.
+tatoeba.org #4140575 & #4140971 (AlanF_US & bandeirante): Vacsora után elmosogattam.
 tatoeba.org #4145046 & #4961224 (danepo & maaster): Van állandó fiúd?
 tatoeba.org #4153213 & #4160052 (Hybrid & bandeirante): Teljes katasztrófa.
 tatoeba.org #415540 & #10678961 (blay_paul & Cabo): Gyönyörű a kastély.
@@ -4300,6 +4429,7 @@ tatoeba.org #41774 & #559774 (CK & szaby78): Vágd félbe.
 tatoeba.org #418475 & #4429983 (Scott & bandeirante): Te idióta!
 tatoeba.org #41863 & #4552211 (CK & juliusbear): Tedd le!
 tatoeba.org #4187426 & #4188098 (Eldad & bandeirante): Hogyan tudom frissíteni ezt a szoftvert?
+tatoeba.org #4187940 & #4188062 (Ooneykcall & bandeirante) (names changed): Tom mindent bepakolt egy kis bőröndbe.
 tatoeba.org #418848 & #7871187 (CK & jegaevi): Sok házim van.
 tatoeba.org #41920 & #8106122 (CK & jegaevi): Megmutattad a szüleidnek?
 tatoeba.org #41921 & #3769056 (CK & felvideki): Hozd ide!
@@ -4312,6 +4442,7 @@ tatoeba.org #4211662 & #9684980 (Hybrid & kiseva33) (changed): Mária pincérnő
 tatoeba.org #4211671 & #4216599 (Hybrid & maaster): Naponta több mint kétszáz emailt kapok.
 tatoeba.org #42148 & #710058 (CK & Aleksandro40) (changed): Ez titok.
 tatoeba.org #42149 & #5632819 (CK & maaster): Ez mekkora szégyen!
+tatoeba.org #42168 & #2311210 (CK & Aleksandro40): Ez az ő specialitása.
 tatoeba.org #4218294 & #4218337 (BEASY8 & bandeirante): Hamarosan beszélünk.
 tatoeba.org #42189 & #3875898 (CK & felvideki): Ez fehér.
 tatoeba.org #42222 & #613821 (CK & szaby78): Harminc méter hosszú.
@@ -4321,6 +4452,7 @@ tatoeba.org #42302 & #3591899 (CM & Tammmasss): Mély benyomást tett rám.
 tatoeba.org #42313 & #1581312 (CK & Trillian): Kiváló bor.
 tatoeba.org #423405 & #2221669 (cristina_fulginiti & Aleksandro40): Meleg van.
 tatoeba.org #4236237 & #4238083 (patgfisher & maaster) (names changed): Mikor hallottál utoljára Tomi felől?
+tatoeba.org #4237165 & #7008964 (kerbear407 & H_Liliom): Letette az asztalra a kék mappát.
 tatoeba.org #42407 & #11038084 (sacredceltic & H_Liliom) (changed): Végig erről beszéltem.
 tatoeba.org #4242166 & #4242556 (DoubleBeast & maaster) (changed): Ez nagyon ritka.
 tatoeba.org #42458 & #11953110 (CK & maaster): Ez nem tisztességes.
@@ -4345,6 +4477,7 @@ tatoeba.org #427057 & #4172911 (CM & pilotzolee): Munkanélküli vagyok.
 tatoeba.org #42714 & #4391938 (CM & bandeirante): Ingyen kaptam.
 tatoeba.org #42734 & #9989725 (CK & Cabo): Mind elkeltek.
 tatoeba.org #42781 & #4194337 (CK & felvideki): Mikor kezdődik?
+tatoeba.org #4278874 & #4278875 (Mofli & Mofli): Megijesztettelek?
 tatoeba.org #4279932 & #4279934 (Mofli & Mofli): Mi a büntetésem?
 tatoeba.org #428003 & #659552 (CM & szaby78): Hol a szakács?
 tatoeba.org #4285670 & #4286095 (CK & maaster) (changed): Tudod, hogyan kell kolbászt csinálni?
@@ -4370,6 +4503,7 @@ tatoeba.org #433500 & #4422756 (CK & bandeirante): Tetszik?
 tatoeba.org #433500 & #9432526 (CK & Cabo): Kedveled?
 tatoeba.org #433502 & #4573964 (CK & juliusbear): Ne mozdulj!
 tatoeba.org #433504 & #646902 (CK & szaby78): Elnézést.
+tatoeba.org #433512 & #8368344 (CK & Pandaa): Klassz!
 tatoeba.org #433515 & #3304321 (CK & Aleksandro40): Milyen célra?
 tatoeba.org #433517 & #3277917 (CK & bandeirante): Ez veszélyes.
 tatoeba.org #433518 & #2767280 (CK & Aleksandro40): Menj innen!
@@ -4434,11 +4568,13 @@ tatoeba.org #4368164 & #12139255 (Hybrid & Cabo): Van egy hely, amelyet meg szer
 tatoeba.org #436861 & #7087980 (lukaszpp & maaster): Pénz kell.
 tatoeba.org #436935 & #7244619 (lukaszpp & H_Liliom): Nagyon bánom.
 tatoeba.org #4376026 & #4378293 (Lepotdeterre & maaster): Ne lépj bele a sárba!
+tatoeba.org #4378600 & #2029192 (AlanF_US & Goldoon): Mikor alapították az egyetemet?
 tatoeba.org #4388692 & #4389072 (AlanF_US & bandeirante): Az európai valuták gyengültek a dollárral szemben.
 tatoeba.org #438930 & #5833034 (CK & maaster): Hol a szemüvegem?
 tatoeba.org #43910 & #2120692 (CK & Muelisto): Ez a könyv könnyen olvasható.
 tatoeba.org #4391191 & #4391197 (CK & bandeirante): Ezúttal kivételt teszek.
 tatoeba.org #43928 & #704967 (CK & szaby78): Hol a könyv?
+tatoeba.org #4394839 & #4395373 (CK & maaster): Eltartott egy ideig.
 tatoeba.org #4394845 & #4394893 (CK & bandeirante): Elvégeztem a munkámat.
 tatoeba.org #4397536 & #5017902 (CK & bandeirante) (names changed): Tom tehetséges.
 tatoeba.org #4397597 & #5017882 (CK & bandeirante): Vessünk véget ennek!
@@ -4502,6 +4638,7 @@ tatoeba.org #4494808 & #4861126 (CK & bandeirante) (names changed): Tom nagyon a
 tatoeba.org #4494822 & #4861112 (CK & bandeirante) (names changed): Tom volt a kapitányunk.
 tatoeba.org #4494914 & #12647931 (CK & kiseva33) (names changed): Ez Tom hangja?
 tatoeba.org #4494979 & #4917810 (CK & bandeirante): Ez nem szokatlan.
+tatoeba.org #4495001 & #4672295 (CK & bandeirante): Nem volt munkalehetőség.
 tatoeba.org #4495007 & #4913556 (CK & bandeirante) (changed): Könnyű választás.
 tatoeba.org #4495070 & #4913573 (CK & bandeirante): Sportoló vagy?
 tatoeba.org #4495075 & #4875157 (CK & bandeirante): Kivel randiztál?
@@ -4528,6 +4665,7 @@ tatoeba.org #4495414 & #4967777 (CK & bandeirante): Micsoda élvezet!
 tatoeba.org #4495415 & #4975411 (CK & bandeirante): Milyen rendes fickó!
 tatoeba.org #4495565 & #6911824 (CK & maaster) (changed): Abszolút egyetértek.
 tatoeba.org #4495594 & #8752881 (CK & Pandaa): Micsoda sztori!
+tatoeba.org #4495615 & #4368744 (CK & bandeirante): Zavaró volt.
 tatoeba.org #4496052 & #4881328 (CK & bandeirante): Ezt igenis elhiszem.
 tatoeba.org #4496119 & #8184717 (CK & Pandaa): Remek könyv ez.
 tatoeba.org #4496384 & #4913586 (CK & bandeirante): Ez egy kihívás.
@@ -4569,6 +4707,7 @@ tatoeba.org #4498700 & #10334113 (CK & maaster): Terjed a tűz.
 tatoeba.org #4498722 & #7853650 (CK & mraz) (names changed): Tom elmenekült a helyszínről.
 tatoeba.org #4498896 & #4881350 (CK & bandeirante) (changed): Kit jelöltek.
 tatoeba.org #4498899 & #4881346 (CK & bandeirante): Mindannyian megijedtünk.
+tatoeba.org #4499075 & #6581282 (CK & juliusbear): Nem mindenki diplomázik le.
 tatoeba.org #4499175 & #6004114 (CK & kiseva3): Az évtizedekkel ezelőtt történt.
 tatoeba.org #4499181 & #8492459 (CK & Pandaa): Lesz, ami lesz.
 tatoeba.org #4499203 & #5361287 (CK & maaster): Mi a fene történt?
@@ -4717,6 +4856,7 @@ tatoeba.org #4628627 & #4700718 (Lazovic & mraz): A cicám fehér.
 tatoeba.org #4628686 & #8088649 (Lazovic & maaster): Ez földrengés volt?
 tatoeba.org #4628892 & #7078449 (mervert1 & H_Liliom): A holnapi napod szabad.
 tatoeba.org #462952 & #656708 (lukaszpp & Muelisto): A tea forró.
+tatoeba.org #4630283 & #4631181 (Amastan & maaster) (names changed): Tom feljött az emeletre.
 tatoeba.org #463130 & #5883374 (lukaszpp & maaster): Drágák ezek az ékszerek.
 tatoeba.org #463268 & #10625875 (lukaszpp & kiseva33): Ez a szék műanyag.
 tatoeba.org #463302 & #3965644 (lukaszpp & felvideki): Ez finom.
@@ -4729,6 +4869,7 @@ tatoeba.org #464412 & #4829710 (lukaszpp & felvideki): Az Egyesült Államokban 
 tatoeba.org #464526 & #607265 (lukaszpp & Muelisto): Milyen színű a hajad?
 tatoeba.org #464592 & #732311 (lukaszpp & Farkas): Az mi?
 tatoeba.org #4647221 & #4860863 (Hybrid & bandeirante) (names changed): Tom nagyon bizonytalan.
+tatoeba.org #4649577 & #4651538 (Hybrid & maaster): Örülök, hogy átjöttél.
 tatoeba.org #4649613 & #4651508 (Hybrid & maaster): Este hívlak.
 tatoeba.org #4650860 & #5601882 (CK & mraz): Szeretem a sárgát.
 tatoeba.org #4652658 & #4653487 (CK & bandeirante) (names changed): Tom hajnali négykor ment el.
@@ -4785,6 +4926,7 @@ tatoeba.org #4753739 & #4841601 (garborg & bandeirante): Kérem, adjon egy étla
 tatoeba.org #4753755 & #4843649 (garborg & bandeirante): Tíz százalékkal csökkent a jövedelmem.
 tatoeba.org #4753835 & #4847052 (garborg & bandeirante): Az öccse híres futballista.
 tatoeba.org #4756799 & #12467668 (cairnhead & maaster): Bevallom, fáradt vagyok.
+tatoeba.org #475740 & #7007656 (darinmex & H_Liliom): Az olvasás boldoggá tesz.
 tatoeba.org #475766 & #3308864 (CM & mraz): Holnap lesz eső?
 tatoeba.org #475773 & #2085551 (biglion & pityokas) (changed): Egy meg kettő egyenlő három.
 tatoeba.org #475886 & #10583977 (CM & kiseva33): Köszi az infót!
@@ -4797,15 +4939,18 @@ tatoeba.org #4771427 & #4791832 (cairnhead & bandeirante): Mikor van a megbeszé
 tatoeba.org #477368 & #4576094 (BlueLagoon & juliusbear): Az élet folytatódik.
 tatoeba.org #47741 & #10608456 (CK & kiseva33): A magazin hetente jelenik meg.
 tatoeba.org #478255 & #7872539 (CK & jegaevi): Becsukta az ajtót.
+tatoeba.org #4786609 & #4822484 (CK & bandeirante) (names changed): Tom a rokonainál fog megszállni.
 tatoeba.org #4790068 & #4823139 (CK & bandeirante): Hogy halad a projekt?
 tatoeba.org #4793152 & #4795306 (Objectivesea & bandeirante): Ma a feleségemmel a huszadik házassági évfordulónkat ünnepeljük.
 tatoeba.org #4798730 & #4799335 (NatsuDonkey & bandeirante): Akarsz futni velem egy kört a pályán?
 tatoeba.org #4798964 & #4816090 (feyero & bandeirante): A szobalány ki fogja takarítani a vendégszobát.
+tatoeba.org #4799210 & #4816802 (CK & bandeirante): Tényleg szeretek motorozni.
 tatoeba.org #4800243 & #4816092 (feyero & bandeirante): Nem túl világos a leírás.
 tatoeba.org #4802368 & #4816809 (CK & bandeirante) (names changed): Tom csak három hónapos.
 tatoeba.org #480264 & #5156999 (minshirui & maaster): Nincs jó formában.
 tatoeba.org #4803559 & #4819712 (CK & bandeirante) (changed): Tom nem szereti túlságosan a kosárlabdát, a röplabdát viszont nagyon.
 tatoeba.org #4811063 & #4812094 (Hybrid & bandeirante) (changed): Hogy kerültél be ebbe a szakmába?
+tatoeba.org #4813091 & #4814227 (Hybrid & bandeirante): Rémes itt a kiszolgálás.
 tatoeba.org #48156 & #6074956 (CK & kiseva3): A régi óra még mindig használatban van.
 tatoeba.org #4817032 & #4822530 (CK & bandeirante): Mikor van a napfelkelte?
 tatoeba.org #4821773 & #4838539 (Hybrid & bandeirante): Szinte túl könnyű volt.
@@ -4822,6 +4967,7 @@ tatoeba.org #484682 & #2150218 (CM & Muelisto) (changed): Egy percben hatvan má
 tatoeba.org #4850046 & #4964110 (CK & bandeirante) (changed): Nagy vita volt.
 tatoeba.org #4850071 & #3770297 (CK & Muelisto): Késő bánat, eb gondolat.
 tatoeba.org #4850092 & #4851002 (Serveto & maaster): Banki alkalmazott vagyok.
+tatoeba.org #4850137 & #4850953 (CK & maaster) (names changed): Valóban kijár Tomnak a büntetés?
 tatoeba.org #485099 & #4535386 (Scott & juliusbear): Mindenesetre köszönöm.
 tatoeba.org #486453 & #9267265 (CK & kiseva33): A sor végén álltam.
 tatoeba.org #48662 & #8752904 (CK & Pandaa): A híd most épül.
@@ -4833,12 +4979,14 @@ tatoeba.org #487276 & #4679798 (adjusting & Tarsolyos): Kihagytam valamit?
 tatoeba.org #4876446 & #4877029 (Amastan & maaster) (names changed): Tom apja zsidó volt.
 tatoeba.org #4877396 & #10948130 (jshholland & H_Liliom) (changed): Sosem tennék ilyesmit.
 tatoeba.org #4877633 & #4877692 (jshholland & bandeirante): További képzésre van szükségem.
+tatoeba.org #488008 & #4267243 (CK & Muelisto): Felügyelt az úszó gyermekekre.
 tatoeba.org #48823 & #3200305 (CM & Aleksandro40): A gépet por lepte be.
 tatoeba.org #4883560 & #4886675 (meirad & maaster): Kifizetted az e havi lakbért?
 tatoeba.org #4884636 & #4886656 (Hybrid & maaster): A babák nem maradnak örökre babák.
 tatoeba.org #4884639 & #4886524 (jawshx & maaster): Olvastad a reggeli lapot?
 tatoeba.org #488730 & #1507725 (minshirui & Muelisto): Ez melyik hónap?
 tatoeba.org #4888237 & #4913376 (AlanF_US & bandeirante): Viszonylag korán van.
+tatoeba.org #4889730 & #10317940 (CK & maaster): Nem akarok hozzászólni.
 tatoeba.org #4889730 & #10317943 (CK & maaster): Nem akarok megjegyzést tenni.
 tatoeba.org #488978 & #7873441 (blay_paul & maaster): Igazi csoda volt.
 tatoeba.org #4889780 & #6042124 (CK & kiseva3): Legalább tettem valamit.
@@ -4867,6 +5015,7 @@ tatoeba.org #494040 & #4576098 (adjusting & juliusbear): Nem tudtam megszólalni
 tatoeba.org #494040 & #4576099 (adjusting & juliusbear): Elállt a szavam.
 tatoeba.org #49405 & #8343961 (CK & maaster): Lángra kapott a ház.
 tatoeba.org #4943374 & #4943792 (adamtrousers & maaster): Az egész ország erről beszél.
+tatoeba.org #4943621 & #4943752 (AlanF_US & maaster): Hányszor kell még elismételnem?
 tatoeba.org #49461 & #581575 (CM & szaby78): A király negyven éven át uralkodott népe fölött.
 tatoeba.org #4947888 & #4947977 (CK & maaster) (names changed): Kitettem Tomit a repülőtéren.
 tatoeba.org #4950725 & #6932669 (CK & mraz): Segíthetek, uram?
@@ -4885,6 +5034,7 @@ tatoeba.org #497986 & #1299569 (CM & Muelisto): Olvass minél több könyvet.
 tatoeba.org #4980038 & #7827486 (CK & barczib): Évekig ott éltem.
 tatoeba.org #498006 & #3957718 (CM & felvideki): Hol van a karórám?
 tatoeba.org #4980191 & #8484662 (CK & Pandaa): Akkoriban csak tizenhárom voltam.
+tatoeba.org #4981335 & #4982255 (PvtMarc & maaster): Holnapra csomó mindent elterveztem.
 tatoeba.org #4983609 & #11154615 (CK & Cabo): Minden nap szedek vitamint.
 tatoeba.org #49846 & #9751286 (CM & maaster): Öt tojást keltett ki a tyúk.
 tatoeba.org #4986343 & #4990847 (Airvian & bandeirante): Muszáj ekkora zajt csinálni?
@@ -4945,6 +5095,7 @@ tatoeba.org #507444 & #4334723 (callmath & maaster): Mérges vagyok.
 tatoeba.org #507444 & #4334725 (callmath & maaster): Dühös vagyok.
 tatoeba.org #5075031 & #6635404 (Hybrid & juliusbear): Melyik oldalon vagy?
 tatoeba.org #5076257 & #5076337 (CK & maaster): Miért büntetnek minket?
+tatoeba.org #5077128 & #9973585 (Lindoula & Cabo): Apukám szeret teniszezni.
 tatoeba.org #5077906 & #7339197 (CK & H_Liliom) (names changed): Senki nem kínálta hellyel Tomot.
 tatoeba.org #5078443 & #5080373 (Lindoula & bandeirante): Ez valódi ezüst?
 tatoeba.org #508291 & #7118136 (CM & RedWyrm): Felébredt a baba?
@@ -4973,6 +5124,7 @@ tatoeba.org #51142 & #4911548 (CK & maaster) (changed): Reménykedem benne.
 tatoeba.org #5121215 & #4851634 (crbk92 & bandeirante): Átöltöztem.
 tatoeba.org #51263 & #6077200 (CK & mraz): Ez az idegeimre megy.
 tatoeba.org #5129540 & #10611888 (CarpeLanam & kiseva33): Naponta háromszor eszem.
+tatoeba.org #5131332 & #9198061 (CK & kiseva33): Az valóban veszélyes kereszteződés.
 tatoeba.org #5132161 & #6018820 (CK & kiseva3): Naponta hányszor eszel?
 tatoeba.org #5132205 & #9354104 (CK & kiseva33): Ez egy nagyon speciális kérdés.
 tatoeba.org #5135476 & #6979065 (CK & kiseva33): Szerencsétlen eset volt.
@@ -5053,6 +5205,7 @@ tatoeba.org #5288247 & #5289923 (Hybrid & bandeirante) (names changed): Tomi sze
 tatoeba.org #5288476 & #5301716 (CK & bandeirante): Remélhetőleg jó idő lesz.
 tatoeba.org #5288607 & #5289915 (mailohilohi & bandeirante): Nincs több raktáron.
 tatoeba.org #5288611 & #5289916 (Hybrid & bandeirante): Az emberi kapcsolatok összetettek.
+tatoeba.org #5288851 & #7887453 (Adelpa & mraz): Minden reggel kocogok.
 tatoeba.org #5293080 & #5293627 (Hybrid & bandeirante): A hullámok a sziklákon törtek meg.
 tatoeba.org #5293081 & #9374253 (Hybrid & kiseva33) (names changed): Tom egy bottal kört rajzolt a homokba.
 tatoeba.org #5293944 & #8521810 (CK & mraz) (changed): Tom meghalt Mária születése előtt.
@@ -5066,6 +5219,7 @@ tatoeba.org #530809 & #8696748 (wma & felvideki): Kevés pénze van.
 tatoeba.org #531171 & #6635299 (FeuDRenais & juliusbear): Elvált.
 tatoeba.org #531203 & #9465950 (lilygilder & kiseva33): A pénz forgatja a világot.
 tatoeba.org #5313560 & #5327637 (mailohilohi & bandeirante): Nincs lovam.
+tatoeba.org #5313562 & #5327639 (mailohilohi & bandeirante): Elszaladt a lovam.
 tatoeba.org #5313573 & #5327641 (mailohilohi & bandeirante): Ez kihívás lesz.
 tatoeba.org #5318814 & #5417122 (Hybrid & bandeirante): Túl sok turista van.
 tatoeba.org #5319721 & #5436314 (Hybrid & felvideki): Ez tiszta hülyeség.
@@ -5128,6 +5282,7 @@ tatoeba.org #5451983 & #11321414 (CK & kiseva33): Azóta nem beszéltünk.
 tatoeba.org #5455509 & #5455569 (CK & maaster): Fél óra múlva indulunk.
 tatoeba.org #5463736 & #5482434 (carlosalberto & bandeirante): Valamilyen könyvben olvastam.
 tatoeba.org #5464657 & #6045372 (CK & kiseva3): Nekem nem gond.
+tatoeba.org #5466379 & #10146719 (CK & Cabo): Ügyelj a gyerekekre!
 tatoeba.org #5468449 & #6738733 (CK & maaster): Életeket mentünk.
 tatoeba.org #5472114 & #11029817 (CK & H_Liliom): Vidd szervizbe!
 tatoeba.org #5474294 & #7062362 (CK & H_Liliom): Azonnal megjavítom.
@@ -5174,6 +5329,7 @@ tatoeba.org #55867 & #4927172 (xtofu80 & felvideki): Miféle leves ez?
 tatoeba.org #55874 & #1069043 (CK & szaby78): Ez egy nagyon fontos értekezlet.
 tatoeba.org #55893 & #4279619 (CK & Mofli): Kié ez a tankönyv?
 tatoeba.org #559000 & #1514679 (djinni74 & Muelisto): A banán sárga.
+tatoeba.org #5592339 & #11438828 (CM & kiseva33) (names changed): Tom vett egy felújított telefont.
 tatoeba.org #5594045 & #10612867 (CK & kiseva33): Reggelente nagy a forgalom itt.
 tatoeba.org #5595515 & #12681870 (marcj794 & maaster): Úgy viselkedsz, mint egy kisgyerek.
 tatoeba.org #5600184 & #5604780 (CK & bandeirante) (names changed): Tomi mellett ültem.
@@ -5279,6 +5435,7 @@ tatoeba.org #5825528 & #7876739 (CK & jegaevi): Tippelj újra!
 tatoeba.org #5825575 & #8504458 (CK & Pandaa): Milyen fűszert használtál?
 tatoeba.org #5825659 & #4104626 (CK & Martika): Fésülködj meg!
 tatoeba.org #5825662 & #9730273 (CK & kiseva33): Vedd le a csizmádat!
+tatoeba.org #582687 & #4426959 (CM & bandeirante): Kimostam az ingem.
 tatoeba.org #5828607 & #6730489 (CK & bandeirante): Futottam.
 tatoeba.org #5828613 & #6104644 (CK & mraz): Sírtam.
 tatoeba.org #5828619 & #7876747 (CK & jegaevi): Álltam.
@@ -5365,6 +5522,7 @@ tatoeba.org #5899588 & #7870756 (CK & jegaevi): Hol van a strand?
 tatoeba.org #590016 & #4621117 (CK & maaster): Az osztályteremben eszel?
 tatoeba.org #5902791 & #3300929 (CK & pernilla8): Rokonok vagyunk.
 tatoeba.org #5907707 & #5908306 (CK & maaster) (changed): Többnyire 6 óra 30-kor indulok el az iskolába.
+tatoeba.org #591306 & #9078062 (Shoyren & maaster): Bemondta az unalmast a rádió.
 tatoeba.org #5915518 & #11385251 (CK & kiseva33): Mindenkinek bemutatkoztam.
 tatoeba.org #5915999 & #9120491 (CK & kiseva33): Új kesztyűt vettem.
 tatoeba.org #5916219 & #6176018 (CK & Mofli): Rossz gombot nyomtam meg.
@@ -5377,6 +5535,7 @@ tatoeba.org #593282 & #4320806 (CK & bandeirante): Most tanul.
 tatoeba.org #5933842 & #10952021 (mailohilohi & H_Liliom): Kattintson az alábbi linkre!
 tatoeba.org #5937386 & #8227407 (CK & felvideki): Még nem írtam alá a szerződést.
 tatoeba.org #5937919 & #10932884 (CK & H_Liliom) (names changed): Mindenki itt van, kivéve Tomot.
+tatoeba.org #5937998 & #7756935 (CK & H_Liliom) (names changed): Tom ellenszenves öreg ember.
 tatoeba.org #5938416 & #5341719 (CK & maaster): Bekapcsoltam a tévét.
 tatoeba.org #59390 & #8102998 (CK & jegaevi): Ez a szó görög eredetű.
 tatoeba.org #5942264 & #7023946 (mailohilohi & H_Liliom): Nézd azt a mókust.
@@ -5412,6 +5571,7 @@ tatoeba.org #59738 & #2344194 (CK & barbibaba): Ennek az újságcikknek az író
 tatoeba.org #5975671 & #5975794 (CK & maaster): Nem érzel gázt?
 tatoeba.org #597789 & #598062 (fliegster & szaby78): Átadná az újságot, kérem?
 tatoeba.org #5980563 & #5980561 (maaster & maaster): Az élet döntések sorozata.
+tatoeba.org #59927 & #4733488 (CK & maaster): Ebben az iskolában nincs fűtés.
 tatoeba.org #5999 & #3720218 (CK & mraz): Gyógyszert kell bevennem.
 tatoeba.org #59991 & #4339150 (CK & maaster): A cég különböző termékekkel foglalkozik.
 tatoeba.org #6000079 & #6489601 (Hybrid & maaster): Ez egy ősi skót dal.
@@ -5423,6 +5583,7 @@ tatoeba.org #6017266 & #11032602 (mailohilohi & H_Liliom): Hallgasd a madarak é
 tatoeba.org #6018430 & #6018429 (kiseva3 & kiseva3): Én szintén szeretem a kutyákat.
 tatoeba.org #6018433 & #11039727 (mailohilohi & H_Liliom): Kitűnő eredménnyel vizsgáztam.
 tatoeba.org #6018441 & #8382936 (mailohilohi & Pandaa): Annyira örülök, hogy nem a középkorban élek.
+tatoeba.org #6019945 & #6020260 (Hybrid & maaster): Visszahívhatom önt később?
 tatoeba.org #6020038 & #7055851 (Hybrid & H_Liliom) (names changed): Szeretem Tomot és ugyanakkor utálom is.
 tatoeba.org #6020463 & #7055899 (mailohilohi & H_Liliom): Mi a recept?
 tatoeba.org #6020520 & #7056546 (mailohilohi & H_Liliom): Olyasmit én soha nem mondtam.
@@ -5502,6 +5663,7 @@ tatoeba.org #6228659 & #9691599 (CK & maaster): Ki nem megyek ilyen időben, ame
 tatoeba.org #62314 & #4657885 (CK & juliusbear): Egy kólát kérek.
 tatoeba.org #6233647 & #7007203 (CK & kiseva33) (names changed): Az ellenfelem Tom volt.
 tatoeba.org #623565 & #1064099 (Dorenda & szaby78): Húzz innen!
+tatoeba.org #6241159 & #6366800 (CK & felvideki): Itt tilos a fényképezés.
 tatoeba.org #6243504 & #7905415 (CK & mraz): Nem tudok semmit sem a rablásról.
 tatoeba.org #6246304 & #9049207 (CK & felvideki): Holnap találkozunk a reptéren.
 tatoeba.org #6248763 & #10575925 (CK & kiseva33): Hány szelet pizzát ettél?
@@ -5535,6 +5697,7 @@ tatoeba.org #6274358 & #7891785 (CK & maaster): Úsztam a tóban.
 tatoeba.org #6274694 & #7499970 (CK & felvideki): Hátul ültem.
 tatoeba.org #6274917 & #3942739 (CK & mraz): Sokat tudunk.
 tatoeba.org #6274941 & #8204924 (CK & Pandaa): Vezetsz?
+tatoeba.org #6284917 & #8116777 (Hybrid & felvideki): Küldj SMS-t, amikor hazaérsz!
 tatoeba.org #63102 & #5485837 (CK & maaster): A görög kultúráról tanultam.
 tatoeba.org #6312228 & #9511852 (Objectivesea & Cabo): Elfogyott a sajt.
 tatoeba.org #63132 & #1584380 (CK & Muelisto): Milyen volt a mai mérkőzés?
@@ -5572,6 +5735,7 @@ tatoeba.org #64016 & #837747 (CK & mailtotib): Hogy vagy mostanában?
 tatoeba.org #64027 & #9860828 (CK & felvideki): Kezdek megéhezni.
 tatoeba.org #64039 & #5148267 (CK & Aleksandro40): Kész a fürdő.
 tatoeba.org #64040 & #3288620 (CK & mraz): Nem volt fürdőszoba.
+tatoeba.org #640717 & #4574067 (shanghainese & juliusbear): Szeretek kocogni.
 tatoeba.org #64084 & #3691039 (CK & Muelisto): Kérd meg a papádat, hogy segítsen.
 tatoeba.org #64088 & #9407073 (CK & Cabo): Add át üdvözletem apádnak!
 tatoeba.org #64110 & #629319 (CK & szaby78): Mit csinálsz, apu?
@@ -5640,6 +5804,7 @@ tatoeba.org #660441 & #6362621 (CS & felvideki): Délben jön.
 tatoeba.org #6608781 & #8321357 (Hybrid & jegaevi) (names changed): Tomnak komoly allergiás reakciója volt.
 tatoeba.org #6608813 & #11005926 (Hybrid & H_Liliom): Gyere, megmutatom!
 tatoeba.org #6611926 & #4552106 (Eccles17 & juliusbear): Lejárt az idő.
+tatoeba.org #66121 & #1289224 (CM & szaby78): Állandóan stresszes vagyok.
 tatoeba.org #661572 & #901585 (mervegorus & Aleksandro40): Ma szombat van.
 tatoeba.org #66212 & #4552259 (CK & juliusbear): Hívj bármikor!
 tatoeba.org #6621295 & #8057193 (Eccles17 & jegaevi): Edd meg a salátádat!
@@ -5662,6 +5827,7 @@ tatoeba.org #6660439 & #7900567 (CK & mraz) (changed): Tamás mindig jegyzetel a
 tatoeba.org #6662378 & #12734693 (CK & kiseva33) (names changed): Tom gyógyszerész.
 tatoeba.org #6662379 & #7885250 (CK & jegaevi): Nem tudok kibújni a hálózsákomból.
 tatoeba.org #6663515 & #7970834 (CK & jegaevi) (names changed): Tom nagyon elfáradt.
+tatoeba.org #6666354 & #11448210 (CK & maaster): Nem sörözöm gyakran.
 tatoeba.org #6666725 & #7953593 (CK & jegaevi): Nem akarom kipróbálni.
 tatoeba.org #6667048 & #9107032 (CK & maaster): Van munka.
 tatoeba.org #6667074 & #9676602 (CK & kiseva33): Majdnem leestem.
@@ -5702,8 +5868,10 @@ tatoeba.org #6730987 & #8357537 (Eccles17 & felvideki): Van számológéped?
 tatoeba.org #6736514 & #9547129 (Eccles17 & kiseva33): A pékség zárva van.
 tatoeba.org #6740409 & #6742958 (CK & bandeirante): Van kedvenc színed?
 tatoeba.org #67429 & #8602305 (CM & Pandaa): Gyengült a vihar.
+tatoeba.org #6743187 & #6743493 (AlanF_US & bandeirante): Hiába próbáltam rábeszélni őket.
 tatoeba.org #6743383 & #6743489 (Eccles17 & bandeirante): Van egy zsebkendőd?
 tatoeba.org #67497 & #10628959 (CK & kiseva33): Az Egyesült Államok egy nagy ország.
+tatoeba.org #6759877 & #6768798 (Micsmithel & bandeirante): Ebben a gyárban játékokat gyártanak.
 tatoeba.org #6765643 & #9573533 (CarpeLanam & kiseva33): Használd az erődet!
 tatoeba.org #676707 & #2754081 (qdii & Aleksandro40): Ő egy kezdő.
 tatoeba.org #6767321 & #7908359 (CK & mraz): Egy egyetemi végzettség nem garantálja azt, hogy munkát kapj.
@@ -5712,6 +5880,7 @@ tatoeba.org #6784293 & #6808148 (CK & bandeirante): Mindössze egy csésze káv�
 tatoeba.org #6786245 & #6808176 (CK & bandeirante): Megkeresnéd nekem?
 tatoeba.org #6786249 & #6808181 (CK & bandeirante): Ideadnád ezt nekem?
 tatoeba.org #6787921 & #7715569 (CK & felvideki): Mész a boltba?
+tatoeba.org #6787957 & #8973589 (CK & Cabo): Megittad a kávédat?
 tatoeba.org #67893 & #663135 (CK & Muelisto): Milyen magas az a torony?
 tatoeba.org #6790864 & #7876786 (shekitten & jegaevi): Sétáltunk.
 tatoeba.org #6790864 & #7876789 (shekitten & jegaevi): Gyalogoltunk.
@@ -5721,6 +5890,7 @@ tatoeba.org #6799560 & #7306533 (CK & anattado): Ugyanez történt velünk.
 tatoeba.org #680093 & #5319320 (Source_VOA & maaster) (changed): Hogy lehet az interneten hirdetni?
 tatoeba.org #680172 & #2162058 (Source_VOA & Aleksandro40): Habár sütött a nap, hideg volt.
 tatoeba.org #680193 & #689884 (Source_VOA & Muelisto): Honnan jöttek az őseid?
+tatoeba.org #680270 & #4441065 (Source_VOA & mraz): Szeretnél űrhajós lenni?
 tatoeba.org #680328 & #2702980 (Source_VOA & Aleksandro40): Ezt a betegséget baktériumok okozzák.
 tatoeba.org #680358 & #7053167 (Source_VOA & H_Liliom): Mínusz harminc fok van.
 tatoeba.org #680512 & #10628965 (Source_VOA & kiseva33) (names changed): Tom az Egyesült Államok állampolgára.
@@ -5739,6 +5909,7 @@ tatoeba.org #681301 & #9329822 (Source_VOA & kiseva33): Mindenféle zenét szere
 tatoeba.org #681302 & #9257918 (Source_VOA & kiseva33): Milyen fajta kutya ez?
 tatoeba.org #681580 & #7917705 (Source_VOA & maaster) (changed): Feltűnt az embereknek, hogy fáradt az előadó.
 tatoeba.org #681637 & #3236056 (Source_VOA & Aleksandro40): Az elnök megnyitotta az ülést.
+tatoeba.org #681659 & #4047804 (Source_VOA & maaster) (names changed): Tomi rászólt a kutyára, hogy üljön le.
 tatoeba.org #681736 & #3190013 (Source_VOA & Aleksandro40): A Föld egy bolygó.
 tatoeba.org #681902 & #4416553 (Source_VOA & bandeirante): Volna egy kérésem.
 tatoeba.org #682002 & #2061557 (Source_VOA & Muelisto): Egy folyó keleti és nyugati részre osztja a várost.
@@ -5800,6 +5971,7 @@ tatoeba.org #6896744 & #6897639 (shekitten & maaster): Másik bolygóról jött�
 tatoeba.org #69003 & #4829264 (CK & felvideki): Ismeri őt?
 tatoeba.org #69003 & #9688608 (CK & maaster): Ismered?
 tatoeba.org #6907741 & #7702523 (CK & felvideki): Jó úszó vagy?
+tatoeba.org #69097 & #836738 (CK & mailtotib): Keményebben kell dolgoznod, hogy behozd az elveszett időt.
 tatoeba.org #69177 & #3317526 (CK & mraz): Jó vagy matematikában?
 tatoeba.org #69179 & #4562395 (CK & juliusbear): Jól sejtetted.
 tatoeba.org #69189 & #10847331 (CK & H_Liliom): Ön az új titkár, igaz?
@@ -5827,6 +5999,7 @@ tatoeba.org #6954771 & #6957207 (CK & H_Liliom): A kedvenc fűszereim egyike a f
 tatoeba.org #6954772 & #6957204 (CK & H_Liliom): Menj le a pincébe, hozz egy kis bort!
 tatoeba.org #695566 & #1584555 (Eldad & Pajer_Boro): Meg akar szabadulni a könyveitől.
 tatoeba.org #6956637 & #6957156 (CK & H_Liliom): Az egyetlen édesség, amit igazán szeretek, az a fagylalt.
+tatoeba.org #6959837 & #9594508 (Eccles17 & Cabo): Ezt kidobhatom?
 tatoeba.org #6959837 & #9594509 (Eccles17 & Cabo) (changed): Ez mehet a kukába?
 tatoeba.org #69634 & #2086549 (CM & Muelisto): Figyelmesebbnek kellene lenned, amikor átkelsz a zebrán.
 tatoeba.org #69635 & #1059739 (CK & Mofli): Van ceruzád?
@@ -5968,19 +6141,23 @@ tatoeba.org #7364448 & #7365766 (Hybrid & H_Liliom): Idd meg, amíg meleg.
 tatoeba.org #7371715 & #10981856 (Eccles17 & H_Liliom): A busz befordult a sarkon és megállt.
 tatoeba.org #740936 & #4002464 (CK & felvideki): Szeretem a jégkrémet.
 tatoeba.org #7416920 & #7877178 (Hybrid & jegaevi) (names changed): Tom befűzte a tornacipőjét.
+tatoeba.org #7426759 & #7427861 (CK & maaster): Bármikor átjöhetsz.
 tatoeba.org #7435514 & #8671764 (Hybrid & jegaevi) (changed): Tamás bevitte Marit a házba, és a kanapéra fektette.
 tatoeba.org #7435600 & #7446713 (Hybrid & H_Liliom) (names changed): Tom elnyert egy ösztöndíjat.
+tatoeba.org #7435896 & #7551730 (Hybrid & felvideki): Később küldök SMS-t.
 tatoeba.org #7456693 & #7893116 (CK & jegaevi): Fizetek érte.
 tatoeba.org #7464503 & #8011379 (CK & jegaevi): Miért kell neked kalapács?
 tatoeba.org #7467026 & #7934228 (CK & jegaevi) (names changed): Tom lakása apró.
 tatoeba.org #750710 & #3449688 (sctld & bandeirante): Nincs más mód?
 tatoeba.org #750803 & #3145031 (CM & Aleksandro40): Elnöknek választottuk.
 tatoeba.org #752123 & #7742319 (Zifre & jegaevi): A kert a ház mögött van.
+tatoeba.org #752198 & #5616842 (Dejo & Muelisto): Mindkét lábamat eltörtem kerékpározás közben.
 tatoeba.org #7523916 & #7558027 (Hybrid & bandeirante): A kábel elszakadt.
 tatoeba.org #7527630 & #9223261 (Hybrid & kiseva33) (names changed): Tom készített egy szelfit az okostelefonjával.
 tatoeba.org #7531997 & #4829513 (shekitten & bandeirante): Feküdj le!
 tatoeba.org #7537280 & #7884191 (CK & jegaevi) (names changed): Tom apósa vagyok.
 tatoeba.org #7538184 & #7876529 (CK & jegaevi) (changed): Dohányzok.
+tatoeba.org #7538289 & #7880790 (CK & maaster) (changed): Elszóltam magam.
 tatoeba.org #7538349 & #7898514 (CK & jegaevi): Vörös a szemed.
 tatoeba.org #7538396 & #8033748 (CK & jegaevi): Miért vagy boldogtalan?
 tatoeba.org #7542106 & #11427451 (CK & kiseva33) (names changed): Tom taxisként dolgozik Bostonban.
@@ -6001,6 +6178,8 @@ tatoeba.org #7561715 & #7563883 (Atomo & bandeirante): Holnap odaérünk.
 tatoeba.org #756362 & #4744203 (CM & maaster) (changed): Kövesd a vágyaidat!
 tatoeba.org #757405 & #5363810 (sctld & felvideki) (changed): Ő az öcsém.
 tatoeba.org #7575413 & #10631835 (Ricardo14 & maaster): Egyszerű.
+tatoeba.org #7575823 & #10612551 (zaneselvans & kiseva33) (changed): Szoktam motorozni.
+tatoeba.org #7576142 & #7747788 (captcrouton & mraz): Készítesz előételeket?
 tatoeba.org #7577465 & #7623573 (CK & bandeirante): Hosszú a teendőim listája.
 tatoeba.org #758175 & #4278227 (ahmes & Mofli): Nem vagyok süket.
 tatoeba.org #758246 & #4221917 (vgigregg & felvideki): Elmúlt a fejfájásom.
@@ -6019,6 +6198,7 @@ tatoeba.org #7653769 & #3771747 (DanielDaniel & Tarsolyos): A sógorom azt szere
 tatoeba.org #7653868 & #7675394 (CK & bandeirante): Szenteste mindig templomba megyünk.
 tatoeba.org #7653923 & #7654411 (CK & maaster): Van karácsonyfátok?
 tatoeba.org #7676475 & #7676781 (soliloquist & maaster) (changed): Passzold a labdát!
+tatoeba.org #7679320 & #3474082 (AlanF_US & pernilla8): Belement a homok a szemembe.
 tatoeba.org #769668 & #535895 (Zifre & Aleksandro40): Szeretem a természetet.
 tatoeba.org #7697529 & #7898679 (Hybrid & jegaevi): A zebrák csíkosak.
 tatoeba.org #7697533 & #8231570 (Hybrid & jegaevi): Egyél több proteint.
@@ -6075,6 +6255,7 @@ tatoeba.org #774849 & #4687254 (marloncori & felvideki): Van férjed?
 tatoeba.org #774887 & #5794223 (marloncori & felvideki): Itt havazik.
 tatoeba.org #7754572 & #7956848 (Adelpa & jegaevi): Akkor mit mondtál?
 tatoeba.org #775986 & #6052917 (CM & kiseva3): Figyelsz?
+tatoeba.org #7760442 & #7824355 (Hybrid & mraz): Ez fejjel lefele van.
 tatoeba.org #7762838 & #4050835 (CK & Muelisto): Már reggeliztem.
 tatoeba.org #7765029 & #7824356 (Hybrid & mraz): Mire vagy allergiás?
 tatoeba.org #7765354 & #7876556 (sharris123 & jegaevi): Menj vissza.
@@ -6089,7 +6270,9 @@ tatoeba.org #7787379 & #7821386 (CK & maaster): Metróval el tudunk oda jutni.
 tatoeba.org #7791957 & #4042836 (CK & maaster): Részt veszünk a maratonon.
 tatoeba.org #7792968 & #7824415 (CK & mraz): Kifogytunk a ketchupból.
 tatoeba.org #7794479 & #10095280 (shekitten & maaster): Nem szeretem a pezsgőt.
+tatoeba.org #7795276 & #9766176 (Hybrid & jegaevi) (names changed): Tamás megpróbált lebeszélni erről.
 tatoeba.org #7800169 & #7893329 (CK & jegaevi): Ismerem ezt a környéket.
+tatoeba.org #7803537 & #9230060 (Hybrid & kiseva33): A kertészkedés szórakoztató tevékenység.
 tatoeba.org #7806226 & #7824347 (CK & mraz): Az egy gyönyörű pillangó.
 tatoeba.org #780858 & #528905 (ingenius000 & Muelisto): Külföldi vagyok.
 tatoeba.org #7810416 & #3288367 (CK & mraz): Hol van a vodka?
@@ -6131,6 +6314,7 @@ tatoeba.org #790043 & #4358265 (Swift & bandeirante): Pihenek.
 tatoeba.org #7901849 & #7901856 (CK & mraz): Ez egy kanadai vállalat.
 tatoeba.org #7902561 & #7930325 (Hybrid & jegaevi) (names changed): Tom egészen a csúcsig mászott.
 tatoeba.org #7913705 & #7915701 (CK & mraz) (changed): Csak még három mérföld a faluig.
+tatoeba.org #7915425 & #7930302 (Hybrid & jegaevi) (names changed): Tom egy kevésbé stresszes munkát akar találni.
 tatoeba.org #7920451 & #3236081 (shekitten & Aleksandro40): Csodálom a tájat.
 tatoeba.org #7920489 & #7939676 (AlanF_US & maaster) (changed): Egy forintot nem költöttem.
 tatoeba.org #7923942 & #5189512 (shekitten & maaster): Az egész testem fáj.
@@ -6147,6 +6331,7 @@ tatoeba.org #7936981 & #7963373 (AlanF_US & mraz): Van egy váza az asztalon.
 tatoeba.org #7946007 & #7962835 (CK & mraz) (names changed): Tamás megölte a sárkányt.
 tatoeba.org #794758 & #4215133 (Scott & mraz): Nem vagyok boszorkány.
 tatoeba.org #7952205 & #7963362 (CK & mraz) (names changed): Tamás otthon volt egész álló nap.
+tatoeba.org #7954026 & #7976150 (Hybrid & jegaevi) (names changed): Tom átalakította a házát.
 tatoeba.org #7955966 & #11032597 (Ergulis & H_Liliom) (names changed): Tomnak minden foga kiesett.
 tatoeba.org #7956670 & #8057181 (Seael & jegaevi): Táplálkozz egészségesen!
 tatoeba.org #7958459 & #7968165 (shekitten & mraz): Ez az eszköz nem működik.
@@ -6164,6 +6349,7 @@ tatoeba.org #7976043 & #9831360 (CK & Cabo): Hány szobás a házad?
 tatoeba.org #7981342 & #9458600 (CK & kiseva33): Körülbelül három liter vizet ittam meg ma.
 tatoeba.org #7985501 & #8008755 (CK & jegaevi): Miért raktál ilyen sok borsot a pörköltbe?
 tatoeba.org #7989237 & #9481298 (CK & kiseva33) (changed): Miért esznek az emberek egészségtelen ételeket?
+tatoeba.org #7989425 & #8033757 (CK & jegaevi): Miért vagy elégedetlen?
 tatoeba.org #7994058 & #7994059 (Mofli & Mofli): Apám a második világháborúban halt meg.
 tatoeba.org #8012076 & #10946579 (porfiriy & H_Liliom) (changed): Ne légy pesszimista.
 tatoeba.org #8013325 & #12232303 (CK & maaster) (changed): Tom stoppal járta meg Ausztráliát.
@@ -6178,6 +6364,7 @@ tatoeba.org #805380 & #5102388 (Source_VOA & maaster): Visszatért a katonai tá
 tatoeba.org #8058768 & #9248598 (CK & kiseva33): A vonatod a 3-as vágányról indul.
 tatoeba.org #8060501 & #8089807 (CK & jegaevi) (changed): Egy héten belül elmegyünk.
 tatoeba.org #8064475 & #5778145 (CK & Muelisto): Az erdőben vagyunk.
+tatoeba.org #806871 & #4672341 (Source_VOA & bandeirante): Sok munkalehetőség volt.
 tatoeba.org #806872 & #4672342 (Source_VOA & bandeirante): Nem volt vasút.
 tatoeba.org #806915 & #4488727 (Source_VOA & bandeirante): Aranyat találtak ott.
 tatoeba.org #806986 & #6485662 (Source_VOA & kiseva33): Számos tervet javasoltak.
@@ -6213,6 +6400,7 @@ tatoeba.org #8225106 & #4383135 (CK & bandeirante): Milyen az íze?
 tatoeba.org #8227261 & #11576072 (CM & maaster): Nem merek beszélni.
 tatoeba.org #8240892 & #9984258 (CK & Cabo): Vettem egy kosárlabdát.
 tatoeba.org #8261733 & #8261921 (Luiaard & maaster): Ki állja a költségeket?
+tatoeba.org #8267138 & #11020869 (CK & H_Liliom): Ne szórd a pénzedet!
 tatoeba.org #8271915 & #10975708 (lunchmeat317 & H_Liliom): Három körül gyere!
 tatoeba.org #827295 & #4574112 (RaspaKrusto & juliusbear): Utállak.
 tatoeba.org #8286669 & #8286970 (sundown & maaster): Gyakorlat kell hozzá.
@@ -6261,6 +6449,7 @@ tatoeba.org #8510934 & #8543275 (CK & bandeirante): Ez az ajánlat már nem aktu
 tatoeba.org #8517228 & #9257998 (CK & kiseva33): Körülbelül háromszáz dollárba kerül.
 tatoeba.org #8517675 & #8517716 (CK & maaster): Mi a fő célotok?
 tatoeba.org #852600 & #3368782 (ignacy130 & adam8752): Nem szükséges négyszáz szónál többet írni.
+tatoeba.org #853153 & #4091723 (piksea & bandeirante): Eljött.
 tatoeba.org #853167 & #4574117 (piksea & juliusbear): Magányos vagy?
 tatoeba.org #8533109 & #8198443 (CM & Pandaa): Elférünk?
 tatoeba.org #853345 & #3102470 (adalpari & Aleksandro40): A papír fehér.
@@ -6271,6 +6460,7 @@ tatoeba.org #8540070 & #8540290 (shekitten & maaster): Tulajdonképpen nem téve
 tatoeba.org #8541588 & #8541751 (CK & maaster): Ezt tőled csentem.
 tatoeba.org #854500 & #6974471 (CK & H_Liliom): Menj a francba!
 tatoeba.org #8546000 & #8546648 (CK & maaster): Zellert nem termesztek a kertemben.
+tatoeba.org #8547363 & #8547496 (CK & maaster): Megszóltak ezért.
 tatoeba.org #8550335 & #10053395 (shekitten & Cabo): Babot eszem.
 tatoeba.org #8552602 & #9006171 (CK & felvideki) (names changed): Azután Tamás hazament.
 tatoeba.org #8555442 & #8555462 (CK & maaster): Hason alszom.
@@ -6282,10 +6472,13 @@ tatoeba.org #8569684 & #8569954 (CK & maaster): Olaj után kutatunk.
 tatoeba.org #8580550 & #8581423 (CK & maaster): Elkezdődött már a műsor.
 tatoeba.org #858100 & #4576108 (miravalles & juliusbear): Szeretem a focit.
 tatoeba.org #8585202 & #10575800 (sundown & kiseva33): Két gramm bors elég.
+tatoeba.org #8595336 & #8596000 (Ergulis & maaster): A legrosszabbat már letudtuk.
 tatoeba.org #8608723 & #7707835 (shekitten & felvideki): Sok festőt ismerek.
 tatoeba.org #8609351 & #8609327 (shekitten & maaster): Van egy nyuszink.
 tatoeba.org #8609402 & #8609319 (shekitten & maaster): Van egy kecskénk.
+tatoeba.org #8634760 & #12783842 (Eccles17 & kiseva33): Van egy egér a kamrában.
 tatoeba.org #8635436 & #8636650 (CK & maaster): Meg szeretném kóstolni.
+tatoeba.org #8635436 & #8636654 (CK & maaster): Szeretném megkóstolni.
 tatoeba.org #863592 & #3200512 (Daga007 & Aleksandro40): Gyönyörű vagy.
 tatoeba.org #8642731 & #8642727 (maaster & maaster): Ez jó rám.
 tatoeba.org #8646551 & #8649786 (shekitten & bandeirante) (changed): Ezek súlyos problémák.
@@ -6350,6 +6543,7 @@ tatoeba.org #887258 & #589458 (CK & jegaevi): Arcon csókolta.
 tatoeba.org #887258 & #7870783 (CK & maaster): Adott egy puszit az arcára.
 tatoeba.org #887593 & #7848178 (CK & jegaevi): Vele ment.
 tatoeba.org #887621 & #7852381 (CK & jegaevi): Magasabb nála.
+tatoeba.org #8878075 & #10626960 (CK & felvideki): Ma túlóráznom kell.
 tatoeba.org #8878422 & #8879051 (Ergulis & maaster) (changed): Tele a doboz.
 tatoeba.org #8878422 & #8879052 (Ergulis & maaster): Tele van a doboz.
 tatoeba.org #8905883 & #8905881 (maaster & maaster) (names changed): Tom vett egy csónakot.
@@ -6370,6 +6564,7 @@ tatoeba.org #8925639 & #11913791 (CK & Cabo): Motorral jöttem.
 tatoeba.org #8928459 & #11482150 (CK & kiseva33): Elfogadlak olyannak, amilyen vagy.
 tatoeba.org #8931797 & #9989738 (CK & Cabo): Kitakarítottam a konyhát.
 tatoeba.org #8933564 & #8658326 (CK & Pandaa): Vettem kenyeret.
+tatoeba.org #8934592 & #8934755 (CK & maaster): Ne hagyd, hogy bárki is rábeszéljen.
 tatoeba.org #8935639 & #11980449 (CK & maaster): Akkora a szobám, mint az öné.
 tatoeba.org #894704 & #4438712 (pauldhunt & bandeirante): Az ülés holnap lesz.
 tatoeba.org #894847 & #2797834 (pauldhunt & Muelisto): Ő egy tipikus japán férfi.
@@ -6394,6 +6589,7 @@ tatoeba.org #9021802 & #9021827 (CK & bandeirante): Nyilván úgy gondolod, hogy
 tatoeba.org #9034997 & #10998887 (CK & H_Liliom): Öltözz át az iskolai egyenruhádba!
 tatoeba.org #9035072 & #9035119 (shekitten & bandeirante): A macska a padon alszik.
 tatoeba.org #9039163 & #11424185 (CK & kiseva33): Több műszakban dolgozunk.
+tatoeba.org #9045263 & #11563583 (CK & kiseva33): Az egész hetet megterveztem.
 tatoeba.org #906328 & #4422314 (papabear & bandeirante): Fuss!
 tatoeba.org #906697 & #4001399 (CK & maaster): Mi a kedvenc társasjátékod?
 tatoeba.org #906734 & #8555670 (CK & Wydy99): Mi a kedvenc reklámod?
@@ -6421,7 +6617,9 @@ tatoeba.org #9178333 & #10119325 (shekitten & maaster): Hordjál maszkot!
 tatoeba.org #9179964 & #11032594 (DJ_Saidez & H_Liliom): A kulcs a bizalom.
 tatoeba.org #9180016 & #11539414 (CK & kiseva33): A telefonom régi.
 tatoeba.org #9180198 & #10585705 (CK & maaster): Büdös a lábad.
+tatoeba.org #918062 & #10152267 (Scott & maaster): Hogy én miért nem tudom beosztani az időmet?
 tatoeba.org #9189341 & #11558067 (CK & kiseva33): Ez citromlé.
+tatoeba.org #919056 & #6091107 (Shiawase & Szatemp): Beiratkozott arra az egyetemre.
 tatoeba.org #9190768 & #7903093 (CK & maaster): Húzd be a függönyt!
 tatoeba.org #9193080 & #10969170 (DJ_Saidez & H_Liliom): Rendetlen az íróasztalom.
 tatoeba.org #9195302 & #5599548 (CK & Mofli): Nincs harmadik lehetőség.
@@ -6583,6 +6781,7 @@ tatoeba.org #9934948 & #10925381 (ddnktr & H_Liliom): Cukorral vagy anélkül is
 tatoeba.org #9937322 & #11032943 (DJ_Saidez & H_Liliom): Üzenj, ha találsz valamit!
 tatoeba.org #9939463 & #10928053 (ddnktr & H_Liliom): Hívj vissza az otthoni telefonomon.
 tatoeba.org #9939671 & #10925853 (ddnktr & H_Liliom): Keresztény vagy?
+tatoeba.org #9941290 & #10928042 (ddnktr & H_Liliom): Az akcentusod elárul.
 tatoeba.org #9942660 & #10925763 (ddnktr & H_Liliom): Kölcsönadnád a számítógépedet?
 tatoeba.org #9945524 & #10932683 (ddnktr & H_Liliom): Mit csináljak ezekkel az üres zacskókkal?
 tatoeba.org #9945576 & #10932628 (ddnktr & H_Liliom): Kicserélték az ablakokat a házunkban.
@@ -6598,4 +6797,6 @@ tatoeba.org #9974804 & #9978091 (CK & H_Liliom): Ez tényleg alkoholmentes sör?
 tatoeba.org #9974898 & #9978114 (CK & H_Liliom): Sok jó játékost veszítettünk el a múlt szezon végén.
 tatoeba.org #9974899 & #9978112 (CK & H_Liliom) (names changed): Tom rosszkedvű.
 tatoeba.org #9979502 & #10935068 (carlosalberto & H_Liliom): A folytatáshoz nyomjon meg egy gombot.
+tatoeba.org #9986734 & #9993425 (sundown & H_Liliom): Elköltözünk innen.
 tatoeba.org #9993486 & #10059599 (CK & Cabo): A kávézó még nincs nyitva.
+tatoeba.org #9999347 & #12727460 (CK & kiseva33) (names changed): Mary recepciós.
