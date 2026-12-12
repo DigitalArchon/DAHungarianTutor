@@ -38,8 +38,9 @@ from .import_dialog import STAGES, pictures_summary, stage_text
 STAGES = {**STAGES, "scan": "Looking at the files in the folder"}
 
 INTRO = (
-    "<b>DAHungarianTutor works on its own</b>: its own 4,100-word deck, every word and example with a recording, the FSI "
-    "course's words and sentences (built in), and with an AI key (Settings › AI) grammar "
+    "<b>DAHungarianTutor works on its own</b>: its own 4,100-word deck, every word and "
+    "example with a recording, the FSI course's words and sentences (built in), and with "
+    "an AI key (Settings › AI) grammar "
     "exercises and conversation practice. "
     "These <b>add-ons</b> make it better when you have them: "
     "recordings by native speakers, more words, stories and dialogues. "
