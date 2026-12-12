@@ -127,6 +127,7 @@ class ConversationWindow(QWidget):
         self.level: conversation.Level | None = None
         self.serial = 0                  # the one result still wanted; others are dropped
         self.busy = ""                   # "" | thinking | hearing
+        self._type_after = False         # the box gets the cursor back after a turn
         self.voice = ""
         self.speech_dir: Path | None = None
         self.worker = _Worker()
@@ -278,6 +279,7 @@ class ConversationWindow(QWidget):
         self.input.clear()
         self.end_button.setText("End")
         self.pages.setCurrentIndex(1)
+        self.input.setFocus(Qt.FocusReason.OtherFocusReason)    # typing answers from here
         self._update_mics()
         self.ask_button.setVisible(self.run is None)     # a script has no teacher to ask
         if self.run is not None:
@@ -478,12 +480,24 @@ class ConversationWindow(QWidget):
         self.status_label.setText(text)
 
     def _set_busy(self, busy: str) -> None:
+        if busy and not self.busy:
+            # Where typing went before the turn: the box (disabled meanwhile, so Qt moves
+            # the cursor on to a button, where Enter would start a recording), or the
+            # chooser just left (where Enter started the scene again).
+            focus = self.focusWidget()
+            self._type_after = (focus is None or focus is self.input
+                                or not focus.isVisible())
         self.busy = busy
         idle = not busy
         for w in (self.send_button, self.help_button, self.input):
             w.setEnabled(idle)
         self._update_mics()
         self.cancel_button.setVisible(bool(busy))
+        if idle and self.pages.currentIndex() == 1:
+            focus = self.focusWidget()
+            if self._type_after or focus is None or not focus.isVisible():
+                self.input.setFocus(Qt.FocusReason.OtherFocusReason)
+            self._type_after = False
 
     def _update_mics(self) -> None:
         has_key = roles.available(self.settings().ai, "transcriber", ai_keys.peek)

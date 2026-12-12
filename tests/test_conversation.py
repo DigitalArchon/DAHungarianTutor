@@ -8,6 +8,7 @@ import math
 import wave
 
 import pytest
+from PySide6.QtCore import Qt
 
 from dateacher import config, conversation
 from dateacher.ai import transcribe as tr
@@ -226,6 +227,22 @@ def test_a_conversation_from_start_to_summary(window, qtbot, conn):
     assert conn.execute("SELECT count(*) FROM items WHERE kind='vocab' AND ref_id=(SELECT "
                         "id FROM vocab WHERE key='fő')").fetchone()[0] == 2
     assert not w.add_words_button.isEnabled()
+
+
+def test_typing_after_start_answers_the_character(window, qtbot):
+    """Start clicked, the opening comes, and what's typed next is the reply: the cursor
+    is in the box. It was left on the hidden chooser (Windows), so the reply went
+    nowhere and Enter started the scene again."""
+    w = window
+    w.activateWindow()
+    qtbot.mouseClick(w.start_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: w.lines.count() == 1 and not w.busy, timeout=3000)
+    assert w.focusWidget() is w.input
+    qtbot.keyClicks(w.focusWidget(), "Ket fore.")
+    qtbot.keyClick(w.focusWidget(), Qt.Key.Key_Return)
+    qtbot.waitUntil(lambda: w.lines.count() == 3 and not w.busy, timeout=3000)
+    assert [t[1:] for t in w.turns] == [("start", ""), ("typed", "Ket fore.")]
+    assert w.focusWidget() is w.input                  # ready for the next line
 
 
 def conversation_block():
