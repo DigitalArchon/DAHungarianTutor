@@ -40,18 +40,49 @@ Hungarian hasn't yet been checked by a native speaker. Corrections are welcome
 
 ### Windows 11 (x64 preview)
 
-1. Use `DAHungarianTutor-<version>-win-x64-Setup.exe` on an Intel or AMD PC.
-   This preview is unsigned. Check the source of the file and compare the
-   SHA-256 printed by `Get-FileHash .\DAHungarianTutor-<version>-win-x64-Setup.exe`
-   in PowerShell with the accompanying `.sha256` file. Substitute the version
-   you downloaded.
-2. Run the installer and choose **Install**. It installs for your account and
-   adds **DAHungarianTutor** to Start. Python, Qt, the dictionary and the lessons
-   come with it.
-3. Choose **Open DAHungarianTutor**. Look for its icon beside the clock or under
+The installer isn't signed and won't be: signing needs a certificate bought
+every year, which a free project doesn't have. So Windows doesn't know who
+published it, and warns you at two or three points. The steps below say what
+to choose at each. Check the file's SHA-256 (step 2) to know it is the one
+published.
+
+1. Download `DAHungarianTutor-<version>-win-x64-Setup.exe` and its `.sha256`
+   file from the [releases](https://github.com/DigitalArchon/DAHungarianTutor/releases).
+   It runs on Intel and AMD PCs (x64). If your browser says the file *isn't
+   commonly downloaded*, keep it: in Microsoft Edge, open the **…** menu beside
+   the download, choose **Keep**, then **Show more** and **Keep anyway**.
+2. Check the download. In PowerShell, in your Downloads folder,
+   `Get-FileHash .\DAHungarianTutor-<version>-win-x64-Setup.exe` prints a
+   SHA-256: it must be the same as the one in the `.sha256` file. Use the
+   version you downloaded in place of `<version>`.
+3. Unblock the file. Windows marks every file downloaded from the internet,
+   and warns before it runs a program with that mark from a publisher it
+   doesn't recognise. To take the mark off, right-click the file in File Explorer, choose **Properties**,
+   and on the **General** tab, beside *This file came from another computer and
+   might be blocked to help protect this computer*, tick **Unblock**. Choose
+   **OK**. In PowerShell, the same is
+   `Unblock-File .\DAHungarianTutor-<version>-win-x64-Setup.exe`.
+
+   If you skip this step, running the installer shows *Windows protected your
+   PC* (Microsoft Defender SmartScreen) with only **Don't run**. Choose
+   **More info**: it shows *Unknown publisher* and a **Run anyway** button.
+   Choose **Run anyway**.
+4. Run the installer and choose **Install**. It installs for your account
+   (Windows doesn't ask for an administrator) and adds **DAHungarianTutor** to
+   Start. Python, Qt, the dictionary and the lessons come with it. The files it
+   installs don't carry the mark, so nothing else needs unblocking.
+5. Choose **Open DAHungarianTutor**. Look for its icon beside the clock or under
    the arrow for hidden icons. The first start can take several minutes while
    it adds the lessons and recordings. Right-click the icon for the menu.
    **Ctrl+Alt+H** brings up a lesson.
+
+**If Windows blocks it with no Run anyway** and names Smart App Control, Smart
+App Control is on (Windows Security › App & browser control). It blocks
+unsigned programs and has no exception for
+one, so the preview can't be installed while it is on. It is off on most PCs.
+Turning it off changes what runs on your whole PC, so that is your decision:
+Windows Security explains what it does. On a computer your work or school
+manages, its administrators decide what may run.
 
 **Updating.** Choose **Quit** in the tray menu, run the new installer and open
 the new version. **Start at login** follows the version you open. Your lessons
@@ -901,6 +932,18 @@ From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`
   window may not appear in the corner you chose.
 - **Idle on KDE Wayland**: Plasma doesn't share idle time with apps on Wayland,
   so there "away" means the screen is locked.
+- **Windows: an unsigned installer.** Windows warns before it runs, and Smart
+  App Control, where it is on, blocks it: see
+  [Installing on Windows](#windows-11-x64-preview).
+- **Windows: Do not disturb isn't seen.** Windows doesn't tell apps when its
+  **Do not disturb** switch is on, so lesson windows still pop up. Use **Pause**
+  in the tray menu.
+- **Windows: notifications say "Python".** Windows names the notifications
+  after the Python that runs the tutor, not after DAHungarianTutor.
+- **Windows: the first AI call on a new PC can be slow.** Windows fetches some
+  certificates the first time a program needs them, and that once took longer
+  than Settings › AI waits for a test ("No answer in 30 s"). Test again: the
+  second try answered in under two seconds.
 - **AI calls that fail wait, then stop for the day.** A failed call is tried
   again after a wait that grows from 5 minutes to an hour; after six failures in
   a row, grammar pauses until tomorrow (or until you save Settings), and the tray

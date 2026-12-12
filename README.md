@@ -53,10 +53,14 @@ study.
 
 ## Get it
 
-**Windows 11 (x64 preview)** — Run `DAHungarianTutor-<version>-win-x64-Setup.exe`
-and choose **Install**. The installer includes Python, Qt, the dictionary and
-the lessons. Open **DAHungarianTutor** from Start and look beside the clock,
-including under the arrow for hidden icons. The preview is unsigned. See the
+**Windows 11 (x64 preview)** — Download
+`DAHungarianTutor-<version>-win-x64-Setup.exe`. The installer isn't signed, so
+Windows doesn't know who published it and warns you before it runs: right-click
+the file, choose **Properties**, tick **Unblock** and choose **OK**, or, when
+Windows says *Windows protected your PC*, choose **More info** and then
+**Run anyway**. Run the installer and choose **Install**. It includes Python,
+Qt, the dictionary and the lessons. Open **DAHungarianTutor** from Start and
+look beside the clock, including under the arrow for hidden icons. See the
 [Windows instructions](docs/manual.md#windows-11-x64-preview) for checking the
 file, updating and moving your progress.
 
