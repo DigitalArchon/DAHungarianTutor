@@ -127,3 +127,14 @@ def test_first_steps_install_with_working_fill_in_questions(conn, monkeypatch):
         assert step["frame"] in lesson.instruction, step["hu"]
         assert step["frame"].replace("___", lesson.accepted[0]) == step["hu"]
         assert lessons.grade_answer(lesson, step["hu"]).result == "correct"
+
+
+def test_a_word_spelt_like_another_gives_every_meaning_on_its_card():
+    """fél is "to be afraid" and "half": one card with both (tools/build_meanings.py), so
+    the learner who meets the other meaning isn't thrown."""
+    by_hu = {row["hu"]: row for row in deck_rows()}
+    for hu, both in {"fél": ("to be afraid", "half"), "vár": ("to wait", "castle"),
+                     "fog": ("to hold", "tooth"), "áll": ("to stand", "chin"),
+                     "hét": ("seven", "week"), "nap": ("day", "sun")}.items():
+        said = {normalize_answer(m) for m in [by_hu[hu]["en"], *by_hu[hu]["meanings"]]}
+        assert {normalize_answer(m) for m in both} <= said, hu
