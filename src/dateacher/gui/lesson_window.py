@@ -27,7 +27,7 @@ import html
 import re
 import time
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QCursor, QGuiApplication, QPixmap, QTextDocumentFragment
 from PySide6.QtWidgets import (
     QAbstractSlider,
@@ -55,6 +55,7 @@ LONG_PROMPT = 60      # characters: longer prompts use smaller type
 TAG_MAX = 40
 PICTURE = 84
 DEEP_HEIGHT = 230     # the AI's explanation scrolls beyond this
+SCROLL_LEAST = 80     # on a short screen the explanation scrolls in this, at least
 KEY_GUARD = 0.5       # seconds a window that popped up by itself ignores keys
 RESULT_ICON = 17      # pixels: the mark before the result line (in 16 px bold type)
 _SLIDER = QAbstractSlider.SliderAction
@@ -109,6 +110,7 @@ class LessonWindow(QWidget):
         self._position = position
         self.user_pos: QPoint | None = None     # where the learner dragged it, if they did
         self._dragging = False
+        self._placing = False         # _place is sizing it: its resizes are its own
         self.lesson: lessons.Lesson | None = None
         self.answered = False
         self.waiting = ""
@@ -123,6 +125,7 @@ class LessonWindow(QWidget):
 
         frame = QFrame(self)
         frame.setObjectName("lesson")
+        self.frame = frame
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         # Always exactly as tall as what's showing, never left at an earlier size.
@@ -906,19 +909,50 @@ class LessonWindow(QWidget):
                 keys += "  [K] undo Known" if self.marked_known else "  [K] mark Known"
             self.keys.setText(keys)
 
-    def _place(self) -> None:
-        """In its corner of the screen you're on; where you dragged it, if you did (kept
-        on the screen as it grows)."""
-        size = self.sizeHint()
-        self._dragging = False
+    def _screen_area(self) -> QRect | None:
+        """The free part (without the taskbar or panels) of the screen it goes on."""
         if self.user_pos is not None:
             screen = QGuiApplication.screenAt(self.user_pos) or QGuiApplication.primaryScreen()
         else:
             screen = (QGuiApplication.screenAt(QCursor.pos())
                       or QGuiApplication.primaryScreen())
-        if screen is None:
+        return screen.availableGeometry() if screen is not None else None
+
+    def _fit(self, area: QRect) -> QSize:
+        """The size it will have, made to fit `area`: taller than the screen (a long
+        explanation on a laptop), the explanation and More scroll in less room, so the
+        buttons stay on the screen."""
+        # The frame's own layout first: until it has taken in what was just shown, the
+        # window's size hint is the earlier, smaller one, and it was placed off the
+        # bottom of the screen.
+        self.frame.layout().activate()
+        self.layout().activate()
+        size = self.sizeHint()
+        over = size.height() - (area.height() - 2 * MARGIN)
+        for scroll in (self.deep_area, self.more_area):
+            if over <= 0:
+                break
+            if scroll.isVisibleTo(self) and scroll.height() > SCROLL_LEAST:
+                height = max(SCROLL_LEAST, scroll.height() - over)
+                over -= scroll.height() - height
+                scroll.setFixedHeight(height)
+                self.frame.layout().activate()
+                self.layout().activate()
+                size = self.sizeHint()
+        return size
+
+    def _place(self) -> None:
+        """In its corner of the screen you're on; where you dragged it, if you did (kept
+        on the screen as it grows)."""
+        self._dragging = False
+        area = self._screen_area()
+        if area is None:
             return
-        area = screen.availableGeometry()
+        self._placing = True
+        try:
+            size = self._fit(area)
+        finally:
+            self._placing = False
         if self.user_pos is not None:
             point = QPoint(
                 max(area.left(), min(self.user_pos.x(), area.right() - size.width())),
@@ -931,8 +965,18 @@ class LessonWindow(QWidget):
                  "bottom": area.bottom() - size.height() - MARGIN}
             vert, horiz = self.position.split("-")
             point = QPoint(x[horiz], y[vert])
+        # Its top on the screen whatever happens: the prompt and the close button are there.
+        point.setY(max(area.top(), point.y()))
+        point.setX(max(area.left(), point.x()))
         # Wayland ignores this (only the compositor places windows); see the manual.
         self.move(point)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        # Grown or shrunk after it was placed (a layout that caught up later): placed
+        # again, so it never hangs off the screen.
+        if self.isVisible() and not self._placing and event.size() != event.oldSize():
+            self._place()
 
     def hideEvent(self, event) -> None:
         self.recording.reset()            # a recording never outlives its lesson

@@ -15,7 +15,7 @@ from conftest import close_controller, core100, easy, magyarok
 from dateacher import config, db, debt, lessons
 from dateacher.anki import importer
 from dateacher.desktop import probe
-from dateacher.gui import icons, theme
+from dateacher.gui import icons, lesson_window, theme
 from dateacher.gui.app import Controller
 from dateacher.gui.desktop import Desktop
 from dateacher.gui.import_dialog import ImportDialog
@@ -996,6 +996,59 @@ def test_got_it_after_i_dont_know_keeps_the_word_missed(ctl, qtbot, monkeypatch,
     assert card.stability < ctl.cfg.learning.known_vocab_stability_days
     assert card.due - now < timedelta(days=1) and card.state == srs.State.Relearning
     assert "kutya" not in generator.known_words(ctl.conn)
+
+
+def _on_screen(w, area) -> bool:
+    """The lesson window, and its Got it button, inside the screen's free area."""
+    from PySide6.QtCore import QRect
+    button = QRect(w.got_it.mapToGlobal(w.got_it.rect().topLeft()), w.got_it.size())
+    return area.contains(w.frameGeometry()) and (not w.got_it.isVisible()
+                                                 or area.contains(button))
+
+
+def test_the_explanation_keeps_the_lesson_window_on_the_screen(ctl, qtbot, monkeypatch):
+    """The window grows when the explanation comes after "I don't know": it was placed
+    from its size before the frame took the explanation in, and its buttons hung off
+    the bottom of the screen (Windows, 1280x800)."""
+    from PySide6.QtGui import QGuiApplication
+
+    from dateacher import explain
+    long = dict(EXPLAINED, meaning=EXPLAINED["meaning"] * 40)
+    monkeypatch.setattr(explain, "ask", lambda model, prompt, timeout=0: (long, "x:y"))
+    w = ctl.window
+    area = QGuiApplication.primaryScreen().availableGeometry()
+    _recall_lesson(ctl, qtbot)
+    assert _on_screen(w, area)
+    w.dont_know_button.click()
+    qtbot.waitUntil(lambda: "How it's built" in w.deep.text(), timeout=3000)
+    assert w.deep_area.isVisible() and _on_screen(w, area)
+    w.more_button.click()                           # More opens below it, as tall again
+    assert w.more_area.isVisible() and _on_screen(w, area)
+    assert w.frameGeometry().bottom() == area.bottom() - lesson_window.MARGIN - 1
+
+
+def test_a_short_screen_scrolls_the_explanation_in_less_room(ctl, qtbot, monkeypatch):
+    """Taller than the screen (a laptop at 125%): the explanation and More scroll in
+    less room, so Got it stays on the screen, and the top is never above it."""
+    from PySide6.QtCore import QRect
+
+    from dateacher import explain
+    long = dict(EXPLAINED, meaning=EXPLAINED["meaning"] * 40)
+    monkeypatch.setattr(explain, "ask", lambda model, prompt, timeout=0: (long, "x:y"))
+    w = ctl.window
+    area = QRect(0, 0, 1093, 480)
+    monkeypatch.setattr(w, "_screen_area", lambda: area)
+    _recall_lesson(ctl, qtbot)
+    w.dont_know_button.click()
+    qtbot.waitUntil(lambda: "How it's built" in w.deep.text(), timeout=3000)
+    w.more_button.click()
+    assert w.more_area.isVisible() and _on_screen(w, area)
+    assert lesson_window.SCROLL_LEAST <= w.deep_area.height() < lesson_window.DEEP_HEIGHT
+    # Still readable to the end: it scrolls.
+    scroll = w.deep_area.verticalScrollBar()
+    assert scroll.maximum() > 0
+    qtbot.keyClick(w, Qt.Key.Key_M)                  # More closed: room for the explanation
+    assert not w.more_area.isVisible() and _on_screen(w, area)
 
 
 def test_explain_after_an_answer_and_when_the_ai_fails(ctl, qtbot, monkeypatch):
