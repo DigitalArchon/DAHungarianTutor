@@ -13,6 +13,14 @@
     uv run python tools/build_deck.py audio        native recordings from Wikimedia Commons
     uv run python tools/build_deck.py export [--limit N]          into the app's resources
 
+Words added later, to a deck already shipped (in a cache of their own, so the deck's
+own cache is left as it is):
+
+    tools/build_deck.py gather --words LIST --cache C       the listed words
+    tools/build_deck.py write | review --cache C            as above
+    tools/build_deck.py distinguish --against-shipped --cache C   apart from the shipped cards
+    tools/build_deck.py append [--replaces ID ...] --cache C   onto resources/deck.jsonl
+
 pick     the words, in the order they come: by level (word_levels.tsv, A1 first),
          and within a level by a lesson-numbered course's order where one is in the
          --guide profile (MagyarOK: its order only, never its content) and by how common
@@ -197,6 +205,25 @@ def pick(count: int, guide_db: Path | None) -> list[dict]:
     return out
 
 
+def pick_words(path: Path) -> list[dict]:
+    """The words of a list (tab-separated, the word first; # starts a comment), for cards
+    added to a deck already shipped: each with its rank (a phrase's: its rarest word's)
+    and level, by the same tables as pick."""
+    entries = kaikki_entries()
+    levels = frequency.levels()
+    out = []
+    for line in path.read_text("utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        word = line.split("\t")[0].strip()
+        rank = frequency.entry_rank(None, word.replace("…", " "))[0] or frequency.RARE
+        level = levels.get(word, frequency.level_of_rank(rank))
+        out.append({"word": word, "rank": rank, "guide": False,
+                    "pos": sorted({e["pos"] for e in entries.get(word, []) if senses_of(e)}),
+                    "level": frequency.LEVELS[level]})
+    return out
+
+
 def tatoeba_pairs() -> list[dict]:
     pairs = []
     for line in TATOEBA.read_text("utf-8").splitlines():
@@ -242,7 +269,7 @@ def gather(picked: list[dict]) -> list[dict]:
                         by_word[w].append((len(tokens), pair))
     out = []
     for p in picked:
-        readings = [e for e in entries[p["word"]] if e.get("pos") not in SKIP_POS]
+        readings = [e for e in entries.get(p["word"], []) if e.get("pos") not in SKIP_POS]
         found = sorted(by_word.get(p["word"], []), key=lambda t: (t[0], len(t[1]["hu"])))
         seen, examples = set(), []
         for _, pair in found:
@@ -309,6 +336,11 @@ rank); for a very common word, keep to the simplest words of all.
 you use one, change those names to common Hungarian names (Tamás, Péter, Anna, Kati, \
 Zsófi...), with correct Hungarian endings (Tamást, not Tamásot; Annának), in both the \
 Hungarian and the English, and mark its source "tatoeba:<id> (names changed)".
+
+- Some words come with no Wiktionary reading (it lacks many verbs with a prefix: \
+rábeszél, utánajár) and some are a phrase or a pattern ("részt vesz", "olyan…, mint"). \
+Write their cards from what you know for certain, keeping the word exactly as given; \
+for a pattern, en says what it does ("as … as"), and its examples show it whole.
 
 Hungarian must be correct and natural. When unsure of a form or sense, leave it out."""
 
@@ -617,11 +649,23 @@ def plain(en: str) -> list[str]:
     return [m.strip() for m in _BRACKET.sub("", en).split("/") if m.strip()]
 
 
+AGAINST_SHIPPED = False       # distinguish --against-shipped: every shipped card is fixed
+
+
 def _entries(cards: dict[str, dict]) -> list[dict]:
-    """The first steps (fixed: written by hand) and the written cards, as one list."""
-    out = [{"id": f"step:{x['hu']}", "hu": x["hu"], "en": x["en"], "note": x["note"],
-            "pos": "", "meanings": plain(x["en"]), "fixed": True}
-           for x in frequency.first_steps()]
+    """The first steps (fixed: written by hand) and the written cards, as one list; with
+    AGAINST_SHIPPED, every card of the shipped deck too, as fixed (cards added later are
+    told apart from them, and they stay as they are)."""
+    shipped = []
+    if AGAINST_SHIPPED:
+        shipped = [{"id": f"shipped:{r['id']}", "hu": r["hu"], "en": r["en"],
+                    "note": r["note"], "pos": r["pos"], "meanings": r["meanings"],
+                    "fixed": True}
+                   for r in map(json.loads, DECK.read_text("utf-8").splitlines()[1:])
+                   if r["hu"] not in cards and not r["id"].startswith("step-")]
+    out = shipped + [{"id": f"step:{x['hu']}", "hu": x["hu"], "en": x["en"], "note": x["note"],
+                      "pos": "", "meanings": plain(x["en"]), "fixed": True}
+                     for x in frequency.first_steps()]
     out += [{"id": w, "hu": w, "en": c["en"], "note": c["note"], "pos": c["pos"],
              "meanings": c["meanings"], "example": next(
                  (f"{e['hu']} = {e['en']}" for e in c["examples"]), ""), "fixed": False}
@@ -1392,10 +1436,65 @@ def export(gathered: list[dict], limit: int) -> None:
           f"{DECK.relative_to(ROOT)}; {len(set(credit_lines))} Tatoeba credits")
 
 
+def append(gathered: list[dict], replaces: list[str]) -> None:
+    """The written cards of this cache (words added later: --words), onto the shipped
+    deck after its own, with their Tatoeba credits; its first line names the retired
+    add-ons the deck now replaces ("replaces": the app then takes their decks out,
+    decks.retire_add_ons) and gets a new version. A card with problems still, or
+    already in the deck, isn't added."""
+    cards = _cards(OUT / "written.jsonl")
+    lines = DECK.read_text("utf-8").splitlines()
+    head, rows = json.loads(lines[0]), [json.loads(x) for x in lines[1:]]
+    have = {r["id"] for r in rows}
+    originals = {"+".join(p["ids"]): p for p in tatoeba_pairs()}
+    credit_lines, problems, added = [], [], 0
+    for g in gathered:
+        c = cards.get(g["word"])
+        card_id = f"word-{g['word']}"
+        if c is None or card_id in have:
+            continue
+        if c.get("problems"):
+            problems.append(f"{g['word']}: {'; '.join(c['problems'])}")
+            continue
+        for e in c["examples"]:
+            if e["source"].startswith("tatoeba:"):
+                line, problem = tatoeba_credit(e, originals)
+                if problem:
+                    problems.append(f"{card_id}: {problem}")
+                else:
+                    credit_lines.append(line)
+        word = c["word"]
+        rows.append({"id": card_id, "kind": "phrase" if " " in word or "…" in word else "word",
+                     "hu": word, "en": c["en"], "meanings": c["meanings"], "pos": c["pos"],
+                     "forms": c["forms"], "note": c["note"], "examples": c["examples"],
+                     "level": g.get("level", ""), "rank": g["rank"]})
+        added += 1
+    if problems:
+        print("Not added (fix them and append again):\n  " + "\n  ".join(problems))
+    head["replaces"] = sorted(set(head.get("replaces", [])) | set(replaces))
+    head["version"] = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True)
+                                     .encode()).hexdigest()[:16]
+    DECK.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in [head, *rows]),
+                    "utf-8")
+    old = CREDITS.read_text("utf-8").splitlines()[1:] if CREDITS.exists() else []
+    CREDITS.write_text(CREDITS_HEADER + "\n" + "\n".join(sorted(
+        {x for x in old if x.strip()} | set(credit_lines))) + "\n", "utf-8")
+    print(f"added {added} cards to {DECK.relative_to(ROOT)} ({len(rows)} now), "
+          f"version {head['version']}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["pick", "gather", "write", "fix", "review",
-                                      "distinguish", "notes", "steps", "audio", "export"])
+                                      "distinguish", "notes", "steps", "audio", "export",
+                                      "append"])
+    ap.add_argument("--words", type=Path,
+                    help="pick/gather: these words (a list, one a line) instead of the "
+                         "commonest: cards added to a deck already shipped")
+    ap.add_argument("--against-shipped", action="store_true",
+                    help="distinguish: tell the cards apart from the shipped deck's too")
+    ap.add_argument("--replaces", nargs="*", default=[],
+                    help="append: the retired add-ons the deck now replaces")
     ap.add_argument("--count", type=int, default=3000)
     ap.add_argument("--limit", type=int, default=0, help="write/export: the first N words")
     ap.add_argument("--sample", type=int, default=0, help="write: only N words, spread out")
@@ -1421,13 +1520,15 @@ def main() -> int:
         return 0
     if args.stage == "distinguish":
         buildtools.need(OUT / "written.jsonl", "write the cards first")
+        global AGAINST_SHIPPED
+        AGAINST_SHIPPED = args.against_shipped
         distinguish(args.model, args.reviewer)
         return 0
     if args.stage == "notes":
         buildtools.need(OUT / "written.jsonl", "write the cards first")
         notes_stage(args.model, args.reviewer)
         return 0
-    if args.stage in ("write", "fix", "review", "export"):
+    if args.stage in ("write", "fix", "review", "export", "append"):
         found = buildtools.need(OUT / "gathered.jsonl", "run the pick and gather stages "
                                 "first, or give --cache the cache the deck was built in")
         gathered = [json.loads(line) for line in found.open()]
@@ -1438,15 +1539,20 @@ def main() -> int:
         elif args.stage == "review":
             fix(gathered, args.model, review(args.reviewer))
             mark_reviewed()
+        elif args.stage == "append":
+            append(gathered, args.replaces)
         else:
             export(gathered, args.limit)
         return 0
-    if args.guide is None:
+    if args.words is not None:
+        picked = pick_words(args.words)
+    elif args.guide is None:
         print("No --guide: the words go by level and frequency only. (The shipped deck was "
               "also guided by MagyarOK's lesson order, from its author's profile.)")
     elif not args.guide.exists():
         sys.exit(f"--guide {args.guide}: there's no such file")
-    picked = pick(args.count, args.guide)
+    if args.words is None:
+        picked = pick(args.count, args.guide)
     (OUT / "picked.jsonl").write_text(
         "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in picked), "utf-8")
     print(f"picked {len(picked)} words (ranks {picked[0]['rank']}..{picked[-1]['rank']})")
