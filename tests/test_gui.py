@@ -622,8 +622,16 @@ def test_grammar_lesson_in_the_window(ctl, qtbot):
     w = ctl.window
     assert ctl.lesson.mode == "grammar" and "___" in w.prompt.text()
     assert "New: Endings match the word's vowels" in w.instruction.text()
-    assert len(w.instruction.text()) < 400                  # the whole rule is under More
+    assert len(w.instruction.text()) < 400                  # the rest of the rule below it
     assert "-hoz/-hez/-höz)." in w.instruction.text()       # not cut at "e.g."
+    # The rest of the rule before answering: what the card asks for is on show.
+    assert w.rule_area.isVisible() and w.rule.text() == ctl.lesson.rule_rest
+    assert ctl.lesson.rule_rest and ctl.lesson.rule_rest not in w.instruction.text()
+    assert w.instruction.y() < w.rule_area.y() < w.answer.y()
+    assert w.rule_area.verticalScrollBar().maximum() == 0 or \
+        w.rule_area.height() == lesson_window.DEEP_HEIGHT    # whole, or scrolls at most height
+    from PySide6.QtGui import QGuiApplication
+    assert _on_screen(w, QGuiApplication.primaryScreen().availableGeometry())
     # The title is too long to go beside the instruction: whole, on a line of its own.
     assert w.tag_line.text() == "grammar · Endings match the word's vowels"
     assert not w.tag_line.isHidden() and w.tag.isHidden() and "…" not in w.tag_line.text()
@@ -634,8 +642,15 @@ def test_grammar_lesson_in_the_window(ctl, qtbot):
     qtbot.keyClicks(w.answer, "ban")
     qtbot.keyClick(w.answer, Qt.Key.Key_Return)
     assert w.result.property("grade") == "correct"
+    assert w.rule_area.isVisible()                          # still there to read
     qtbot.keyClick(w, Qt.Key.Key_F)
     assert ctl.conn.execute("SELECT status FROM exercises").fetchone()[0] == "flagged"
+    # The next lesson, not a new point's first card, has no rule box.
+    qtbot.keyClick(w, Qt.Key.Key_Escape)
+    ctl.conn.execute("UPDATE exercises SET status='ready'")
+    ctl.lesson = None
+    ctl._present(lessons.build(ctl.conn, item))
+    assert not ctl.lesson.rule_rest and w.rule_area.isHidden()
 
 
 def test_settings_ai_tab_saves_models(qapp):

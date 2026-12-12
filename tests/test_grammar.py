@@ -222,6 +222,35 @@ def mix(**kw):
                             "words_per_point": 0} | kw))
 
 
+def test_a_new_points_first_card_shows_the_endings_before_the_answer(conn, tmp_path):
+    """The present tense's first card asked for 'they' (számolnak) with only the rule's
+    first sentence on show: the endings (-nak/-nek) were under More, which opens only
+    after answering. The rest of the rule now comes with the card; later cards don't
+    repeat it."""
+    seed(conn, tmp_path)
+    payload = {"type": "cloze_suffix", "prompt_hu": "Ők is ___: egy, kettő, három. (számol)",
+               "prompt_en": "They're counting too: one, two, three.",
+               "full_sentence_hu": "Ők is számolnak: egy, kettő, három.",
+               "base_form": "számol", "accepted_answers": ["számolnak"],
+               "task_en": "Put számol (to count) in the blank so it matches 'they' (ők)",
+               "explanation": "", "content_words": [], "new_words": [], "register": "te"}
+    item = add_ready(conn, "present_indefinite", payload)
+    exercise = conn.execute("SELECT max(id) FROM exercises").fetchone()[0]
+    lesson = lessons.build(conn, item, exercise_id=exercise)
+    assert lesson.new_point
+    assert lesson.instruction.startswith("New: Present tense: the plain verb forms. In the "
+                                         "present tense a verb takes an ending")
+    assert "-nak" in lesson.rule_rest and "-nek" in lesson.rule_rest
+    assert "tanulnak" in lesson.rule_rest
+    # Not the first sentence again: that is in the instruction.
+    assert not lesson.rule_rest.startswith("In the present tense")
+    lesson.shown_at = NOW
+    lessons.record(conn, lesson, "számolnak", srs.make_scheduler(fuzz=False), NOW)
+    conn.execute("UPDATE exercises SET status='ready' WHERE id=?", (exercise,))
+    again = lessons.build(conn, item, exercise_id=exercise)
+    assert not again.new_point and again.rule_rest == ""
+
+
 def test_new_grammar_needs_a_ready_exercise_and_met_prerequisites(conn, tmp_path):
     seed(conn, tmp_path)
     assert selector.next_item(conn, NOW, mix()) is None

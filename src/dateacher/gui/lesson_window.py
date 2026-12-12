@@ -243,6 +243,17 @@ class LessonWindow(QWidget):
         self.more_area.setWidgetResizable(True)
         self.more_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.more_area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        # A grammar point's first card: how it works, before the answer (the endings it
+        # asks for). It scrolls, as More does.
+        self.rule = QLabel(objectName="lessonExplain")
+        self.rule.setWordWrap(True)
+        self.rule_area = QScrollArea(objectName="lessonRuleArea")
+        self.rule_area.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.rule_area.setWidget(self.rule)
+        self.rule_area.setWidgetResizable(True)
+        self.rule_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.rule_area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.rule_area.hide()
         # The AI's explanation: it can be long, so it scrolls rather than growing the
         # window off the screen.
         self.deep = QLabel(objectName="lessonDeep")
@@ -317,6 +328,7 @@ class LessonWindow(QWidget):
         body.addLayout(top)
         body.addWidget(self.tag_line)
         body.addLayout(guide)
+        body.addWidget(self.rule_area)
         body.addWidget(self.speaker)
         body.addWidget(self.answer)
         body.addWidget(self.result)
@@ -399,6 +411,7 @@ class LessonWindow(QWidget):
             w.hide()
         self.more_area.verticalScrollBar().setValue(0)
         self.deep.clear()
+        self._show_rule(lesson.rule_rest)
         self._explain_state("ask")
         self.owed = 0
         # Not what the explanation line already shows (a new sentence's word by word).
@@ -425,6 +438,9 @@ class LessonWindow(QWidget):
         self.layout().activate()   # size now, so placing in the corner is exact
         self._place()
         self.show()
+        if lesson.rule_rest:
+            self._show_rule(lesson.rule_rest)       # measured again at its shown width
+            self._place()
         self.raise_()
         self.activateWindow()
         self.answer.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
@@ -604,6 +620,21 @@ class LessonWindow(QWidget):
         self.explain_button.setEnabled(state != "asking")
         if self.answered and not self.waiting:
             self._set_keys(asking=False)
+
+    def _show_rule(self, text: str) -> None:
+        """How a new grammar point works, below its instruction; as tall as it needs, up
+        to DEEP_HEIGHT, then it scrolls."""
+        self.rule.setText(text)
+        self.rule_area.verticalScrollBar().setValue(0)
+        if not text:
+            self.rule_area.hide()
+            return
+        # Measured at the width it has once shown (as More is).
+        self.rule_area.setFixedHeight(DEEP_HEIGHT)
+        self.rule_area.show()
+        self.frame.layout().activate()
+        height = self.rule.heightForWidth(self.rule_area.viewport().width())
+        self.rule_area.setFixedHeight(min(DEEP_HEIGHT, max(24, height + 4)))
 
     def _set_deep(self, rich_text: str) -> None:
         if not self.answered:
@@ -929,7 +960,7 @@ class LessonWindow(QWidget):
         self.layout().activate()
         size = self.sizeHint()
         over = size.height() - (area.height() - 2 * MARGIN)
-        for scroll in (self.deep_area, self.more_area):
+        for scroll in (self.deep_area, self.more_area, self.rule_area):
             if over <= 0:
                 break
             if scroll.isVisibleTo(self) and scroll.height() > SCROLL_LEAST:

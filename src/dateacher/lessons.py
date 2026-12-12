@@ -63,6 +63,10 @@ class Lesson:
     # in your own words.
     translation: bool = False
     new_point: bool = False
+    # A grammar point's first card: the rest of its rule (after the first sentence, which
+    # the instruction gives) and what to watch out for, shown before the answer, so the
+    # card never asks for an ending it hasn't shown.
+    rule_rest: str = ""
     highlight: list[str] = field(default_factory=list)   # spellings to underline (sounds.py)
     # A word met before, with a sound this one is easily mixed up with: Ctrl+Space plays
     # it after this word (sounds.py). Not one of this word's speakers.
@@ -361,6 +365,7 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         lesson = _build_respond(conn, item_id, e, p, g, more)
         if new_point:
             lesson.instruction = _new_point(title, g["rule"]) + "\n" + lesson.instruction
+            lesson.rule_rest = _rest_of_rule(g["rule"], g["pitfalls"])
         return lesson
     if e["type"] == "situation":
         # Which would you say to whom: the situation, and the choice.
@@ -396,7 +401,7 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
     if gloss:
         instruction += f"  (new: {gloss})"
     if new_point:
-        # The rule's first sentence here; the whole rule is under More (M).
+        # The rule's first sentence here, the rest of it below, before the answer.
         instruction = f"{_new_point(title, g['rule'])}\n{instruction}"
     audio = [e["audio_hash"]] if e["audio_hash"] else []
     if listen and audio and not new_point:
@@ -416,7 +421,8 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         explanation=p.get("explanation", ""), more=more, exercise_id=exercise_id,
         exercise_type=e["type"], base_form=base,
         hint_text=p.get("hint", ""), ai_task=ai_task, translation=e["type"] == "translation",
-        new_point=new_point)
+        new_point=new_point,
+        rule_rest=_rest_of_rule(g["rule"], g["pitfalls"]) if new_point else "")
 
 
 def _new_point(title: str, rule: str) -> str:
@@ -424,6 +430,14 @@ def _new_point(title: str, rule: str) -> str:
     after a title that is a question)."""
     stop = "" if title.endswith(("?", "!", ".")) else "."
     return f"New: {title}{stop} {_first_sentence(rule)}"
+
+
+def _rest_of_rule(rule: str, pitfalls: str | None) -> str:
+    """What a point's first card shows below its instruction: the rule after its first
+    sentence (the endings, the forms), then what to watch out for."""
+    first = _first_sentence(rule)
+    rest = rule[len(first):].strip()
+    return "\n\n".join(filter(None, [rest, f"Watch out: {pitfalls}" if pitfalls else ""]))
 
 
 def _first_sentence(rule: str) -> str:
