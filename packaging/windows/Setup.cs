@@ -19,10 +19,11 @@ sealed class Setup : Form {
     readonly ProgressBar progress = new ProgressBar { Width = 460, Height = 18 };
     readonly Button action = new Button { AutoSize = true, Text = "Install" };
     readonly Button cancel = new Button { AutoSize = true, Text = "Cancel" };
-    string target;
+    readonly string target;
+    readonly Timer stopLimit = new Timer { Interval = 2500 };
     bool installed;
 
-    Setup() {
+    Setup(string installFolder, string menuFolder) {
         Text = "Install " + NameOfApp;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font = SystemFonts.MessageBoxFont;
@@ -40,14 +41,16 @@ sealed class Setup : Form {
         using (var zip = Payload())
         using (var input = new StreamReader(zip.GetEntry("version.txt").Open())) {
             string version = input.ReadToEnd().Trim();
-            target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                  "Programs", NameOfApp, version);
+            target = Path.Combine(installFolder, NameOfApp, version);
             message.Text = "Install " + NameOfApp + " " + version + " for your account and add it to Start?\n\n"
                            + target + "\n\nYour lessons and progress are kept separately.";
         }
         worker.DoWork += (s, e) => {
             try { Extract(target, worker); }
-            catch (OperationCanceledException) { e.Cancel = true; }
+            catch (OperationCanceledException) { e.Cancel = true; return; }
+            // The user's Start menu may be on a redirected drive.
+            try { CreateShortcut(menuFolder); }
+            catch (Exception error) { e.Result = error.Message; }
         };
         worker.ProgressChanged += (s, e) => progress.Value = e.ProgressPercentage;
         worker.RunWorkerCompleted += Complete;
@@ -62,10 +65,12 @@ sealed class Setup : Form {
             }
         };
         cancel.Click += (s, e) => Close();
+        stopLimit.Tick += (s, e) => Close();
         FormClosing += (s, e) => {
-            if (worker.IsBusy) {
+            if (worker.IsBusy && !stopLimit.Enabled) {
                 e.Cancel = true;
                 worker.CancelAsync();
+                stopLimit.Start();
                 message.Text = "Stopping…";
             }
         };
@@ -104,8 +109,18 @@ sealed class Setup : Form {
         }
     }
 
+    void CreateShortcut(string folder) {
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+        dynamic link = shell.CreateShortcut(Path.Combine(folder, NameOfApp + ".lnk"));
+        link.TargetPath = Path.Combine(target, "pythonw.exe");
+        link.Arguments = "-I -m dateacher";
+        link.WorkingDirectory = target;
+        link.IconLocation = Path.Combine(target, "dateacher.ico");
+        link.Save();
+    }
+
     void Complete(object sender, RunWorkerCompletedEventArgs e) {
-        if (e.Cancelled) { Close(); return; }
+        if (e.Cancelled || stopLimit.Enabled) { Close(); return; }
         cancel.Text = "Close";
         if (e.Error != null) {
             message.Text = "Installation failed. " + e.Error.Message;
@@ -114,20 +129,12 @@ sealed class Setup : Form {
         installed = true;
         action.Text = "Open DAHungarianTutor";
         action.Enabled = true;
-        try {
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-            var folder = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-            dynamic link = shell.CreateShortcut(Path.Combine(folder, NameOfApp + ".lnk"));
-            link.TargetPath = Path.Combine(target, "pythonw.exe");
-            link.Arguments = "-I -m dateacher";
-            link.WorkingDirectory = target;
-            link.IconLocation = Path.Combine(target, "dateacher.ico");
-            link.Save();
+        if (e.Result == null) {
             message.Text = "Ready. Look for the tutor beside the clock or under the arrow there. "
                 + "Adding the first lessons and recordings can take several minutes.";
-        } catch (Exception error) {
+        } else {
             message.Text = "Installed in " + target + ". Could not add the Start shortcut. "
-                           + error.Message;
+                           + e.Result;
         }
     }
 
@@ -137,7 +144,10 @@ sealed class Setup : Form {
         try {
             if (args.Length == 2 && args[0] == "--extract")
                 Extract(Path.GetFullPath(args[1]), null);
-            else Application.Run(new Setup());
+            else Application.Run(new Setup(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                             "Programs"),
+                Environment.GetFolderPath(Environment.SpecialFolder.Programs)));
             return 0;
         } catch (Exception error) {
             if (args.Length == 0) MessageBox.Show(error.Message, NameOfApp);
