@@ -584,7 +584,7 @@
 {"fields": {"en": "orange (colour)", "meanings": ["orange (colour)", "orange"], "note": "The colour, literally 'orange-yellow'. The fruit is narancs."}, "for": ["shortstories"], "key": "narancssárga", "source": "ai-review"}
 {"fields": {"en": "naive, gullible", "hu": "naiv, hiszékeny", "meanings": ["naive, gullible", "naive", "gullible", "credulous"], "note": "naiv = naive; hiszékeny = gullible (believes anything)."}, "for": ["shortstories"], "key": "naív, hiszékeny", "source": "ai-review"}
 {"fields": {"en": "Don't annoy me!", "meanings": ["Don't annoy me!", "Don't get on my nerves!", "Don't make me mad!"]}, "for": ["shac"], "key": "ne idegesíts", "source": "ai-review"}
-{"fields": {"en": "Tell me about it!", "meanings": ["Tell me about it!", "Don't even get me started!"]}, "for": ["shac"], "key": "ne is mondd", "source": "ai-review"}
+{"fields": {"en": "Tell me about it!", "meanings": ["Tell me about it!"]}, "for": ["shac"], "key": "ne is mondd", "source": "ai-review"}
 {"fields": {"en": "Come on! / No way!", "meanings": ["Come on! / No way!", "Come on!", "No way!", "Oh no!", "Oh shoot!"], "note": "Colloquial exclamation of disbelief or annoyance."}, "for": ["shac"], "key": "ne már", "source": "ai-review"}
 {"fields": {"en": "You're kidding!", "meanings": ["You're kidding!", "Stop joking!", "Come on!", "No way!"], "note": "Used to express disbelief."}, "for": ["shac"], "key": "ne viccelj", "source": "ai-review"}
 {"fields": {"en": "damp (moist, wet)", "meanings": ["damp (moist, wet)", "damp", "moist", "wet"], "note": "Damp or moist, of objects and surfaces (nedves törölköző = damp towel). For humid air or weather, párás is more usual."}, "for": ["shortstories"], "key": "nedves", "source": "ai-review"}

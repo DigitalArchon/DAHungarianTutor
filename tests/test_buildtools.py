@@ -222,6 +222,22 @@ def test_matches_with_a_paid_deck_are_kept_as_language_or_written_anew_never_dro
     assert calls == [] and again == rows
 
 
+def test_a_meaning_written_anew_as_one_the_word_has_is_given_once(tmp_path, monkeypatch):
+    import build_addon_fixes as fixes
+    monkeypatch.setattr(fixes, "COPIES", tmp_path / "copies.json")
+    published = _published("Do not even get me going on that!")      # invented deck text
+    rows = [{"key": "ne is mondd", "source": "ai-review", "fields": {
+        "en": "Tell me about it!", "meanings": ["Tell me about it!",
+                                                "Do not even get me going on that!"]}}]
+    item, = [i for i in fixes._copy_items(rows, published) if i["kind"] == "meaning"]
+    # Decided before (a rebuild asks no model): written anew as the first meaning.
+    fixes.COPIES.write_text(json_text({fixes._cache_key(item): {"text": "Tell me about it!"}}),
+                            "utf-8")
+    monkeypatch.setattr(fixes, "complete_json", lambda *a, **k: pytest.fail("asked a model"))
+    fixes.review_copies(rows, published, "m", "r")
+    assert rows[0]["fields"]["meanings"] == ["Tell me about it!"]
+
+
 def test_unresolved_copy_decisions_preserve_the_output_and_retry(tmp_path, monkeypatch):
     import build_addon_fixes as fixes
     note = "Our little owl hides its spoons."

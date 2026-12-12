@@ -515,6 +515,14 @@ def review_copies(rows: list[dict], published: set[str], model: str,
                 fields["meanings"][item["at"]] = decision["text"]
             else:
                 fields["note" if item["kind"] == "note" else "en"] = decision["text"]
+    for item in found:
+        # A meaning written anew can say what another of the word's meanings says already:
+        # once is enough (after every replacement, so the positions above still held).
+        meanings = item["row"]["fields"].get("meanings")
+        if meanings:
+            seen: set[str] = set()
+            meanings[:] = [m for m in meanings
+                           if not (m.casefold() in seen or seen.add(m.casefold()))]
     print("  " + ", ".join(f"{n} {what}" for what, n in counts.items()))
     return counts
 
