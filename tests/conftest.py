@@ -149,6 +149,13 @@ def _isolated_home(tmp_path, monkeypatch):
     # pytest clears, never loose in /tmp (a test can end before the code tidies up).
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     monkeypatch.setenv("TMPDIR", str(tmp_path))
+    if os.name == "nt":
+        # A Windows login entry lives in the registry, outside the test profile.
+        from dateacher.desktop import windows
+        login = {}
+        monkeypatch.setattr(windows, "login_entry", lambda: login.get("command", ""))
+        monkeypatch.setattr(windows, "set_login", lambda on: login.update(
+            command=windows.login_command() if on else ""))
     # Nor the real keyring (the settings dialog asks it which keys are stored).
     import keyring
     from keyring.backends import null

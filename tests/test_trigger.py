@@ -27,6 +27,17 @@ def test_active_hours_same_day_and_always():
     assert trigger.in_active_hours(at(3), "00:00-00:00")
 
 
+def test_system_clock_is_consulted_without_a_zone_file(monkeypatch):
+    from unittest.mock import Mock
+
+    clock = Mock()
+    clock.now.return_value.astimezone.side_effect = [at(8), at(9)]
+    monkeypatch.setattr(trigger, "_ZONE", None)
+    monkeypatch.setattr(trigger, "datetime", clock)
+    assert trigger.now_local() == at(8)
+    assert trigger.now_local() == at(9)
+
+
 def test_gap_is_within_bounds_inside_active_hours():
     rng = random.Random(3)
     for _ in range(200):

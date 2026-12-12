@@ -26,6 +26,25 @@ def test_shortcuts():
             windows.shortcut(wrong)
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows startup")
+def test_login_follows_the_last_version_opened_only_when_enabled(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from dateacher.desktop import entries
+    folder = tmp_path / "Ágnes Tutor"
+    runtime = SimpleNamespace(executable=str(folder / "v1" / "python.exe"))
+    monkeypatch.setattr(windows, "sys", runtime)
+    entries.refresh_autostart()
+    assert not entries.autostart_enabled()
+    entries.set_autostart(True)
+    assert windows.login_entry() == f'"{folder / "v1" / "pythonw.exe"}" -I -m dateacher'
+    runtime.executable = str(folder / "v2" / "pythonw.exe")
+    entries.refresh_autostart()
+    assert windows.login_entry() == f'"{runtime.executable}" -I -m dateacher'
+    entries.set_autostart(False)
+    assert not entries.autostart_enabled()
+
+
 def test_tray_click_only_answers_a_pending_lesson(qapp):
     from PySide6.QtCore import QObject, Signal
 

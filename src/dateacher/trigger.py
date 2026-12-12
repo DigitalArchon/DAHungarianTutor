@@ -19,26 +19,30 @@ from datetime import datetime, time, timedelta, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
-def local_zone() -> tzinfo:
+def local_zone() -> tzinfo | None:
     """The system's time zone with its rules (not just today's UTC offset)."""
     try:
         name = os.environ.get("TZ", "").lstrip(":")
         if name:
             return ZoneInfo(name)
+        if os.name == "nt":
+            return None
         target = os.path.realpath("/etc/localtime")
         if "/zoneinfo/" in target:
             return ZoneInfo(target.split("/zoneinfo/", 1)[1])
         with open("/etc/localtime", "rb") as f:
             return ZoneInfo.from_file(f)
     except (OSError, ValueError, ZoneInfoNotFoundError):
-        return datetime.now().astimezone().tzinfo      # a fixed offset: better than none
+        return None
 
 
 _ZONE = local_zone()
 
 
 def now_local() -> datetime:
-    return datetime.now(_ZONE)
+    # Windows has no /etc/localtime. Ask the OS each time, so a tray app left
+    # running over a clock change doesn't stay on the old offset all season.
+    return datetime.now(_ZONE) if _ZONE is not None else datetime.now().astimezone()
 
 
 def parse_hours(spec: str) -> tuple[time, time]:
