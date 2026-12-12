@@ -32,7 +32,8 @@ def shipped(tmp_path, monkeypatch):
             {**row(1002, "Jó napot. Kis úr", "Hello, Mr. Little!", "Hungarian_FSI_1_b.mp3"),
              "card": {"hu": "Jó napot, Kis úr!", "en": "Good day, Mr. Kis!",
                       "note": "Kis is a surname here."}}]
-    data.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    data.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                    encoding="utf-8")
     monkeypatch.setattr(fsi, "data_file", lambda: data)
     monkeypatch.setattr(fsi, "audio_dir", lambda: audio)
     # No add-on fix reaches the FSI course any more: its corrections are in its own file.
@@ -105,21 +106,23 @@ def test_a_newer_build_retires_what_it_left_out_but_not_your_own_import(conn, tm
                  fields={"Expression": "Írógép", "Audio": "", "Meaning": "typewriter"},
                  cards=[Card(6, 0, DECK, 0, 0, 0, 0)])
     importer.import_notes(conn, [yours], NoMedia(), tmp_path / "data" / "media")
-    rows = [json.loads(line) for line in shipped.read_text().splitlines()]
+    rows = [json.loads(line) for line in shipped.read_text(encoding="utf-8").splitlines()]
     rows[0]["version"] = "v2"
-    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows[:2]))
+    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows[:2]),
+                       encoding="utf-8")
     assert fsi.needs_install(conn) and fsi.install(conn) == 1
     keys = {r[0] for r in conn.execute("SELECT key FROM vocab")}
     assert keys == {"jó napot", "írógép"}
 
 
 def test_a_misspelt_item_joins_its_word_in_our_deck(conn, tmp_path, shipped):
-    rows = [json.loads(line) for line in shipped.read_text().splitlines()]
+    rows = [json.loads(line) for line in shipped.read_text(encoding="utf-8").splitlines()]
     rows[0]["version"] = "v2"
     rows.append({**row(1003, "tó, tavat", "lake", "Hungarian_FSI_1_a.mp3"),
                  "joins": {"target": "tó", "hu": "tó"}})
     rows.append(row(1004, "tó", "lake, pond", "Hungarian_FSI_1_b.mp3"))
-    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                       encoding="utf-8")
     fsi.install(conn)
     found = conn.execute("SELECT key, deck FROM vocab WHERE key LIKE 'tó%'").fetchall()
     assert [tuple(r) for r in found] == [("tó", db.OUR_DECK)]          # one word, not two

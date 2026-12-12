@@ -1,5 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
+import os
+import sys
+
 import pytest
 
 from dateacher import config, netpolicy, paths
@@ -30,7 +33,8 @@ def test_config_round_trip(tmp_path):
     cfg.schedule.min_gap_minutes = 5
     cfg.ui.position = "top-left"
     config.save(cfg)
-    assert (paths.config_file().stat().st_mode & 0o777) == 0o600
+    if os.name != "nt":
+        assert (paths.config_file().stat().st_mode & 0o777) == 0o600
     loaded = config.load()
     assert loaded.schedule.min_gap_minutes == 5
     assert loaded.ui.position == "top-left"
@@ -116,9 +120,12 @@ def test_a_killed_process_is_not_waited_for_without_a_limit():
     from dateacher import proc
     started = time.monotonic()
     with pytest.raises(proc.TimedOut):
-        proc.run(["sleep", "30"], timeout=0.3)
+        proc.run([sys._base_executable, "-I", "-c", "import threading; threading.Event().wait(30)"],
+                 timeout=0.3)
     assert time.monotonic() - started < 3
-    done = proc.run(["sh", "-c", "cat; echo err >&2"], timeout=5, input=b"hi")
+    echo = ("import sys; sys.stdout.buffer.write(sys.stdin.buffer.read()); "
+            "sys.stderr.buffer.write(b'err\\n')")
+    done = proc.run([sys._base_executable, "-I", "-c", echo], timeout=5, input=b"hi")
     assert (done.returncode, done.stdout, done.stderr) == (0, b"hi", b"err\n")
 
 

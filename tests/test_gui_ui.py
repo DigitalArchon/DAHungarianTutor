@@ -525,19 +525,15 @@ def test_typing_a_path_chooses_its_source_and_the_dialog_grows_for_its_result(qa
     assert d.path.height() == field                     # the fields aren't squeezed
 
 
-def test_closing_the_import_while_it_runs_says_it_carries_on(qapp, qtbot, tmp_path):
-    import os
-
+def test_closing_the_import_while_it_runs_says_it_carries_on(qapp, qtbot, stuck_import):
     from dateacher.gui.import_dialog import ImportDialog
-    stuck = tmp_path / "stuck.colpkg"
-    os.mkfifo(stuck)                                    # blocks the worker: it keeps running
     d = ImportDialog(config.Config())
     qtbot.addWidget(d)
     said = []
     d.notice.connect(said.append)
     d.show()
     d.use_file.setChecked(True)
-    d.path.setText(str(stuck))
+    d.path.setText(str(stuck_import))
     d._start()
     qtbot.waitUntil(lambda: d.running, timeout=5000)
     d.close()

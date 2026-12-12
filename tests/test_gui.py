@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import os
 import time
 from datetime import timedelta
 
@@ -239,13 +238,10 @@ def test_import_dialog_reports_a_bad_file(qapp, qtbot, tmp_path):
     assert "isn't an Anki package" in d.result.text()
 
 
-def test_cancel_kills_an_import_stuck_on_a_dead_file(qapp, qtbot, tmp_path):
-    """A FIFO nobody writes to blocks a reader forever, like a dead network share."""
-    stuck = tmp_path / "stuck.colpkg"
-    os.mkfifo(stuck)
+def test_cancel_kills_an_import_stuck_on_a_dead_file(qapp, qtbot, stuck_import):
     d = ImportDialog(config.Config())
     d.use_file.setChecked(True)
-    d.path.setText(str(stuck))
+    d.path.setText(str(stuck_import))
     d._start()
     qtbot.waitUntil(lambda: d.running, timeout=5_000)
     started = time.monotonic()
@@ -265,14 +261,12 @@ def unkillable(proc):
     return proc
 
 
-def test_cancel_lets_go_of_an_import_that_wont_end(qapp, qtbot, tmp_path):
+def test_cancel_lets_go_of_an_import_that_wont_end(qapp, qtbot, tmp_path, stuck_import):
     from PySide6.QtCore import QProcess
 
-    stuck = tmp_path / "stuck.colpkg"
-    os.mkfifo(stuck)
     d = ImportDialog(config.Config())
     d.use_file.setChecked(True)
-    d.path.setText(str(stuck))
+    d.path.setText(str(stuck_import))
     d._start()
     qtbot.waitUntil(lambda: d.running, timeout=5_000)
     proc = unkillable(d.proc)

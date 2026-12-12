@@ -237,23 +237,51 @@ def fake_mic(monkeypatch):
     return played
 
 
-FAKE_PIPER = """#!/bin/sh
-# Stand-in for piper: reads the text, writes a small WAV.
-cat > /dev/null
-out=""
-while [ $# -gt 0 ]; do [ "$1" = --output_file ] && out="$2"; shift; done
-[ -n "$SLEEP" ] && sleep "$SLEEP"
-printf 'RIFF' > "$out"; head -c 2000 /dev/zero >> "$out"
+@pytest.fixture
+def stuck_import(tmp_path, monkeypatch):
+    """A read that never finishes. Windows has no filesystem FIFOs, so block
+    the first worker on its input pipe there. Later imports run as usual."""
+    from dateacher.gui import workers
+    path = tmp_path / "stuck.colpkg"
+    if os.name == "nt":
+        path.touch()
+        original = workers.command
+
+        def blocked(executable, args):
+            monkeypatch.setattr(workers, "command", original)
+            return [sys._base_executable, "-I", "-c", "import sys; sys.stdin.buffer.read()"]
+
+        monkeypatch.setattr(workers, "command", blocked)
+    else:
+        os.mkfifo(path)
+    return path
+
+
+FAKE_PIPER = """
+import os, sys, threading, wave
+sys.stdin.buffer.read()
+if "SLEEP" in os.environ:
+    threading.Event().wait(float(os.environ["SLEEP"]))
+with wave.open(sys.argv[sys.argv.index("--output_file") + 1], "wb") as out:
+    out.setparams((1, 2, 16000, 0, "NONE", ""))
+    out.writeframes(bytes(2000))
 """
 
 
 @pytest.fixture
-def fake_piper(tmp_path):
+def fake_piper(monkeypatch):
+    from types import SimpleNamespace
+
+    from dateacher import proc
     from dateacher.tts import piper
+
+    def invoke(args, **kwargs):
+        return proc.run([sys._base_executable, "-I", *args], **kwargs)
+
+    monkeypatch.setattr(piper, "proc", SimpleNamespace(run=invoke, TimedOut=proc.TimedOut))
     exe = piper.binary()
     exe.parent.mkdir(parents=True, exist_ok=True)
     exe.write_text(FAKE_PIPER)
-    exe.chmod(0o755)
     for name in ("hu_HU-anna-medium", "hu_HU-imre-medium"):
         piper.voice_file(name).parent.mkdir(parents=True, exist_ok=True)
         piper.voice_file(name).write_bytes(b"model")

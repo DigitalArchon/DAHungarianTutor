@@ -563,19 +563,19 @@ def _scan_folder(conn, folder, workdir, root_fd, force, pictures_enabled, scan_o
             got = []
         found += got
         if not got:
-            unknown.append(str(path.relative_to(folder)))
+            unknown.append(path.relative_to(folder).as_posix())
     _stage("scan", len(files), len(files))
     # FSI comes with the app; a retired add-on's words are in our deck now.
     chosen = {a: fs for a, fs in addons.choose(found).items()
               if not (addons.by_id(a).builtin or addons.by_id(a).retired)}
     used = {str(f.path) for fs in chosen.values() for f in fs}
-    skipped = sorted({str(f.path.relative_to(folder)) for f in found
+    skipped = sorted({f.path.relative_to(folder).as_posix() for f in found
                       if str(f.path) not in used and not addons.by_id(f.addon).retired})
     scan = {"folder": str(folder), "at": db.iso(db.now()),
-            "found": {a: [str(f.path.relative_to(folder)) for f in fs]
+            "found": {a: [f.path.relative_to(folder).as_posix() for f in fs]
                       for a, fs in chosen.items()},
             "skipped": [{"file": name} for name in skipped],
-            "retired": [{"file": str(f.path.relative_to(folder)),
+            "retired": [{"file": f.path.relative_to(folder).as_posix(),
                          "why": addons.by_id(f.addon).retired}
                         for f in found if addons.by_id(f.addon).retired],
             "unknown": unknown}

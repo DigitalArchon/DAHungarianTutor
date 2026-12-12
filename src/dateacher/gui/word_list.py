@@ -561,6 +561,22 @@ class WordDetail(QFrame):
         self.picture.show()
 
 
+class WordTable(QTableView):
+    def sizeHintForRow(self, row: int) -> int:
+        height = super().sizeHintForRow(row)
+        # With Windows fonts the delegate can allow less than the line height of
+        # wrapped text. Keep room for the cell margins and each line of the text.
+        metrics = self.fontMetrics()
+        wrap = int(Qt.TextFlag.TextWordWrap)
+        for col in range(1, len(COLUMNS)):
+            text = self.model().index(row, col).data()
+            width = self.columnWidth(col) - 8
+            if text and width > 0 and metrics.horizontalAdvance(text) > width:
+                rect = metrics.boundingRect(0, 0, width, 10_000, wrap, text)
+                height = max(height, rect.height() + 4)
+        return height
+
+
 class WordListWindow(QWidget):
     changed = Signal()
 
@@ -608,7 +624,7 @@ class WordListWindow(QWidget):
         self.copies.toggled.connect(self._show_copies)
         self.counter = QLabel(objectName="dim")
 
-        self.table = QTableView()
+        self.table = WordTable()
         self.table.setModel(self.proxy)
         self.table.setSortingEnabled(True)
         self.table.sortByColumn(-1, Qt.SortOrder.AscendingOrder)

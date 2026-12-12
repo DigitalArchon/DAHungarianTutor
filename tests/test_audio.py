@@ -19,7 +19,7 @@ def test_render_and_cache(conn, fake_piper):
     assert piper.ready() and cache.available_voices(engine) == engine.voices
     name = cache.speak(conn, "A házban vagyok.", engine)
     assert name.startswith("tts/") and (paths.media_dir() / name).read_bytes()[:4] == b"RIFF"
-    fake_piper.write_text("#!/bin/sh\nexit 1\n")              # a second render would fail
+    fake_piper.write_text("raise SystemExit(1)")              # a second render would fail
     assert cache.speak(conn, "A  házban vagyok.", engine) == name   # cached (spaces folded)
     voices = {cache.pick_voice(f"mondat {i}", engine.voices) for i in range(20)}
     assert voices == set(engine.voices)                     # both voices get used
@@ -190,7 +190,7 @@ def test_word_speech_pauses_when_piper_fails(conn, tmp_path, fake_piper):
     importer.import_notes(conn, [magyarok(2, "macska", "~k", "cat", audio=""),
                                  magyarok(3, "kutya", "~k", "dog", audio="")],
                           Media(), tmp_path / "media")
-    fake_piper.write_text("#!/bin/sh\nexit 1\n")
+    fake_piper.write_text("raise SystemExit(1)")
     f = factory.Factory(lambda: factory.Settings("", 1, "", cache.Engine(
         "piper", ["hu_HU-anna-medium"])))
     f.step(conn)

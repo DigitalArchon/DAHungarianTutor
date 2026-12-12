@@ -28,7 +28,8 @@ def write_deck(path, version, en_haz="house, home"):
             {"id": "word-kutya", "kind": "word", "hu": "kutya", "en": "dog",
              "meanings": ["dog"], "pos": "noun", "forms": "kutyák, kutyát", "note": "",
              "examples": []}]
-    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                    encoding="utf-8")
 
 
 @pytest.fixture
@@ -147,7 +148,8 @@ def test_the_decks_card_stays_with_its_meaning_when_a_word_splits_later(conn, tm
             {"id": "word-vár", "kind": "word", "hu": "vár", "en": "to wait",
              "meanings": ["to wait", "to expect"], "pos": "verb", "forms": "várt, várni",
              "note": "Vár valakire: to wait for someone.", "examples": []}]
-    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                       encoding="utf-8")
     deck.install(conn)
     importer.import_notes(conn, [magyarok(1, "vár valakire", "várni", "to wait for sb",
                                           pos="i", deck="DATeacher"),
@@ -181,7 +183,8 @@ def test_the_decks_recordings_come_with_its_words(conn, tmp_path, shipped, monke
             {"id": "word-macska", "kind": "word", "hu": "macska", "en": "cat",
              "meanings": ["cat"], "pos": "noun", "forms": "", "note": "", "examples": [],
              "audio": ["../escape.mp3"]}]
-    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                       encoding="utf-8")
     deck.install(conn)
     (file,) = json.loads(word(conn, "kutya")["audio"])
     media = next((tmp_path / "data").rglob(file))
@@ -198,7 +201,8 @@ def test_the_decks_pictures_come_with_its_words(conn, tmp_path, shipped, monkeyp
             {"id": "word-kutya", "kind": "word", "hu": "kutya", "en": "dog",
              "meanings": ["dog"], "pos": "noun", "forms": "", "note": "", "examples": [],
              "images": ["emoji_u1f415.png"]}]
-    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                       encoding="utf-8")
     deck.install(conn)
     (file,) = json.loads(word(conn, "kutya")["images"])
     media = next((tmp_path / "data").rglob(file))
@@ -217,7 +221,7 @@ def test_a_newer_deck_retires_the_cards_it_no_longer_has(conn, tmp_path, shipped
     lesson.shown_at = db.now()
     lessons.record(conn, lesson, "Szia!", srs.make_scheduler(fuzz=False))
     lessons.set_known(conn, word(conn, "ház")["id"], True)
-    rows = [json.loads(line) for line in shipped.read_text().splitlines()]
+    rows = [json.loads(line) for line in shipped.read_text(encoding="utf-8").splitlines()]
     rows[0]["version"] = "v2"
     rows[2]["id"] = "word-ház-noun"
     shipped.write_text(json.dumps(rows[0]) + "\n" + json.dumps(rows[2]) + "\n")
@@ -240,7 +244,7 @@ def test_a_newer_deck_retires_the_cards_it_no_longer_has(conn, tmp_path, shipped
 
 def test_a_dropped_card_nobody_studied_goes(conn, tmp_path, shipped):
     deck.install(conn)
-    rows = [json.loads(line) for line in shipped.read_text().splitlines()]
+    rows = [json.loads(line) for line in shipped.read_text(encoding="utf-8").splitlines()]
     rows[0]["version"] = "v2"
     shipped.write_text("".join(json.dumps(r) + "\n" for r in rows[:3]))     # no kutya
     deck.install(conn)
@@ -283,7 +287,8 @@ def test_a_phrase_with_a_frame_is_said_from_english_frame_first(conn, shipped):
             {"id": "step-egy kávét kérek", "kind": "phrase", "hu": "Egy kávét kérek.",
              "en": "A coffee, please.", "meanings": ["A coffee, please."], "pos": "",
              "forms": "", "note": "", "examples": [], "frame": "Egy ___ kérek."}]
-    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    shipped.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                       encoding="utf-8")
     deck.install(conn)
     vid = word(conn, "egy kávét kérek")["id"]
     item = conn.execute("SELECT id FROM items WHERE ref_id=? AND direction='en_hu'",
@@ -397,7 +402,8 @@ def test_the_decks_computer_voices_and_example_recordings_go_in_with_it(conn, tm
                            "audio_unsure": True},
                           {"hu": "Ez egy ház.", "en": "This is a house.", "source": "own",
                            "audio": "tts-missing-0000000000000003.mp3"}]}]
-    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                    encoding="utf-8")
     monkeypatch.setattr(deck, "cards_file", lambda: path)
     deck.install(conn)
     v = conn.execute("SELECT * FROM study_vocab WHERE key='ház'").fetchone()

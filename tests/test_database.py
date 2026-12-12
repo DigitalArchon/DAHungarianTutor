@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The database file itself: copies before imports, damage found."""
+import os
 import sqlite3
 import stat
 
@@ -20,7 +21,8 @@ def test_a_backup_is_a_private_consistent_copy_and_only_the_last_few_stay(conn, 
         (folder / f"dateacher-2026010{n}-000000.db").parent.mkdir(exist_ok=True)
         (folder / f"dateacher-2026010{n}-000000.db").write_bytes(b"older copy")
     copy = db.backup(conn, folder, keep=3)
-    assert mode(copy) == 0o600
+    if os.name != "nt":
+        assert mode(copy) == 0o600
     kept = sorted(p.name for p in folder.iterdir())
     assert kept == ["dateacher-20260103-000000.db", "dateacher-20260104-000000.db", copy.name]
     with sqlite3.connect(copy) as c:
@@ -89,6 +91,7 @@ def test_a_database_from_a_newer_version_is_refused_plainly(tmp_path, capsys, mo
     assert "newer version" in out[0]["error"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
 def test_the_word_list_is_readable_by_you_alone(tmp_path):
     from dateacher import paths
     folder = paths.data_dir()

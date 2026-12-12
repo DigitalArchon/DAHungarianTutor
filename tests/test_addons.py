@@ -322,18 +322,20 @@ def test_a_course_is_imported_again_when_its_reader_reads_more(tmp_path):
 def test_cancel_lets_go_of_an_add_on_import_that_wont_end(qapp, qtbot, tmp_path, monkeypatch):
     """A folder import whose worker won't end even killed (stuck on a drive that stopped
     answering): Cancel lets go of it, and another import can start."""
+    import sys
     import time
-    import types
 
     from PySide6.QtCore import QProcess
 
     from dateacher.gui import addons_panel
     from test_gui import unkillable
-    worker = tmp_path / "worker.sh"
-    worker.write_text("#!/bin/sh\ntrap '' TERM\necho '{\"stage\": \"scan\", \"done\": 0, "
-                      "\"total\": 0}'\nsleep 30\n")
-    worker.chmod(0o700)
-    monkeypatch.setattr(addons_panel, "sys", types.SimpleNamespace(executable=str(worker)))
+    worker = tmp_path / "worker.py"
+    worker.write_text("""import sys
+print('{"stage": "scan", "done": 0, "total": 0}', flush=True)
+sys.stdin.buffer.read()
+""")
+    monkeypatch.setattr(addons_panel.workers, "command",
+                        lambda *_: [sys._base_executable, "-I", str(worker)])
     runner = addons_panel.AddonImport()
     results = []
     runner.finished.connect(lambda text, mark: results.append(text))
@@ -346,7 +348,7 @@ def test_cancel_lets_go_of_an_add_on_import_that_wont_end(qapp, qtbot, tmp_path,
     assert time.monotonic() - started < 5
     assert results == ["Import stopped. What was finished is kept; import again to do the "
                        "rest."]
-    worker.write_text('#!/bin/sh\necho \'{"done": true, "imported": 0}\'\n')
+    worker.write_text("""print('{"done": true, "imported": 0}')""")
     runner.start(str(tmp_path))
     assert runner.running and runner.proc is not proc
     qtbot.waitUntil(lambda: len(results) == 2, timeout=10_000)
