@@ -712,6 +712,13 @@ class Controller(QObject):
                 self.factory.poke()              # one used: make the next
             listen = (not choice.new and self.cfg.tts.listening_share > 0
                       and self.rng.random() < self.cfg.tts.listening_share)
+            if listen and choice.kind == "grammar":
+                # Dictation never counts as recalling the rule. Even at 100% listening
+                # the learner must get a chance to unlock the following points.
+                key = self.conn.execute(
+                    "SELECT g.key FROM grammar_points g JOIN items i ON i.ref_id=g.id "
+                    "WHERE i.id=?", (choice.item_id,)).fetchone()[0]
+                listen = key in selector.recalled_points(self.conn)
             return lessons.build(self.conn, choice.item_id, new=choice.new,
                                  exercise_id=choice.exercise_id, listen=listen)
         except sqlite3.OperationalError as exc:
@@ -867,6 +874,8 @@ class Controller(QObject):
         """Ctrl+Space: the same speaker again, counted while the card is unanswered. A
         new word with a sound to compare: the word, then the one it's mixed up with."""
         lesson = self.lesson
+        if not self.audio.has_audio():
+            return
         if lesson is not None and lesson.submitted_at is None:
             lesson.replays += 1
         if (lesson is not None and lesson.compare_audio and self.audio.index >= 0
@@ -1031,6 +1040,10 @@ class Controller(QObject):
         wanted = ai.grade == "all" or lesson.translation
         # No key for the grader: no call; the miss is simply a miss, the answer shown.
         can = roles.available(ai, "grader", ai_keys.peek) is not False
+        if not can and not lesson.accepted:
+            self.pending_answer = text
+            self.window.show_self_mark("", "There is no answer key for this question")
+            return
         if (local.result == "wrong" and lesson.ai_task and can and wanted
                 and not lessons.picked_wrong(lesson, text)):
             # Free text that matched nothing stored: ask the AI grader, off this thread.
@@ -1063,7 +1076,7 @@ class Controller(QObject):
     def _graded(self, serial: int, verdict) -> None:
         if serial != self.grade_serial or self.window.waiting != "checking" or not self.lesson:
             return                                  # late, or already decided
-        if isinstance(verdict, NoKey):
+        if isinstance(verdict, NoKey) and self.lesson.accepted:
             self._finish(self.pending_answer)          # no grader after all: as typed
             return
         if isinstance(verdict, Exception):
@@ -1228,6 +1241,9 @@ class Controller(QObject):
 
     def _finished(self) -> None:
         self._record_read()
+        self._end_session()
+
+    def _end_session(self) -> None:
         self._close_lesson()
         self.next_at = self._schedule_next()
         self._update_tooltip()
@@ -1250,7 +1266,8 @@ class Controller(QObject):
         self._record_read()
         lesson = self._next_lesson()             # the audio stops as the next one loads
         if lesson is None:
-            self._finished()                        # nothing at all to study
+            # The sentence just read has already been recorded above.
+            self._end_session()
             return
         self._present(lesson)
         self.next_at = self._schedule_next()        # the usual gap, from this lesson

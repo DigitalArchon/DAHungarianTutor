@@ -46,12 +46,15 @@ def build_sentence(conn: sqlite3.Connection, item_id: int, new: bool = False) ->
     said = f"{s['speaker']}: " if s["speaker"] else ""
     common = dict(item_id=item_id, vocab_id=None, hu=s["hu"], en=s["en"], more=more,
                   audio=progress.sentence_audio(conn, s["id"], _stability(item)))
-    explanation = f"{s['hu']} = {s['en']}" + (f"\n{literal}" if literal else "")
+    explanation = s["hu"] + (f" = {s['en']}" if s["en"] else "")
+    if literal:
+        explanation += f"\n{literal}"
     if new:
         # Met by reading and hearing it, not by copying it out: a story's sentences are
         # long for a quick lesson. Enter (or closing it) counts as met.
-        return Lesson(mode="read", prompt=said + s["hu"], instruction="New sentence: read it "
-                      "and listen", tag=f"new · {where}", accepted=[s["hu"]],
+        instruction = "Read the new sentence" + (" and listen" if common["audio"] else "")
+        return Lesson(mode="read", prompt=said + s["hu"], instruction=instruction,
+                      tag=f"new · {where}", accepted=[s["hu"]],
                       english_answer=False, explanation=literal, **common)
     if item["direction"] == "listen":
         return Lesson(mode="listen", prompt="Listen",
@@ -69,6 +72,7 @@ def build_question(conn: sqlite3.Connection, item_id: int) -> Lesson:
     item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
     q = conn.execute("SELECT q.*, t.title, t.summary_hu FROM questions q JOIN texts t ON "
                      "t.id=q.text_id WHERE q.id=?", (item["ref_id"],)).fetchone()
+    text = ""
     if q["answer_hu"]:
         key = (f"The book's answer: {q['answer_hu']}. Any answer that says the same in "
                "correct Hungarian is right; a short answer is fine.")
@@ -85,6 +89,6 @@ def build_question(conn: sqlite3.Connection, item_id: int) -> Lesson:
         hu=q["answer_hu"], en=q["en"],
         explanation=f"For example: {q['answer_hu']}" if q["answer_hu"] else "",
         more=[f"Summary: {q['summary_hu']}"] if q["summary_hu"] else [],
-        translation=True,           # free answers: the grader is the only way to mark them
+        translation=True, check_text=text,
         ai_task=(f"Answer this question about \"{q['title']}\" in Hungarian. "
                  f"Question: {q['hu']} ({key})"))

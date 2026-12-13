@@ -76,7 +76,8 @@ def test_hear_it_and_choose_the_reply(conn):
     lesson = lessons.build(conn, item, exercise_id=_first(conn, item))
     assert lesson.mode == "reply" and lesson.hu == "Köszönöm."      # read, not heard
     assert lesson.prompt == "Köszönöm." and lesson.tag == "read and answer"
-    assert lesson.instruction.startswith("New: Listening: what would you answer? Listen")
+    assert lesson.instruction.startswith("New: What would you answer?")
+    assert "Ctrl+Space" not in lesson.instruction + lesson.rule_rest
     choices = _choices(lesson)
     assert "Szívesen." in choices and len(choices) == 2
     other = next(c for c in choices if c != "Szívesen.")
@@ -86,7 +87,7 @@ def test_hear_it_and_choose_the_reply(conn):
     assert lessons.grade_answer(lesson, "szivesen").result in ("correct", "accent")
     assert lessons.grade_answer(lesson, str(3 - int(right))).result == "wrong"
     assert lessons.grade_answer(lesson, other).result == "wrong"
-    assert "You heard: Köszönöm. = Thank you." in lesson.explanation
+    assert "Köszönöm. (Thank you.)" in lesson.explanation
     assert "The answer: Szívesen. = You're welcome." in lesson.explanation
 
 
@@ -132,7 +133,7 @@ def test_the_writer_is_not_told_it_is_grammar(conn):
     _point(conn)
     point = {p.key: p for p in syllabus.load()}["vowel_harmony"]
     done, todo = generator.learned_grammar(conn, point)
-    assert "Listening: what would you answer?" not in done + todo
+    assert "What would you answer?" not in done + todo
 
 
 def _card(conn, item, heard):
@@ -140,6 +141,14 @@ def _card(conn, item, heard):
     return next(eid for eid, payload in conn.execute(
         "SELECT id, payload FROM exercises WHERE item_id=?", (item,))
         if json.loads(payload)["prompt_hu"] == heard)
+
+
+def test_the_ambiguous_reply_has_its_situation_before_answering(conn):
+    item = _point(conn)
+    _meet(conn, *PHRASES)
+    lesson = lessons.build(conn, item, exercise_id=_card(conn, item, "Tessék!"))
+    assert "hands you something" in lesson.instruction
+    assert "Pardon?" in lesson.explanation
 
 
 def test_your_own_name_counts_not_only_anna(conn):

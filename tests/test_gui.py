@@ -132,6 +132,14 @@ def test_a_known_word_opens_saying_so(ctl, qtbot):
     assert w.known_button.text() == "Mark Known"
 
 
+def test_a_useful_phrase_shows_its_usage_note(ctl):
+    ctl.conn.execute("UPDATE vocab SET note='Use this with friends.' WHERE key='mert'")
+    vid = ctl.conn.execute("SELECT id FROM vocab WHERE key='mert'").fetchone()[0]
+    ctl._present(lessons.build_phrase(ctl.conn, vid))
+    assert ctl.window.explain.isVisible()
+    assert ctl.window.explain.text() == "Use this with friends."
+
+
 def test_learn_a_useful_phrase_gives_another_and_never_a_known_one(ctl, qtbot):
     from conftest import fsi
     from dateacher import paths
@@ -671,6 +679,22 @@ def test_grammar_lesson_in_the_window(ctl, qtbot):
     assert not ctl.lesson.rule_rest and w.rule_area.isHidden()
 
 
+def test_listening_always_leaves_a_chance_to_recall_the_rule(ctl):
+    from dateacher.grammar import course
+
+    ctl.cfg.tts.listening_share = 1.0
+    ctl.cfg.learning.grammar_ratio = 1.0
+    ctl.cfg.learning.new_grammar_per_day = 0
+    item = course.item_for(ctl.conn, "vowel_harmony")
+    ctl.conn.execute("UPDATE exercises SET audio_hash='voice.wav' WHERE item_id=?", (item,))
+    first = lessons.build(ctl.conn, item)
+    lessons.record(ctl.conn, first, first.answer_first, ctl.scheduler)
+    recall = ctl._next_lesson()
+    assert recall.mode == "grammar" and not recall.new_point
+    lessons.record(ctl.conn, recall, recall.answer_first, ctl.scheduler)
+    assert ctl._next_lesson().mode == "listen"
+
+
 def test_settings_ai_tab_saves_models(qapp):
     d = SettingsDialog(config.Config())
     d.validator.setCurrentText("nanogpt:anthropic/claude-opus-5.5")   # the writer's maker
@@ -845,6 +869,23 @@ def test_a_new_sentence_is_read_and_heard_then_counts_as_met(ctl, qtbot, tmp_pat
     qtbot.keyClick(w, Qt.Key.Key_Return)
     assert not w.isVisible()
     assert ctl.conn.execute("SELECT introduced_at FROM items WHERE id=?", (item,)).fetchone()[0]
+
+
+def test_next_after_the_last_reading_records_it_once(ctl, tmp_path, monkeypatch):
+    from dateacher import paths
+    from dateacher.courses import store
+    from test_course_flow import course
+    with ctl.conn:
+        store.save(ctl.conn, course(tmp_path), paths.media_dir())
+    item = ctl.conn.execute("SELECT id FROM items WHERE kind='sentence' "
+                            "AND direction='hu_en' LIMIT 1").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item, new=True))
+    assert "listen" not in ctl.lesson.instruction   # no recording aligned yet
+    monkeypatch.setattr(ctl, "_next_lesson", lambda: None)
+    ctl._next()
+    assert ctl.lesson is None
+    reviews = ctl.conn.execute("SELECT count(*) FROM reviews WHERE item_id=?", (item,))
+    assert reviews.fetchone()[0] == 1
 
 
 def test_a_snoozed_sentence_comes_back_from_the_debt(ctl, tmp_path):
@@ -1242,7 +1283,7 @@ def test_on_a_recall_card_the_microphone_comes_with_play_after_answering(ctl, qt
     assert w.play_button.isVisibleTo(w) and w.recording.isVisibleTo(w)
 
 
-def test_a_reply_card_counts_its_replays_and_shows_what_was_said(ctl, qtbot):
+def test_a_silent_reply_card_shows_what_was_said_without_counting_replays(ctl, qtbot):
     from dateacher import textnorm
     from dateacher.grammar import syllabus
     points = syllabus.load()
@@ -1261,7 +1302,7 @@ def test_a_reply_card_counts_its_replays_and_shows_what_was_said(ctl, qtbot):
     qtbot.waitExposed(w)
     assert ctl.lesson.mode == "reply"                 # no recording: read and answered
     w.replay.emit()
-    w.replay.emit()                                  # played twice before answering
+    w.replay.emit()                                  # no recording to play
     right = str(["1", "2"][ctl.lesson.instruction.index("Szívesen.")
                            > ctl.lesson.instruction.index("Hogy hívnak?")])
     w.answer.setText(right)
@@ -1270,10 +1311,10 @@ def test_a_reply_card_counts_its_replays_and_shows_what_was_said(ctl, qtbot):
     w.replay.emit()                                  # after the answer: not counted
     assert w.result.property("grade") == "correct"
     assert w.prompt.accessibleName() == "Köszönöm."  # what was said, now shown
-    assert "You heard: Köszönöm. = Thank you." in w.explain.text()
+    assert "Köszönöm. (Thank you.)" in w.explain.text()
     qtbot.keyClick(w, Qt.Key.Key_Return)
     assert ctl.conn.execute("SELECT mode, result, replays FROM reviews").fetchone()[:] == (
-        "reply", "correct", 2)
+        "reply", "correct", 0)
 
 
 def test_a_reply_in_your_own_words_goes_to_the_grader_and_is_kept(ctl, qtbot, monkeypatch):

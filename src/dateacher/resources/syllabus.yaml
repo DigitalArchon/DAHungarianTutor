@@ -89,15 +89,14 @@
   verified_by: ""
 
 - id: listen_and_answer
-  title: "Listening: what would you answer?"
+  title: "What would you answer?"
   order: 0
   prereqs: []
   opens_with: ["Köszönöm.", "Szívesen.", "Hogy vagy?", "Jól vagyok, köszönöm.",
                "Hogy hívnak?", "Anna vagyok.", "Tessék!", "Viszontlátásra!", "Jó napot!"]
   rule: >
-    Listen for what someone means, not for each word, and answer as you would in
-    a shop or among friends. Play it again (Ctrl+Space) as often as you like: it
-    doesn't count against you.
+    Think about what the other person means. Choose a reply that fits or
+    type your own in Hungarian.
   examples:
     - heard: "Köszönöm."
       heard_en: "Thank you."
@@ -126,11 +125,12 @@
         only an example: your own name is right too."
     - heard: "Tessék!"
       heard_en: "Here you are! (handing you something)"
+      situation: "Someone hands you something."
       hu: "Köszönöm."
       en: "Thank you."
       also: ["Köszönöm szépen.", "Köszi."]
       nots: ["Szívesen.", "Jó napot!", "Nem tudom.", "Bocsánat!"]
-      why: "Someone hands you something: thank them. Szívesen is what they say back."
+      why: "Tessék! can also mean 'Pardon?' Here it means 'Here you are!' Thank the person handing you the item."
     - heard: "Viszontlátásra!"
       heard_en: "Goodbye! (polite; literally 'until seeing again')"
       hu: "Viszontlátásra!"
@@ -145,9 +145,6 @@
       also: ["Jó napot kívánok!"]
       nots: ["Viszontlátásra!", "Szívesen.", "Nem tudom.", "Igen."]
       why: "A greeting gets the same greeting back. Viszontlátásra! is for leaving."
-  pitfalls: >
-    Tessék! also means 'Pardon?' when someone didn't hear you; here it's said
-    while handing something over.
   exercise_types: [respond]
   verified_by: ""
 

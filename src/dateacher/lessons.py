@@ -67,6 +67,7 @@ class Lesson:
     # the instruction gives) and what to watch out for, shown before the answer, so the
     # card never asks for an ending it hasn't shown.
     rule_rest: str = ""
+    check_text: str = ""       # original passage for checking a question with no answer key
     highlight: list[str] = field(default_factory=list)   # spellings to underline (sounds.py)
     # A word met before, with a sound this one is easily mixed up with: Ctrl+Space plays
     # it after this word (sounds.py). Not one of this word's speakers.
@@ -370,6 +371,7 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
     base = p.get("base_form", "")
     if e["type"] == "respond":
         lesson = _build_respond(conn, item_id, e, p, g, more)
+        lesson.new_point = new_point
         if new_point:
             lesson.instruction = _new_point(title, g["rule"]) + "\n" + lesson.instruction
             lesson.rule_rest = _rest_of_rule(g["rule"], g["pitfalls"])
@@ -473,15 +475,16 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
     if not audio and e["audio_hash"]:
         audio = [e["audio_hash"]]
     listen = bool(audio)
+    context = p.get("situation") or "Someone says this to you."
+    if listen:
+        context += " Press Ctrl+Space to listen again."
     said = heard + (f" ({p['prompt_en']})" if p.get("prompt_en") else "")
     name = p.get("any_name", "")
     return Lesson(
         item_id=item_id, vocab_id=None, mode="respond" if listen else "reply",
         prompt="Listen" if listen else heard,
-        instruction=(("Someone says this to you (Ctrl+Space plays it again). " if listen
-                      else "Someone says this to you. ")
-                     + f"What would you answer? Type 1 or 2, or the reply.\n"
-                       f"1) {choices[0]}\n2) {choices[1]}"),
+        instruction=(f"{context} Type 1 or 2, or the reply.\n"
+                     f"1) {choices[0]}\n2) {choices[1]}"),
         tag="listen and answer" if listen else "read and answer",
         accepted=[reply, number, *p["accepted_answers"][1:]],
         wrong=[other, str(choices.index(other) + 1)] if other != reply else [],
@@ -496,7 +499,7 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
         translation=True,
         english_answer=False, hu=heard, en=p.get("prompt_en", ""),
         explanation="\n".join(x for x in (
-            f"You heard: {heard}" + (f" = {p['prompt_en']}" if p.get("prompt_en") else ""),
+            said,
             f"The answer: {reply}" + (f" = {p['reply_en']}" if p.get("reply_en") else ""),
             p.get("explanation", "")) if x),
         more=more, exercise_id=e["id"], exercise_type="respond", audio=audio)
@@ -571,8 +574,7 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
     return Lesson(item_id=item[0] if item else 0, vocab_id=vocab_id, mode="phrase",
                   prompt=v["hu"], instruction="A useful phrase: try it on someone today.",
                   tag="useful phrase", accepted=[v["hu"]], english_answer=False,
-                  hu=v["hu"], en=v["en"], explanation=v["en"] + (f" — {v['note']}"
-                                                                 if v["note"] else ""),
+                  hu=v["hu"], en=v["en"], explanation=v["note"] or "",
                   more=more, more_audio=more_audio, more_unsure=more_unsure, audio=audio,
                   unsure_audio=unsure(conn, audio), images=json.loads(v["images"]))
 

@@ -246,6 +246,7 @@ class LessonWindow(QWidget):
         # A grammar point's first card: how it works, before the answer (the endings it
         # asks for). It scrolls, as More does.
         self.rule = QLabel(objectName="lessonExplain")
+        self.rule.setTextFormat(Qt.TextFormat.PlainText)
         self.rule.setWordWrap(True)
         self.rule_area = QScrollArea(objectName="lessonRuleArea")
         self.rule_area.setFrameShape(QScrollArea.Shape.NoFrame)
@@ -515,6 +516,9 @@ class LessonWindow(QWidget):
         self.instruction.setText(self._instruction)        # the hint has done its job
         self.result.show()
         self.buttons.show()
+        if (lesson and lesson.check_text and answered.grade.result == "wrong"
+                and self.rule_area.isHidden()):
+            self._show_rule(lesson.check_text)
         self.play_button.setVisible(getattr(self, "has_audio", False))
         self.voice_button.setVisible(getattr(self, "has_audio", False))
         self.recording.setVisible(getattr(self, "has_audio", False))
@@ -542,9 +546,9 @@ class LessonWindow(QWidget):
         self.result.show()
         self.buttons.show()
         self.flag_button.setEnabled(False)
-        if self.lesson.mode == "read":
-            self.explain.setText(self.lesson.explanation)      # the word-by-word line
-            self.explain.setVisible(bool(self.lesson.explanation))
+        # A phrase's usage note or a sentence's word-by-word line.
+        self.explain.setText(self.lesson.explanation)
+        self.explain.setVisible(bool(self.lesson.explanation))
         self._set_keys(asking=False)
         self.setFocus(Qt.FocusReason.OtherFocusReason)
         if getattr(self, "_pending_picture", None) is not None:
@@ -660,19 +664,29 @@ class LessonWindow(QWidget):
         self._place()
 
     def show_self_mark(self, expected: str, why: str) -> None:
-        """The grader didn't answer in time: the one case where the learner marks."""
+        """The grader couldn't answer. Show the answer key or the passage to check."""
         self.waiting = "self_mark"
+        self.answer.setReadOnly(True)
+        self.ask_bar.hide()
         self.answer.clearFocus()
         self.setFocus(Qt.FocusReason.OtherFocusReason)
         self._no_verdict()
-        self.result.setText(f"{html.escape(why)}. Expected: {html.escape(expected)}")
+        if expected:
+            message = f"{why}. Expected: {expected}"
+        elif self.lesson.check_text:
+            self._show_rule(self.lesson.check_text)
+            message = f"{why}. Check your answer against the text above."
+        else:
+            message = f"{why}. Check your translation."
+        self.result.setText(html.escape(message))
+        self.result.show()
         self.result.setProperty("grade", "accent")
         self.result.style().unpolish(self.result)
         self.result.style().polish(self.result)
         self.marks.show()
         # Not N for no: N is Next on the screen that follows, and a second press of it
         # would skip the result.
-        self.keys.setText("Was yours right too?   [Y] yes   [X] no   [Esc] snooze")
+        self.keys.setText("Was your answer right?   [Y] yes   [X] no   [Esc] snooze")
         self.layout().activate()
         self._place()
 
@@ -748,6 +762,10 @@ class LessonWindow(QWidget):
         if obj is self.answer and event.type() == QEvent.Type.KeyPress:
             if self.keys_guarded():
                 return True
+            if self.rule_area.isVisible() and event.key() in (
+                    Qt.Key.Key_PageUp, Qt.Key.Key_PageDown):
+                self.rule_area.verticalScrollBar().triggerAction(SCROLL_KEYS[event.key()])
+                return True
             if (event.key() == Qt.Key.Key_R
                     and event.modifiers() & Qt.KeyboardModifier.ControlModifier):
                 if self.recording.isVisibleTo(self):
@@ -766,7 +784,7 @@ class LessonWindow(QWidget):
                 self.self_marked.emit(event.key() == Qt.Key.Key_Y)
                 return True
             if (event.key() == Qt.Key.Key_Tab and not self.answered and not self.waiting
-                    and self.lesson):
+                    and self.lesson and self.lesson.accepted):
                 hint = self.lesson.hint()
                 self.instruction.setText(f"{self._instruction} — hint: {hint}")
                 return True
@@ -787,6 +805,9 @@ class LessonWindow(QWidget):
                     self.replay.emit()
         elif self.waiting == "self_mark" and key in (Qt.Key.Key_Y, Qt.Key.Key_X):
             self.self_marked.emit(key == Qt.Key.Key_Y)
+        elif (key in SCROLL_KEYS and self.rule_area.isVisible()
+              and not self.deep_area.isVisible() and not self.more_area.isVisible()):
+            self.rule_area.verticalScrollBar().triggerAction(SCROLL_KEYS[key])
         elif self.waiting in ("self_mark", "save", "checking") and key == Qt.Key.Key_Escape:
             self.snoozed.emit()          # while checking, the verdict is then dropped
         elif self.waiting == "save" and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -921,7 +942,9 @@ class LessonWindow(QWidget):
 
     def _set_keys(self, asking: bool) -> None:
         if asking:
-            keys = "[Enter] submit   [Tab] hint   "
+            keys = "[Enter] submit   "
+            if self.lesson and self.lesson.accepted:
+                keys += "[Tab] hint   "
             if not self.letters.isHidden():
                 keys += "[Alt+vowel] á é…   "
             if not self.dont_know_button.isHidden():
@@ -1064,16 +1087,20 @@ def _verdict(g: lessons.Grade, mode: str, gave_up: bool) -> tuple[str, str, str]
         if g.result != "wrong":
             return "correct", "Got it — it will come back soon", "introduced"
         return "", f"Almost — it's {html.escape(g.expected)}", "introduced"
-    if g.result == "correct":
+    if g.result == "correct" or (g.result == "variant" and not g.expected):
         return "correct", "Correct", "correct"
     if g.result == "variant":
         return "correct", f"Accepted — also: {html.escape(g.expected)}", "correct"
     if g.result == "accent":
         return "accent", f"Accents: {_mark(g.expected, g.accent_marks)}", "accent"
     if g.result == "understood":
+        if not g.expected:
+            return "accent", "Understandable", "accent"
         # Yellow, as accents: a Hungarian would understand it; the explanation under it
         # says what to fix, with their own answer put right.
         return "accent", f"Understandable — better: {html.escape(g.expected)}", "accent"
+    if not g.expected:
+        return "wrong", "Try this one again later.", "introduced" if gave_up else "wrong"
     if gave_up:
         return "hint", html.escape(g.expected), "introduced"
     return "wrong", html.escape(g.expected), "wrong"

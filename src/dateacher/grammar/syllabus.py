@@ -127,6 +127,7 @@ def example_exercise(p: Point, e: dict) -> tuple[str, dict] | None:
         # Usable once what's heard and its reply are met, and one reply that doesn't fit
         # (selector.USABLE): the thanks card needn't wait for the name card's words.
         return "respond", {**common, "type": "respond", "prompt_hu": e["heard"],
+                           "situation": e.get("situation", ""),
                            "needs": [key(e["heard"]), key(e["hu"])],
                            "needs_any": [key(n) for n in e["nots"]],
                            "prompt_en": e.get("heard_en", ""), "full_sentence_hu": e["heard"],

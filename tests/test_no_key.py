@@ -33,6 +33,27 @@ def test_a_miss_is_simply_a_miss_with_no_grader_key(ctl, no_keys, monkeypatch): 
     assert ctl.window.waiting != "self_mark" and not asked
 
 
+def test_a_story_without_an_answer_key_can_be_checked_offline(ctl, no_keys, tmp_path):  # noqa: F811
+    from dateacher import paths
+    from dateacher.courses import store
+    from test_course_flow import course
+    with ctl.conn:
+        store.save(ctl.conn, course(tmp_path), paths.media_dir())
+    ctl.conn.execute("UPDATE questions SET answer_hu=''")
+    item = ctl.conn.execute("SELECT id FROM items WHERE kind='question'").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    w = ctl.window
+    assert w.rule_area.isHidden() and "[Tab]" not in w.keys.text()
+    w.answer.setText("A kórházban.")
+    w._enter()
+    assert w.waiting == "self_mark" and w.result.isVisible() and "Expected" not in w.result.text()
+    assert w.rule_area.isVisible() and "Az orvos a kórházban dolgozik." in w.rule.text()
+    assert not ctl.conn.execute("SELECT 1 FROM reviews").fetchone()
+    w.mark_yes.click()
+    assert ctl.conn.execute("SELECT result, grader_model FROM reviews").fetchone()[:] == (
+        "correct", "self")
+
+
 def test_i_dont_know_shows_the_answer_without_asking_the_ai(ctl, no_keys,  # noqa: F811
                                                             monkeypatch):
     from dateacher import explain
