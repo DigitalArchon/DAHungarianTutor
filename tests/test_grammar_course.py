@@ -418,6 +418,8 @@ def test_every_course_question_teaches_and_explains_offline(synced):
     for card in cards:
         assert card.explanation and card.hint_text, card.hu
         assert card.hint() == card.hint_text
+    bare = next(c for c in cards if c.answer_first == "vár")
+    assert bare.hint() == "Use vár as it is."
     neighbour = next(c for c in cards if c.answer_first == "szomszédhoz")
     assert [neighbour.hint() for _ in range(3)] == ["-h…", "-ho…", "-hoz"]
     garden = next(c for c in cards if c.answer_first == "kertben")

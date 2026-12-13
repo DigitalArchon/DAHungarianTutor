@@ -66,9 +66,8 @@ class Lesson:
     # in your own words.
     translation: bool = False
     new_point: bool = False
-    # A grammar point's first card: the rest of its rule (after the first sentence, which
-    # the instruction gives) and what to watch out for, shown before the answer, so the
-    # card never asks for an ending it hasn't shown.
+    # The point's introduction or a later page shown before the first exercise
+    # that needs it. Guided practice has already shown these pages.
     rule_rest: str = ""
     # A card that comes back after a miss, and a drill: the point's endings for the form
     # it asks (its reminder in the syllabus, else its rule), shown before the answer.
@@ -116,6 +115,8 @@ class Lesson:
         else:
             letters = self.hints
         answer = self.answer_first
+        if self.base_form and answer.casefold() == self.base_form.casefold():
+            return f"Use {answer} as it is."
         if self.base_form and (stem := _ending_stem(self.base_form, answer)):
             answer = "-" + answer[len(stem):]
             letters += 1
