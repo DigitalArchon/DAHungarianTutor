@@ -20,7 +20,7 @@ What each version of DAHungarianTutor brought, newest first.
 - **New sentence with AI** asks for everyday sentences and leaves out
   pronouns unless needed for contrast. The checker sees the same person
   and time as you. Both models’ suggested answers are checked against the
-  trainer’s forms. A hidden explanation or an extra spelling such as *mégy*
+  trainer’s forms. A hidden explanation, or *mégy* offered beside *mész*,
   no longer costs you a usable sentence.
 
 ## 1.0.0b4 (fourth public beta)
