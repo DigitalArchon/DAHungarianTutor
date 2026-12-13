@@ -6,7 +6,8 @@ Debt comes first, in the controller. Then each lesson draws grammar (about
 grammar_ratio of the time) or vocabulary to go first:
   grammar first: an overdue point (drills for forms missed before first), else a new
      point, else a point practised ahead of its time (unfinished questions first,
-     at most early_grammar_per_day times a day each); failing all three, as below.
+     at most early_grammar_per_day times a day each, and only a point with something
+     to practise: NEEDS_PRACTICE); failing all three, as below.
   vocabulary first, in order:
      1. an overdue item: a word, else grammar (one of the most overdue, at random)
      2. something new: a word (fewer than new_words_per_day today), else a point
@@ -17,7 +18,8 @@ gate, and words_per_point words met (nouns, verbs and adjectives, not set phrase
 each point open, itself included: grammar comes in words the learner knows (design §1),
 so someone starting from nothing meets words first, and grammar's share grows with them.
 Grammar is only chosen when a checked exercise is ready for it, and never a point marked
-Known. The course's points start in their lessons (grammar/course.py). Words marked
+Known. The course's points start in their lessons (grammar/course.py), and the card for
+the next lesson is paced by the words and phrases met, of any kind (lesson_due). Words marked
 Known are never chosen, nor words flagged and not yet decided on in the review
 list, nor the item just shown, nor (unless nothing else is left) the other side of what
 was just reviewed: a word's other direction, a sentence's dictation, which would be
@@ -100,6 +102,19 @@ _COURSE = ("FROM items i WHERE i.kind IN ('sentence','question') AND i.suspended
            "t.id=s.text_id, json_each(s.spans) sp WHERE s.id=i.ref_id AND "
            "json_extract(t.audio, '$.\"' || sp.key || '\"') IS NOT NULL)) ")
 _BASE = {"vocab": _VOCAB, "grammar": _GRAMMAR, "course": _COURSE}
+# A point is practised ahead of its time only while there is something to practise: a
+# question it hasn't asked yet (the lesson's, or one written since), or a miss (or an
+# answer with help) among its last GOING_WELL answers. One that keeps going right waits
+# for its review. Without this, grammar's draw asked a beginner the same two-choice
+# greeting questions six times a day for weeks, each one right, ahead of the words due
+# and the new ones.
+GOING_WELL = 3
+NEEDS_PRACTICE = (
+    "(EXISTS (SELECT 1 FROM exercises e WHERE e.item_id=i.id AND e.used_at IS NULL "
+    f"AND {USABLE}) OR (SELECT count(*) FROM (SELECT r.result, r.hint_used FROM reviews r "
+    "WHERE r.item_id=i.id AND r.result IN ('correct','variant','accent','understood','wrong') "
+    f"ORDER BY r.id DESC LIMIT {GOING_WELL}) last WHERE last.result IN ('correct','variant') "
+    f"AND last.hint_used=0) < {GOING_WELL}) ")
 _NOT_TWIN = "AND NOT (i.kind=? AND i.ref_id=?)"
 
 
@@ -192,6 +207,18 @@ def words_met(conn: sqlite3.Connection) -> int:
     return count
 
 
+def cards_met(conn: sqlite3.Connection) -> int:
+    """Words and phrases met in a lesson or ticked Known, of any kind (not letters): what
+    the card for the next grammar lesson is paced by. A lesson's pages give every word
+    they use with its English, so it needs no stock of nouns and verbs first (words_met:
+    the 10th of those is the 136th card in the order, and a beginner following the
+    pop-ups wasn't sent to the first lesson in six weeks)."""
+    return conn.execute(
+        "SELECT count(*) FROM study_vocab v WHERE v.kind!='letter' AND (v.known=1 OR EXISTS "
+        "(SELECT 1 FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id AND "
+        "i.fsrs_state IS NOT NULL))").fetchone()[0]
+
+
 def recalled_points(conn: sqlite3.Connection) -> set[str]:
     """Grammar points answered right at least once after their introduction (whose first
     exercise comes with the rule), without a hint: only these are prerequisites met. An
@@ -252,8 +279,10 @@ def lesson_due(conn: sqlite3.Connection, now: datetime, mix: Mix) -> LessonDue |
     """The grammar lesson to send the learner to, or None.
 
     The course's grammar starts in its lessons (tray menu › Grammar lessons), so when a
-    new point's turn would have come here, the next lesson's has. The limits on
-    introducing new grammar don't prevent a reminder to finish a lesson already
+    new point's turn would have come here, the next lesson's has: once words_per_point
+    words and phrases are met (cards_met) for each of the course's points begun, this
+    one included, so the first lesson's card comes after the first ten cards. The limits
+    on introducing new grammar don't prevent a reminder to finish a lesson already
     attempted, even if the learner hasn't reached all of its points yet."""
     from .grammar import course
     lessons = course.load()
@@ -283,7 +312,7 @@ def lesson_due(conn: sqlite3.Connection, now: datetime, mix: Mix) -> LessonDue |
         "SELECT count(*) FROM items i JOIN grammar_points g ON g.id=i.ref_id "
         "WHERE i.kind='grammar' AND i.suspended=0 AND g.known=0 "
         "AND i.introduced_at IS NOT NULL AND g.opens_with='[]'").fetchone()[0]
-    if words_met(conn) < mix.words_per_point * (introduced + 1):
+    if cards_met(conn) < mix.words_per_point * (introduced + 1):
         return None
     met = recalled_points(conn) | {
         r[0] for r in conn.execute("SELECT key FROM grammar_points WHERE known=1")}
@@ -371,9 +400,10 @@ def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
         base = _BASE[kind]
         cap, args = "", ()
         if kind == "grammar" and not relaxed:
-            # A point already practised enough today waits.
+            # A point already practised enough today waits, and so does one with nothing
+            # to practise.
             cap = ("AND (SELECT count(*) FROM reviews r WHERE r.item_id=i.id AND "
-                   "r.answered_at >= ?) < ? ")
+                   f"r.answered_at >= ?) < ? AND {NEEDS_PRACTICE}")
             args = (_midnight(now), mix.early_grammar_per_day)
         rows = conn.execute(
             f"SELECT i.id {base} AND i.fsrs_state IS NOT NULL AND i.id != ? {_NOT_TWIN} "

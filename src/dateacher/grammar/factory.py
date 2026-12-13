@@ -99,6 +99,7 @@ class Factory(threading.Thread):
         self.status = "starting"
         self.merge_due = 0.0                   # monotonic time of the next WAL merge
         self.known_stamp: tuple | None = None  # the known words the checks below were for
+        self.own_freed = False                 # the syllabus's own questions wait no more
         self.rechecked: set[int] = set()       # ready exercises checked against them
 
     def stop(self) -> None:
@@ -333,17 +334,32 @@ class Factory(threading.Thread):
                      "the rest)", merged, frames)
 
     def _recheck(self, conn: sqlite3.Connection, known_days: float) -> bool:
-        """Every question waiting to be asked is checked against the words the learner
-        knows now (generator.strangers, as when it was written): one built on a word they
-        don't know waits (payload "waits_for", which the selector skips) until they do.
-        Again whenever the words known change; True if any was looked at."""
+        """Every written question waiting to be asked is checked against the words the
+        learner knows now (generator.strangers, as when it was written): one built on a
+        word they don't know waits (payload "waits_for", which the selector skips) until
+        they do. Again whenever the words known change; True if any was looked at.
+
+        Not the syllabus's own questions: each gives its word with its English and says
+        what the sentence means, and its grammar lesson has taught it. They used to wait
+        too, so a beginner who had taken a lesson never met its grammar again in the
+        usual lessons: every one of its questions was waiting for a word."""
+        if not self.own_freed:
+            try:
+                conn.execute(
+                    "UPDATE exercises SET payload=json_remove(payload, '$.waits_for') "
+                    f"WHERE generator_model='{syllabus.FROM_EXAMPLES}' AND "
+                    "json_type(payload, '$.waits_for') IS NOT NULL")
+                self.own_freed = True
+            except sqlite3.OperationalError:
+                pass                        # an import holds the database: next time
         stamp = known_stamp(conn, known_days), generator.point_met(conn, "verb_prefixes")
         if stamp != self.known_stamp:
             self.known_stamp, self.rechecked = stamp, set()
         rows = [r for r in conn.execute(
             "SELECT e.id, e.payload, g.key FROM exercises e JOIN items i ON i.id=e.item_id "
             "JOIN grammar_points g ON g.id=i.ref_id WHERE i.kind='grammar' AND "
-            f"e.status='ready' AND e.type NOT IN {FIRST_STEPS}").fetchall()
+            f"e.status='ready' AND e.type NOT IN {FIRST_STEPS} AND "
+            f"coalesce(e.generator_model, '') != '{syllabus.FROM_EXAMPLES}'").fetchall()
             if r[0] not in self.rechecked]
         if not rows:
             return False

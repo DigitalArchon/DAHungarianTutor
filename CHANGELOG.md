@@ -21,6 +21,21 @@ What each version of DAHungarianTutor brought, newest first.
 - Choose **Remaining questions** to finish now. When a point comes up in
   your usual lessons, its remaining questions come first, in writing.
   Answering them on your own there counts too.
+- The card for your first grammar lesson now comes after your first ten
+  cards. It waited for ten nouns, verbs and adjectives, and the tenth of those
+  is the 136th card: someone following the pop-ups wasn't sent to a lesson in
+  their first six weeks. Later lessons' cards are paced by all the words and
+  phrases you've met, ten per point.
+- A grammar lesson's questions now come back in your usual lessons whether or
+  not you know their words yet. They used to wait for each word to be Known or
+  remembered for a week, so a beginner who had taken eight lessons was asked
+  almost none of their grammar again. Each question gives its word with its
+  English. Exercises the AI writes still use only words you know.
+- A grammar point that keeps going right is no longer practised ahead of its
+  time. Before any lesson was taken, the two-choice greeting questions were
+  asked about six times a day, ahead of words due and new words. Now a point
+  is practised early only while it has a question you haven't been asked, or
+  you've missed one of your last three answers on it.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - With an AI key, the AI now writes extra exercises only for grammar you've met

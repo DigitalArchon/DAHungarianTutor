@@ -220,11 +220,14 @@ class SettingsDialog(QDialog):
         self.words_per_point = _spin(0, 200, lr.words_per_grammar_point, " words met each")
         self.words_per_point.setToolTip(
             "The card for a new grammar lesson waits until you've met this many words "
-            "per point. You can open Grammar lessons yourself at any time.")
+            "or phrases per point, the next one included. You can open Grammar lessons "
+            "yourself at any time.")
         self.early_grammar = _spin(0, 50, lr.early_grammar_per_day, " a day per point")
         self.early_grammar.setToolTip(
             "When no grammar is due, a point you've started is practised ahead of its "
-            "time, at most this often a day. Higher: more grammar between reviews.")
+            "time, at most this often a day, while it has a question you haven't been "
+            "asked or you've missed one of your last three answers on it. Higher: more "
+            "grammar between reviews.")
         learning = QFormLayout()
         learning.addRow("New words", self.new_words)
         learning.addRow("Target recall", self.retention)

@@ -196,11 +196,11 @@ seconds:
   the reply that fits, from two you've met (*Szívesen.*). A reply of your own
   counts too: your own name for *Anna* at once, anything else when the AI grader
   agrees it fits.
-- **Grammar** waits until you know some real words (nouns, verbs, adjectives) and
-  until you've answered the earlier point on your own after its introduction,
-  or marked it Known. You'll see *a házban* (in the house) in the lesson, then
-  try *a parkban* (in the park). Early on, situations ask which you'd
-  say to whom (*Szia!* or *Jó napot!* to a shopkeeper).
+- **Grammar** comes from the grammar lessons: a card says when it's time for
+  the first one, once you've met ten words or phrases. You'll see *a házban*
+  (in the house) in the lesson, then try *a parkban* (in the park), and its
+  questions come back among your words afterwards. Early on, situations ask
+  which you'd say to whom (*Szia!* or *Jó napot!* to a shopkeeper).
 
 ![The same word asked from English: coffee, with kávé typed in and marked Correct, and buttons for Got it, Next, More, Explain, Ask, Seems wrong and Mark Known](screenshots/lesson-answered.png)
 
@@ -401,9 +401,15 @@ fresh; the remaining questions follow the last page. The lessons work offline.
 ![A question in the grammar lesson: A ___ vagyok., with the instruction to put ház (house) in the blank with the ending for 'in', and a box to type the answer](screenshots/grammar-question.png)
 
 - New grammar starts only here. A lesson you've taken brings its points into
-  your usual lessons, which then practise them. Words keep coming as before, and
-  more often than grammar: grammar's share is 30% unless you change it
-  (Settings › Learning).
+  your usual lessons, which then practise them: each point comes back for
+  review like a word, with one of the lesson's own questions, whether or not
+  you know the words in it yet (each question gives its word with its English).
+  Words keep coming as before, and more often than grammar: grammar's share is
+  30% at most unless you change it (Settings › Learning).
+- Between reviews, a point is practised ahead of its time only while there's
+  something to practise: a question you haven't been asked yet, or a miss (or
+  an answer with help) among your last three answers on it. A point that keeps
+  going right waits for its review.
 - For each point, answer its questions correctly without help or mark that
   point **Known**. You can combine the two ways to finish a lesson. Undoing
   Known brings back any questions on that point you still need to answer
@@ -414,7 +420,9 @@ fresh; the remaining questions follow the last page. The lessons work offline.
   writing first. A right answer on your own there counts too.
 - When it's time for the next lesson, a card among your usual lessons says so,
   with a button that opens it. It comes once a day at most, when you've met
-  enough words for more grammar and have recalled what the lesson builds on.
+  ten words or phrases for each point begun and the next one (so the first
+  lesson's card comes after your first ten cards) and have recalled what the
+  lesson builds on.
   Once you've tried a question, the card can remind you from the next day
   how many are left. Low accuracy holds back new lessons only.
 - If you know a lesson's grammar already, **Mark all Known** on its first page
@@ -1010,10 +1018,11 @@ From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`
   imported one after the other, words from the second can get the first one's
   recording. A `.colpkg` (the whole collection) or AnkiConnect doesn't have this
   problem.
-- **Grammar comes slowly at first.** By default, the card suggesting a new
-  grammar lesson waits until you've met ten words per point, including the
-  next point. You can start a lesson any time from the tray menu or change
-  the number of words in Settings › Learning.
+- **Grammar lessons are paced by your words.** By default, the card
+  suggesting a new grammar lesson waits until you've met ten words or phrases
+  per point, including the next point: after 10 cards for the first lesson,
+  20 for the second, 40 for the third. You can start a lesson any time from
+  the tray menu or change the number in Settings › Learning.
 - **A home folder on a network share that stops answering stops the windows.**
   The word list is read and written on the same thread that runs the windows. On
   a local disk that takes a few milliseconds, but if your home folder is on a

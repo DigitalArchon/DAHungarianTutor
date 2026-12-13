@@ -940,3 +940,114 @@ def test_popups_introduce_three_forms_before_dictation_even_after_a_flag(synced)
     assert card.assisted
     _answer(synced, item, next_id)
     assert not lessons.build(synced, item).rule_rest
+
+
+def _phrases(conn, n, start=0):
+    """Greetings and set phrases met: no nouns or verbs among them."""
+    for i in range(start, start + n):
+        conn.execute("INSERT INTO vocab(key, hu, en, kind, known, created_at, updated_at) "
+                     "VALUES(?, ?, 'x', 'phrase', 1, 'x', 'x')", (f"jó nap{i}", f"Jó nap{i}!"))
+
+
+def test_the_first_lessons_card_comes_after_ten_cards_of_any_kind(synced):
+    """It waited for ten nouns, verbs and adjectives, and the tenth of those is the 136th
+    card in the order: someone following the pop-ups wasn't sent to a grammar lesson in
+    their first six weeks. The lesson's pages give every word with its English."""
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0, new_grammar_per_day=9)
+    first, second = course.load()[:2]
+    _phrases(synced, 9)
+    assert selector.words_met(synced) == 0 and selector.cards_met(synced) == 9
+    assert selector.lesson_due(synced, NOW, mix) is None
+    _phrases(synced, 1, start=9)
+    assert selector.lesson_due(synced, NOW, mix).lesson == first
+    # The next lesson's: ten more for each point begun (the first lesson has one).
+    for pair in course.practice(synced, first):
+        _unaided(synced, *pair)
+    course.update_done(synced, course.load())
+    assert course.next_lesson(synced, course.load()) == second
+    assert selector.lesson_due(synced, NOW, mix) is None
+    _phrases(synced, 10, start=10)
+    assert selector.lesson_due(synced, NOW, mix).lesson == second
+
+
+def test_the_syllabus_own_questions_never_wait_for_a_word(synced):
+    """Every question of a lesson taken waited for its own word (parkban waited for
+    park), so its grammar never came up in the usual lessons: 17 points studied in a
+    month, not one of their 118 questions to ask."""
+    first = course.load()[0]
+    questions = course.practice(synced, first)
+    item, asked = questions[0]
+    _unaided(synced, item, asked)                                  # used, and marked before
+    for _, eid in questions[:3]:
+        synced.execute("UPDATE exercises SET payload=json_set(payload, '$.waits_for', "
+                       "json_array('park')) WHERE id=?", (eid,))
+    written = add_written(synced, item)
+    f = factory.Factory(lambda: factory.Settings("", 1))
+    f._recheck(synced, 7)
+    waiting = [r[0] for r in synced.execute(
+        "SELECT id FROM exercises WHERE json_type(payload, '$.waits_for') IS NOT NULL")]
+    assert set(waiting) <= {written}                    # only a written one may still wait
+    assert selector.ready_exercise(synced, item) == questions[1][1]
+    f._recheck(synced, 7)                               # and none is marked again
+    assert not synced.execute(
+        "SELECT 1 FROM exercises WHERE generator_model='syllabus' AND "
+        "json_type(payload, '$.waits_for') IS NOT NULL").fetchone()
+
+
+def add_written(conn, item):
+    """An exercise the AI wrote, on a word the learner hasn't met."""
+    payload = {"type": "cloze_suffix", "grammar_id": "vowel_harmony", "base_form": "kórház",
+               "prompt_hu": "Az orvos a ___ dolgozik. (kórház)", "task_en": "Put it in.",
+               "prompt_en": "The doctor works in the hospital.", "new_words": [],
+               "full_sentence_hu": "Az orvos a kórházban dolgozik.",
+               "content_words": ["orvos", "kórház", "dolgozik"],
+               "accepted_answers": ["kórházban"]}
+    return conn.execute(
+        "INSERT INTO exercises(item_id, type, payload, status, generator_model, created_at) "
+        "VALUES(?, 'cloze_suffix', ?, 'ready', 'anthropic:x', 'x')",
+        (item, json.dumps(payload))).lastrowid
+
+
+def _due_word(conn):
+    vocab = conn.execute("INSERT INTO vocab(key, hu, en, pos, created_at, updated_at) "
+                         "VALUES('kutya', 'kutya', 'dog', 'noun', 'x', 'x')").lastrowid
+    return conn.execute(
+        "INSERT INTO items(kind, ref_id, direction, fsrs_state, due_at, introduced_at) "
+        "VALUES('vocab', ?, 'hu_en', ?, ?, ?)",
+        (vocab, srs.introduce(NOW).to_json(), db.iso(NOW), db.iso(NOW))).lastrowid
+
+
+def test_a_point_going_well_is_not_practised_ahead_of_its_time(synced):
+    """Grammar's draw practised any point begun ahead of its time, before words due and
+    new ones: a beginner got the same 14 two-choice greeting questions about six times
+    a day, each answered right, and five new words in ten days. Now only a point with
+    something to practise: a question not asked yet, or a recent miss."""
+    first = course.load()[0]
+    questions = course.practice(synced, first)
+    item = questions[0][0]
+    for pair in questions:
+        _unaided(synced, *pair)
+    synced.execute("UPDATE items SET due_at='2099-01-01' WHERE id=?", (item,))
+    word = _due_word(synced)
+    grammar_first = selector.Mix(new_words_per_day=0, grammar_ratio=1.0)
+    later = db.now() + timedelta(days=30)       # another day than the answers above
+    assert selector.next_item(synced, later, grammar_first).item_id == word
+    # A miss: practice is wanted again, until three in a row are right.
+    _unaided(synced, *questions[0], text="parkben")
+    synced.execute("UPDATE items SET due_at='2099-01-01' WHERE id=?", (item,))
+    later += timedelta(days=1)
+    choice = selector.next_item(synced, later, grammar_first)
+    assert (choice.item_id, choice.reason) == (item, "early")
+    for pair in questions[:3]:
+        _unaided(synced, *pair)
+    synced.execute("UPDATE items SET due_at='2099-01-01' WHERE id=?", (item,))
+    later += timedelta(days=1)
+    assert selector.next_item(synced, later, grammar_first).item_id == word
+    # A question written since, never asked: that is something to practise too.
+    written = add_written(synced, item)
+    choice = selector.next_item(synced, later, grammar_first)
+    assert (choice.item_id, choice.reason) == (item, "early")
+    # And with nothing else left, a lesson is never empty.
+    synced.execute("DELETE FROM exercises WHERE id=?", (written,))
+    synced.execute("DELETE FROM items WHERE id=?", (word,))
+    assert selector.next_item(synced, later, grammar_first).item_id == item
