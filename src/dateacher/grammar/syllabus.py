@@ -121,7 +121,7 @@ def _reminder(key: str, raw) -> list[dict]:
 
 
 _EXAMPLE_TEXT = ("hu", "en", "blank", "base", "gloss", "task", "situation", "not", "why",
-                 "heard", "heard_en", "name")
+                 "heard", "heard_en", "name", "hint")
 
 
 def _example(e: dict) -> dict:
@@ -141,7 +141,8 @@ def example_exercise(p: Point, e: dict) -> tuple[str, dict] | None:
     """(type, payload) of the exercise an example makes, or None: a fill-in where the
     example says what to blank, a situation, else a translation where the point has
     them. Checked by hand with the syllabus, so no AI writes or checks it."""
-    common = {"grammar_id": p.key, "hint": "", "explanation": e.get("why", ""),
+    common = {"grammar_id": p.key, "hint": e.get("hint", ""),
+              "explanation": e.get("why", ""),
               "content_words": [], "new_words": [], "register": "te", "base_gloss": "",
               "task_en": "", "base_form": ""}
     also = e.get("also", [])

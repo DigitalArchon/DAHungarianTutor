@@ -436,7 +436,7 @@ def test_grammar_lesson_takes_the_ending_alone_and_is_recorded(conn, tmp_path):
     assert "Fill the blank" in lesson.ai_task and not lesson.translation   # grader: all
     assert lessons.grade_answer(lesson, "ban").result == "correct"      # kórház + ban
     assert lessons.grade_answer(lesson, "kórhazban").result == "accent"
-    assert lesson.hint() == "look at its vowels" and lesson.hint() == "k…"
+    assert lesson.hint() == "look at its vowels" and lesson.hint() == "-b…"
     lesson.shown_at = NOW
     done = lessons.record(conn, lesson, "ban", srs.make_scheduler(fuzz=False), NOW)
     assert done.result == "correct"

@@ -116,6 +116,9 @@ class Lesson:
         else:
             letters = self.hints
         answer = self.answer_first
+        if self.base_form and (stem := _ending_stem(self.base_form, answer)):
+            answer = "-" + answer[len(stem):]
+            letters += 1
         return answer[:letters] + ("…" if letters < len(answer) else "")
 
 
@@ -818,7 +821,8 @@ def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
         item_id=item_id, vocab_id=None, mode="grammar", prompt=prompt,
         instruction=_cloze_instruction(conn, base, f["form"], f["prompt_en"], payload),
         tag=f"drill · {base}", accepted=accepted, english_answer=False,
-        hu=full, en=f["prompt_en"], explanation=f"{base} → {f['form']} ({title})",
+        hu=full, en=f["prompt_en"],
+        explanation=payload.get("explanation") or f"{base} → {f['form']} ({title})",
         base_form=base, hint_text=payload.get("hint", ""),
         audio=[f["audio"]] if f["audio"] else [],
         more=_point_more(g) if g is not None else [],

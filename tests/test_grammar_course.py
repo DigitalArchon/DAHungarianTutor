@@ -209,7 +209,8 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
         if n == 0:
             assert not w.rule_area.isVisible()             # already taught in the reading
             qtbot.keyClick(w.answer, Qt.Key.Key_Tab)      # a hint on the first
-            assert w.instruction.text().endswith("hint: h…") and w.current.hints == 1
+            assert w.current.hint_text and w.instruction.text().endswith(w.current.hint_text)
+            assert w.current.hints == 1
         w.answer.setText(w.current.accepted[0])
         w._enter()
         assert w.result.property("grade") == "correct"
@@ -409,3 +410,21 @@ def test_first_lessons_show_the_article_and_all_three_forms_for_going_to():
     assert all(word in forms for word in ("házhoz", "kerthez", "sörhöz"))
     plural = next(lesson for lesson in course.load() if "plural_k" in lesson.points)
     assert "két almát" in plural.pages[0].text
+
+
+def test_every_course_question_teaches_and_explains_offline(synced):
+    cards = [lessons.build(synced, item, exercise_id=eid)
+             for lesson in course.load() for item, eid in course.practice(synced, lesson)]
+    for card in cards:
+        assert card.explanation and card.hint_text, card.hu
+        assert card.hint() == card.hint_text
+    neighbour = next(c for c in cards if c.answer_first == "szomszédhoz")
+    assert [neighbour.hint() for _ in range(3)] == ["-h…", "-ho…", "-hoz"]
+    garden = next(c for c in cards if c.answer_first == "kertben")
+    assert "-ben" in garden.explanation and "has e" in garden.explanation
+    for _ in range(2):
+        _answer(synced, garden.item_id, garden.exercise_id, "kertban")
+    drill = lessons.build(synced, synced.execute(
+        "SELECT id FROM items WHERE kind='form'").fetchone()[0])
+    assert drill.explanation == garden.explanation
+    assert drill.hint() == garden.hint_text and drill.hint() == "-b…"
