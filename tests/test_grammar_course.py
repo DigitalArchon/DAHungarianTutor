@@ -427,8 +427,8 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     w._enter()
     w._enter()
     assert w.stack.currentIndex() == 3
-    assert (f"You answered {asked} of {asked} right the first time. The one you missed or "
-            "had help with came back at the end.") in w.summary_text.text()
+    assert (f"You answered {asked} of {asked} right the first time. The one you had help "
+            "with came back at the end.") in w.summary_text.text()
     assert "You asked for a hint on 1 question." in w.summary_text.text()
     assert "appeared automatically" not in w.summary_text.text()
     assert w.summary_title.text() == "Lesson 1 done" and "Lesson 2" in w.next_button.text()

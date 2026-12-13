@@ -717,8 +717,9 @@ class GrammarWindow(QWidget):
         score = self.score
         lines = []
         if score.asked and score.returned:
-            which = ("The one you missed or had help with" if score.returned == 1
-                     else f"The {score.returned} you missed or had help with")
+            how = "missed or had help with" if score.right < score.asked else "had help with"
+            which = f"The one you {how}" if score.returned == 1 else (
+                f"The {score.returned} you {how}")
             lines.append(f"You answered {score.right} of {score.asked} right the first "
                          f"time. {which} came back at the end.")
         elif score.asked:
