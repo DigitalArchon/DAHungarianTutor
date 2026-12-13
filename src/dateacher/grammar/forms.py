@@ -38,15 +38,22 @@ def note_miss(conn: sqlite3.Connection, exercise_id: int, now=None) -> int | Non
         "AND json_extract(x.payload, '$.accepted_answers[0]')=?", (base, form)).fetchone()[0]
     if misses < MISSES_FOR_DRILL:
         return None
+    return schedule(conn, e["key"], base, p.get("prompt_hu", ""), p.get("prompt_en", ""),
+                    p["accepted_answers"], now)
+
+
+def schedule(conn: sqlite3.Connection, point: str, base: str, hu: str, en: str,
+             accepted: list[str], now=None) -> int | None:
+    """One review card per point, verb or noun, and target form."""
+    form = accepted[0]
     if conn.execute("SELECT 1 FROM forms WHERE grammar_key=? AND base=? AND form=?",
-                    (e["key"], base, form)).fetchone():
+                    (point, base, form)).fetchone():
         return None
     now = now or db.now()      # the lesson's time: a drill is due from the miss
     form_id = conn.execute(
         "INSERT INTO forms(grammar_key, base, form, prompt_hu, prompt_en, accepted, created_at) "
         "VALUES(?, ?, ?, ?, ?, ?, ?)",
-        (e["key"], base, form, p.get("prompt_hu", ""), p.get("prompt_en", ""),
-         db.dumps(p.get("accepted_answers", [form])), db.iso(now))).lastrowid
+        (point, base, form, hu, en, db.dumps(accepted), db.iso(now))).lastrowid
     card = srs.introduce(now)
     return conn.execute(
         "INSERT INTO items(kind, ref_id, direction, fsrs_state, due_at, introduced_at) "
