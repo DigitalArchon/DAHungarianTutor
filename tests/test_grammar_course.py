@@ -279,6 +279,30 @@ def test_an_open_question_keeps_the_dictionary_in_the_grammar_window(window):
     assert w.current is not None and held()             # the next question
 
 
+def test_another_lesson_lets_an_unanswered_questions_dictionary_go(window):
+    """A question left unanswered, and another lesson picked in the list: the overview
+    showed no question, and the old one kept the dictionary for good. Closing the window
+    and opening it again took the hold back."""
+    from dateacher.grammar import feedback
+    w = window
+
+    def held():
+        return id(w) in feedback._server._holders
+
+    w.practise_button.click()
+    assert w.current is not None and w.pending is None and held()
+    w.list.setCurrentRow(1)
+    assert w.stack.currentIndex() == 0 and w.current is None and not held()
+    w.hide()
+    w.show()
+    assert not held()                                   # no question came back with it
+    # The same from a question to the lesson's pages.
+    w.practise_button.click()
+    assert held()
+    w.stack.setCurrentIndex(1)
+    assert not held()
+
+
 def test_switching_lessons_keeps_a_checked_answer_even_if_busy(window, synced, monkeypatch):
     w = window
     w.practise_button.click()

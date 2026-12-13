@@ -106,6 +106,7 @@ class GrammarWindow(QWidget):
         self.stack.addWidget(self._reading_page())
         self.stack.addWidget(self._practice_page())
         self.stack.addWidget(self._summary_page())
+        self.stack.currentChanged.connect(self._page_changed)
         lay = QHBoxLayout(self)
         lay.addWidget(self.list, 1)
         lay.addWidget(self.stack, 3)
@@ -134,14 +135,14 @@ class GrammarWindow(QWidget):
     def _choose(self, row: int) -> None:
         if not 0 <= row < len(self.lessons):
             return
-        if self.pending is not None:
-            if not self._save():
-                self.list.blockSignals(True)
-                self.list.setCurrentRow(self.lessons.index(self.lesson))
-                self.list.blockSignals(False)
-                return
-            self.current, self.pending = None, None
-            lessons.question_open(self, None)
+        if self.pending is not None and not self._save():
+            self.list.blockSignals(True)
+            self.list.setCurrentRow(self.lessons.index(self.lesson))
+            self.list.blockSignals(False)
+            return
+        # Another lesson: the question that was open is gone, answered or not.
+        self.current, self.pending = None, None
+        lessons.question_open(self, None)
         self.lesson = self.lessons[row]
         self._show_overview()
 
@@ -450,13 +451,19 @@ class GrammarWindow(QWidget):
         self.stack.setCurrentIndex(PRACTICE)
         self.answer.setFocus()
 
+    def _page_changed(self, index: int) -> None:
+        """Whatever leads away from the questions: no question is on the screen now."""
+        if index != PRACTICE:
+            lessons.question_open(self, None)
+
     def hideEvent(self, event) -> None:
         lessons.question_open(self, None)       # nothing is asked while it's closed
         super().hideEvent(event)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        if self.current is not None and self.pending is None:
+        if (self.stack.currentIndex() == PRACTICE and self.current is not None
+                and self.pending is None):
             lessons.question_open(self, self.current)       # back at an open question
 
     def _typing_started(self) -> None:
