@@ -45,7 +45,7 @@ Every accepted answer must itself be correct: a wrong one makes grammatical fals
 
 
 def validate(model: ModelRef | str, payload: dict, point: Point,
-             timeout: float = 90.0) -> Reply:
+             timeout: float = 90.0, *, verb_cue: str = "") -> Reply:
     """Raises AIError if the validator can't be reached."""
     shown = {k: payload.get(k) for k in ("type", "prompt_hu", "prompt_en", "full_sentence_hu",
                                          "base_form", "accepted_answers", "hint",
@@ -53,6 +53,12 @@ def validate(model: ModelRef | str, payload: dict, point: Point,
     user = (f"Grammar point: {point.title}\nRule: {point.rule}\n"
             + (f"Pitfalls: {point.pitfalls}\n" if point.pitfalls else "")
             + f"\nExercise:\n{shown}")
+    if verb_cue:
+        user += (f"\nThe learner also sees this cue: {verb_cue}. "
+                 "Check that the Hungarian and English agree with each other and this cue. "
+                 "If they disagree, set matches_grammar_point to false. Only count answers "
+                 "that fit the stated person, time, verb and meaning. In particular, use "
+                 "the cue to resolve English 'you'. No hint or explanation is shown.")
     return complete_json(model, SYSTEM, user, VALIDATOR_SCHEMA, effort="medium",
                          timeout=timeout)
 

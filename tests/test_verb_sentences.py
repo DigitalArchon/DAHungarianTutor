@@ -3,12 +3,14 @@
 import threading
 from pathlib import Path
 
+import pytest
+
 from conftest import in_trouble
 from dateacher import config
 from dateacher.ai import roles
 from dateacher.ai.client import Reply
 from dateacher.grammar import syllabus, validator, verb_sentences
-from dateacher.grammar.verbs import stage_forms
+from dateacher.grammar.verbs import forms, stage_forms
 
 
 def test_new_context_respects_the_form_vocabulary_and_checker(conn, monkeypatch):
@@ -59,9 +61,9 @@ def test_new_context_respects_the_form_vocabulary_and_checker(conn, monkeypatch)
     assert not generate().checked
     p["accepted_answers"] = ["tanulok", "tanulsz"]          # another person fits too
     assert generate() == verb_sentences.REJECTED
-    # A spelling the trainer doesn't teach (mégy beside mész) doesn't lose the sentence,
-    # and neither does a long explanation, which the trainer never shows.
-    p.update(accepted_answers=["tanulok", "tanulók"], explanation="word " * 60)
+    p.update(accepted_answers=["tanulok", "unlisted"])
+    assert generate() == verb_sentences.REJECTED
+    p.update(accepted_answers=["tanulok"], explanation="word " * 60)
     assert isinstance(generate(), verb_sentences.Sentence)
     p.pop("explanation")
     p.update(accepted_answers=["tanulok"], prompt_hu="A parkban ___. (tanul)",
@@ -69,4 +71,53 @@ def test_new_context_respects_the_form_vocabulary_and_checker(conn, monkeypatch)
     assert generate() == verb_sentences.REJECTED
     stop.set()
     assert not generate()
-    assert len(calls) == 7
+    assert len(calls) == 8
+
+
+@pytest.mark.parametrize("word, extra, missing, ok", [
+    ("mész", ["mégy"], [], True),
+    ("mész", [], ["Mégy"], True),
+    ("mész", [], ["Mész"], True),
+    ("tanulok", [], ["tanulsz"], False),
+    ("tanulok", [], ["mégy"], False),
+    ("találok", [], ["találom"], False),
+    ("találok", ["találom"], [], False),
+])
+def test_checker_sees_the_displayed_cue_and_flags_competing_answers(
+        conn, monkeypatch, word, extra, missing, ok):
+    f = next(f for f in forms() if f.word == word)
+    syllabus.sync(conn, syllabus.load())
+    in_trouble(conn, f.point)
+    for w in ("ház", "kert", "orvos", "bolt", "város"):
+        conn.execute("INSERT INTO vocab(key, hu, en, pos, known, created_at, updated_at) "
+                     "VALUES(?, ?, 'x', 'noun', 1, 'x', 'x')", (w, w))
+    path = Path(conn.execute("PRAGMA database_list").fetchone()[2])
+    prompt, en = {"mész": ("Mikor ___ a boltba?", "When are you going to the shop?"),
+                  "tanulok": ("Most ___.", "I'm learning now."),
+                  "találok": ("Nem ___ boltot.", "I can't find a shop.")}[word]
+    data = dict(prompt_hu=f"{prompt} ({f.base})", base_form=f.base, base_gloss=f.gloss,
+                full_sentence_hu=prompt.replace("___", word), prompt_en=en,
+                accepted_answers=[word, *extra], new_words=[], content_words=[f.base],
+                explanation="hidden explanation", hint="hidden hint")
+    monkeypatch.setattr(roles, "key_state", lambda _: True)
+    monkeypatch.setattr(verb_sentences, "complete_json", lambda *a, **k: Reply(data, "x", 1))
+    seen = []
+
+    def check(model, system, user, schema, **options):
+        seen.append(user)
+        return Reply(dict(grammatical=True, natural=True, matches_grammar_point=True,
+                          explanation_right=False, answers_complete=not missing,
+                          missing_answers=missing), model, 1)
+
+    monkeypatch.setattr(validator, "complete_json", check)
+    result = verb_sentences.write(path, config.Config(), f, [], threading.Event())
+    if extra and not ok:
+        assert not seen
+    else:
+        assert f"{f.time} · {f.base} ({f.gloss}) · {f.who}" in seen[0]
+        assert "hidden" not in seen[0] and "mégy" not in seen[0]
+    if ok:
+        assert result == verb_sentences.Sentence(prompt, en, data["full_sentence_hu"], True)
+        assert not f.accepts("mégy")
+    else:
+        assert result == verb_sentences.REJECTED

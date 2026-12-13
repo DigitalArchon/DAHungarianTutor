@@ -14,7 +14,7 @@ from ..ai import roles
 from ..ai.client import complete_json
 from . import course, generator, morph, syllabus, validator
 from .factory import MIN_KNOWN_WORDS
-from .verbs import HU, Form, forms, normalize
+from .verbs import HU, Form, normalize
 
 REJECTED = "The new sentence didn't pass the checks. Keep practising with the original."
 
@@ -27,11 +27,21 @@ class Sentence:
     checked: bool
 
 
-def _passed(result: dict) -> bool:
-    """The trainer shows the sentence, never the writer's hint or explanation, and checks
-    the answer against its own table: a sentence isn't lost for a wrong explanation (one
-    in 14 was, "olvas ends in sz")."""
-    return all(result.get(k) for k in ("grammatical", "natural", "matches_grammar_point"))
+def _compatible(f: Form, answers: list[str]) -> bool:
+    """Only explicitly recognised spellings can fall outside the grading table."""
+    allowed = set(f.words)
+    if f.word == "mész":
+        allowed.add("mégy")
+    return all(normalize(a) in allowed for a in answers)
+
+
+def _passed(f: Form, result: dict) -> bool:
+    # Judge the same alternatives from either model. Hidden explanations don't count.
+    missing = result.get("missing_answers", [])
+    if not result.get("answers_complete", True) and not missing:
+        return False
+    return (_compatible(f, missing) and all(result.get(k) for k in
+                                           ("grammatical", "natural", "matches_grammar_point")))
 
 
 def write(path: Path, cfg: config.Config, f: Form, difficulties: list[str],
@@ -75,12 +85,9 @@ def write(path: Path, cfg: config.Config, f: Form, difficulties: list[str],
     reply = complete_json(writer, generator.SYSTEM, prompt, generator.EXERCISE_SCHEMA,
                           effort="medium", timeout=40, unlock=True)
     p = dict(reply.data, grammar_id=f.point, type="cloze_verb")
-    answers = [normalize(a) for a in p["accepted_answers"]]
-    # Another of the verb's forms that fits too makes the sentence ambiguous. A spelling
-    # the trainer doesn't teach (mégy beside mész) is just not accepted: the answer is
-    # marked against the trainer's own table.
-    others = {w for x in forms() if x.base == f.base for w in x.words} - set(f.words)
-    if (stop.is_set() or not answers or answers[0] != f.word or set(answers) & others
+    answers = p["accepted_answers"]
+    if (stop.is_set() or not answers or normalize(answers[0]) != f.word
+            or not _compatible(f, answers)
             or normalize(p["base_form"]) != f.base or not p["prompt_en"].strip()
             or normalize(p["full_sentence_hu"]) == normalize(f.sentence)):
         return REJECTED
@@ -93,7 +100,10 @@ def write(path: Path, cfg: config.Config, f: Form, difficulties: list[str],
     if (generator.check(shown, allowed, h, known, prefixes_ok)
             or (h and morph.check_exercise(h, shown)) or stop.is_set()):
         return REJECTED
-    if checker and not _passed(validator.validate(checker, p, point, timeout=40).data):
-        return REJECTED
+    if checker:
+        cue = f"{f.time} · {f.base} ({f.gloss}) · {f.who}"
+        result = validator.validate(checker, shown, point, timeout=40, verb_cue=cue)
+        if not _passed(f, result.data):
+            return REJECTED
     return Sentence(generator.fill_blank(p["prompt_hu"], "___"), p["prompt_en"],
                     p["full_sentence_hu"], bool(checker))
