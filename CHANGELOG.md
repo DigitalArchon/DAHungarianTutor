@@ -6,6 +6,19 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## 1.0.0b4 (fourth public beta)
 
+- **Verb endings** (tray menu › Verb endings…) is a new trainer for the
+  endings of verbs. Its 17 stages go from *I* (*tanulok*) through the other
+  people, verbs in *-ik*, *látok egy buszt* (I see a bus) against *látom a
+  buszt* (I see the bus), *I … you* (*látlak*), the past, *would*, commands,
+  *can* and *must*. Type the ending or the whole word, choose it, change who
+  does it, say who a form is about, or listen for it. A miss comes back with
+  its table of endings, then without. Choose 10, 20 or 50 questions, five
+  minutes, or until you stop; a quick drill, your weak endings, one verb, or
+  a test without help. It works offline, speaks each form with the voice
+  you've chosen, and keeps its own progress: your grammar lessons and Known
+  marks don't change. Forms you missed can be added to your usual lessons.
+  With an AI key, **New sentence with AI** puts the same form in a fresh
+  sentence, and **Ask a question** asks the tutor about an answer.
 - New grammar now starts only in the grammar lessons (tray menu › Grammar
   lessons). The lessons that pop up practise what you've met there; they no
   longer open a new grammar point by themselves with the lesson's pages

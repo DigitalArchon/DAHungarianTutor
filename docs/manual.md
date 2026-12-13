@@ -331,7 +331,7 @@ on someone (the tray menu gives another whenever you like).
 
 ## The tray menu
 
-<img src="screenshots/tray-menu.png" alt="The tray menu: Lesson now, Pause, Learn a useful phrase, Words, Stats, Alphabet practice, Grammar lessons, Conversation practice, Flagged items, Add-ons, Import decks and courses, Profile backup, Settings, About, a status line and Quit" width="375">
+<img src="screenshots/tray-menu.png" alt="The tray menu: Lesson now, Pause, Learn a useful phrase, Words, Stats, Alphabet practice, Grammar lessons, Verb endings, Conversation practice, Flagged items, Add-ons, Import decks and courses, Profile backup, Settings, About, a status line and Quit" width="375">
 
 Left-click the tray icon for a lesson now. Right-click it for the menu:
 
@@ -574,6 +574,8 @@ same sentence again (twice at most). A form you miss twice (*ló*, *lovat*)
 becomes a drill of its own.
 
 ## Verb endings
+
+![Verb endings: tanul (learn) for you (te), answered ok and marked Incorrect, with the note that tanulok goes with I, and the table of tanul's six endings, each with Play](screenshots/verb-endings.png)
 
 Choose **Verb endings…** from the tray menu. Start with **Continue learning**.
 Read the short explanation, use **Play** to hear each example, then choose
