@@ -1639,7 +1639,7 @@
       en: "Please sit down. (formal)"
       task: "Use üljön le (sit down). Choose kérem or kérlek for the polite 'please'."
       also: ["Kérem üljön le!", "Üljön le, kérem!", "Üljön le kérem!"]
-      hint: "Which please goes with someone you call ön?"
+      hint: "Üljön is the form for someone you call ön. The -lek of kérlek speaks to someone you call te."
       why: "Use kérem with ön (polite you). Üljön le is the polite way to say sit down."
     - hu: "Kérem, foglaljon helyet!"
       page: "polite_requests"
