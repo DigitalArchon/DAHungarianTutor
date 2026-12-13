@@ -19,6 +19,7 @@ from __future__ import annotations
 import html
 import sqlite3
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
@@ -49,6 +50,14 @@ HOW_IT_WORKS = (
     "right without help (no hint, no reminder), here or in your usual lessons, or marked "
     "its grammar Known. A card in your usual lessons tells you when it's time for the "
     "next one.")
+
+
+@dataclass
+class Score:
+    right: int = 0
+    asked: int = 0
+    hints: int = 0
+    reminders: int = 0
 
 
 def page_html(page: course.Page) -> str:
@@ -93,7 +102,7 @@ class GrammarWindow(QWidget):
         self.current: lessons.Lesson | None = None
         # The answer checked and not yet recorded: (text, result, who marked it).
         self.pending: tuple[str, str, str | None] | None = None
-        self.score = [0, 0, 0]                           # right, asked, with a hint
+        self.score = Score()
         self.missed_only = False        # the lesson shown has been taken, and isn't done
 
         self.list = QListWidget()
@@ -133,23 +142,25 @@ class GrammarWindow(QWidget):
             self.list.setCurrentRow(self.lessons.index(nxt))
 
     def refresh(self) -> None:
-        row = max(self.list.currentRow(), 0)
-        done = self._passed()
-        nxt = course.next_lesson(self.conn, self.lessons)
-        self.list.blockSignals(True)
-        self.list.clear()
-        for lesson in self.lessons:
-            state = ("done" if lesson.key in done
-                     else "next" if nxt is not None and lesson.key == nxt.key else "")
-            text = f"{lesson.number}. {lesson.title}" + (f"  ({state})" if state else "")
-            item = QListWidgetItem(text)
-            item.setData(Qt.ItemDataRole.UserRole, lesson.key)
-            self.list.addItem(item)
-        if self.lesson is None and nxt is not None:
-            row = self.lessons.index(nxt)
-        self.list.setCurrentRow(min(row, len(self.lessons) - 1))
-        self.list.blockSignals(False)
+        if self.lesson is None:
+            self._passed()
+            nxt = course.next_lesson(self.conn, self.lessons)
+            self.list.blockSignals(True)
+            for lesson in self.lessons:
+                item = QListWidgetItem()
+                item.setData(Qt.ItemDataRole.UserRole, lesson.key)
+                self.list.addItem(item)
+            self.list.setCurrentRow(self.lessons.index(nxt) if nxt else 0)
+            self.list.blockSignals(False)
         self._choose(self.list.currentRow())
+
+    def _update_labels(self, done: set[str]) -> course.Lesson | None:
+        """Update the sidebar in place so the current page and selection stay put."""
+        nxt = next((lesson for lesson in self.lessons if lesson.key not in done), None)
+        for row, lesson in enumerate(self.lessons):
+            state = "  (done)" if lesson.key in done else "  (next)" if lesson == nxt else ""
+            self.list.item(row).setText(f"{lesson.number}. {lesson.title}{state}")
+        return nxt
 
     def _choose(self, row: int) -> None:
         if not 0 <= row < len(self.lessons):
@@ -194,9 +205,8 @@ class GrammarWindow(QWidget):
         self.start_button.clicked.connect(self._start)
         self.practise_button = QPushButton("Just the questions")
         self.practise_button.setToolTip(
-            "The questions with no reading, and nothing shown beside them. If you know "
-            "this grammar already, answer them all right without help and the lesson is "
-            "done.")
+            "Skip the reading. A question you missed comes back with a reminder. "
+            "Answer it again without help for it to count.")
         self.practise_button.clicked.connect(self._practise)
         buttons = QHBoxLayout()
         buttons.addWidget(self.start_button)
@@ -221,10 +231,11 @@ class GrammarWindow(QWidget):
         lesson = self.lesson
         if lesson is None:
             return
-        done = lesson.key in self._passed()
+        passed = self._passed()
+        done = lesson.key in passed
         self.title.setText(f"Lesson {lesson.number}: {lesson.title}")
         self.how.setVisible(not course.started(self.conn))
-        nxt = course.next_lesson(self.conn, self.lessons)
+        nxt = self._update_labels(passed)
         asked, right = course.progress(self.conn, lesson)
         left = sum(1 for q in asked if q[1] not in right)
         if done:
@@ -244,7 +255,7 @@ class GrammarWindow(QWidget):
         self.status.setText(status.strip())
         # A lesson taken and not done: its questions are the ones still to answer right.
         self.missed_only = not done and bool(asked) and 0 < left < len(asked)
-        self.practise_button.setText("The missed questions" if self.missed_only
+        self.practise_button.setText("Remaining questions" if self.missed_only
                                      else "Just the questions")
         how, days = self._how()
         titles = dict(self.conn.execute("SELECT key, title FROM grammar_points"))
@@ -456,7 +467,7 @@ class GrammarWindow(QWidget):
     def _prepare_questions(self, *, questions_only: bool) -> None:
         self.questions_only = questions_only
         self.question = 0
-        self.score = [0, 0, 0]
+        self.score = Score()
         self.current, self.pending = None, None
         lessons.question_open(self, None)
         self.stops = {}
@@ -601,9 +612,10 @@ class GrammarWindow(QWidget):
                                  "Next again in a moment.")
             self.explain.show()
             return False
-        self.score[1] += 1
-        self.score[0] += result in ("correct", "variant")
-        self.score[2] += self.current.assisted
+        self.score.asked += 1
+        self.score.right += result in course.RIGHT
+        self.score.hints += bool(self.current.hints)
+        self.score.reminders += bool(self.current.reminder)
         return True
 
     def _next_question(self) -> None:
@@ -640,7 +652,7 @@ class GrammarWindow(QWidget):
         self.next_button.clicked.connect(self._go_next)
         self.retry_button = QPushButton("Save completion again")
         self.retry_button.clicked.connect(self._summary)
-        self.missed_button = QPushButton("Try the missed questions")
+        self.missed_button = QPushButton("Remaining questions")
         self.missed_button.clicked.connect(self._retry_missed)
         back = QPushButton("Lessons")
         back.clicked.connect(self.refresh)
@@ -659,7 +671,7 @@ class GrammarWindow(QWidget):
 
     def _summary(self) -> None:
         lesson = self.lesson
-        if self.questions_only and not self.score[1]:
+        if self.questions_only and not self.score.asked:
             self._show_overview()
             return
         try:
@@ -674,12 +686,19 @@ class GrammarWindow(QWidget):
             self.stack.setCurrentIndex(SUMMARY)
             return
         self.retry_button.hide()
-        done = lesson.key in course.passed(self.conn, self.lessons)
-        right, asked, hinted = self.score
+        passed = course.passed(self.conn, self.lessons)
+        done = lesson.key in passed
+        nxt = self._update_labels(passed)
+        score = self.score
         lines = []
-        if asked:
-            lines.append(f"You answered {right} of {asked} right"
-                         + (f" ({hinted} with a hint)." if hinted else "."))
+        if score.asked:
+            lines.append(f"You answered {score.right} of {score.asked} right.")
+        if score.hints:
+            unit = "question" if score.hints == 1 else "questions"
+            lines.append(f"You asked for a hint on {score.hints} {unit}.")
+        if score.reminders:
+            unit = "question" if score.reminders == 1 else "questions"
+            lines.append(f"A reminder appeared automatically on {score.reminders} {unit}.")
         self.missed_button.setVisible(not done and bool(left))
         if not done:
             # Every question answered right unaided, or the grammar marked Known: not yet.
@@ -702,7 +721,6 @@ class GrammarWindow(QWidget):
             return
         lines.append("Its grammar now comes up in your usual lessons, a question at a time. "
                      "Press K on one you know well, and it won't come up again.")
-        nxt = course.next_lesson(self.conn, self.lessons)
         if nxt is not None:
             lines.append(f"New grammar comes with the next lesson: {nxt.number}. "
                          f"{nxt.title}. A card in your usual lessons tells you when it's "

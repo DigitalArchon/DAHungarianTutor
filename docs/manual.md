@@ -407,9 +407,8 @@ fresh; the remaining questions follow the last page. The lessons work offline.
 - A lesson is **done** when you've answered every one of its questions right
   without help, or marked its grammar Known. An answer with a hint, or with the
   endings or a later page shown beside the question, is practice and doesn't
-  count. A question still to answer can be tried again at once (**Try the missed
-  questions**), or left: it comes up in your usual lessons, and a right answer
-  there counts too.
+  count. Choose **Remaining questions** to try again now. A right answer in
+  your usual lessons counts too.
 - When it's time for the next lesson, a card among your usual lessons says so,
   with a button that opens it. It comes once a day at most, when you've met
   enough words for more grammar and have recalled what the lesson builds on. If
@@ -443,10 +442,11 @@ rule is taught just before the questions that need it. For example, you practise
 *-ban* and *-ben* (in) before learning to choose between *-hoz*, *-hez* and
 *-höz* (up to).
 
-**Just the questions** asks a lesson's questions with no reading and nothing
-shown beside them. It's the lesson as a test: if you know its grammar already,
-answer them all right without help and the lesson is done. If some of it is new,
-start the lesson instead.
+**Just the questions** skips the reading. If you miss a question, its reminder
+appears when you retry that question. Answer it correctly once with the
+reminder and again on your own. The summary shows automatic reminders and
+hints you requested separately. If the grammar is new to you, start the lesson
+to read the explanations first.
 
 For a blank, you can type the word or the whole sentence. When the question
 offers it, you can type just the letters you add to the word given. **Tab** gives a clue

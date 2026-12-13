@@ -331,9 +331,7 @@ def present(answer, base, prompt):
 
 
 def test_a_card_missed_comes_back_with_the_endings_for_its_form(conn, tmp_path):
-    """Seen once, missed, and back without any endings: a card asked again after a miss
-    (this sentence, or the point's last question) shows the endings for its form before
-    the answer: for számolnak, the line for 'they', not the whole table."""
+    """Only the missed exercise gets the reminder for its form on a retry."""
     seed(conn, tmp_path)
     sched = srs.make_scheduler(fuzz=False)
     item = add_ready(conn, "present_indefinite",
@@ -349,11 +347,11 @@ def test_a_card_missed_comes_back_with_the_endings_for_its_form(conn, tmp_path):
     assert "they (ők): -nak / -nek (tanulnak, beszélnek, ülnek)" in again.reminder
     assert "I (én)" not in again.reminder and "we (mi)" not in again.reminder
     assert "a, á, o, ó, u, ú" in again.reminder and "tanítanak" in again.reminder
-    # Another sentence of the point after the miss: the line for its own form.
+    # Another sentence of the same point still tests independent recall.
     add_ready(conn, "present_indefinite", present("lakom", "lakik", "Budapesten ___."))
     other = conn.execute("SELECT max(id) FROM exercises").fetchone()[0]
     mine = lessons.build(conn, item, exercise_id=other)
-    assert "I (én)" in mine.reminder and "they (ők)" not in mine.reminder
+    assert not mine.reminder and not mine.assisted
     # Answered right: the next card asks without help.
     again.shown_at = NOW
     lessons.record(conn, again, "számolnak", sched, NOW)

@@ -250,10 +250,9 @@ class SettingsDialog(QDialog):
         self.grammar_known.addItem("only when marked Known (K)", "button")
         self.grammar_known.setCurrentIndex(max(self.grammar_known.findData(
             lr.grammar_known), 0))
-        self.grammar_known.setToolTip("Grammar lessons suggests the next lesson once every "
-                                      "point of those done is learned. A point marked Known "
-                                      "isn't asked again; Grammar lessons can still "
-                                      "practise it.")
+        self.grammar_known.setToolTip("This controls the learned label in Grammar lessons. "
+                                      "Mark a point Known to stop its pop-up questions. "
+                                      "You can still practise it in Grammar lessons.")
         learning.addRow("A grammar point is learned when", self.grammar_known)
         self.phrase = QCheckBox("A useful phrase in the first lesson after")
         self.phrase.setChecked(lr.phrase_of_the_day)

@@ -123,6 +123,8 @@ def test_what_costs_money_is_said_and_the_calls_so_far_are_shown(qtbot, keyring_
 
 def test_how_soon_grammar_comes_is_a_setting(qtbot, keyring_says):
     d = opened(qtbot)
+    assert "learned label" in d.grammar_known.toolTip()
+    assert "next lesson" not in d.grammar_known.toolTip()
     assert (d.words_per_point.value(), d.early_grammar.value()) == (10, 3)   # the defaults
     d.words_per_point.setValue(4)
     d.early_grammar.setValue(6)

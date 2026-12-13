@@ -408,11 +408,11 @@ def build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | Non
     g = conn.execute("SELECT g.* FROM items i JOIN grammar_points g ON g.id=i.ref_id "
                      "WHERE i.id=?", (item_id,)).fetchone()
     lesson.point = g["key"]
-    # Missed last time (this sentence, or the point's last question): its endings again
-    # before the answer, as on its first card. Not a dictation, nor which-would-you-say.
+    # Only a retry of the missed exercise gets help. The next sentence on the
+    # same point must still give the learner a chance to answer independently.
     if (not lesson.new_point and lesson.mode == "grammar"
             and lesson.exercise_type not in ("situation", "respond")
-            and (_missed_last(conn, item_id) or _missed_last(conn, item_id, lesson.exercise_id))):
+            and _missed_last(conn, item_id, lesson.exercise_id)):
         lesson.reminder = reminder(g, lesson.base_form, lesson.answer_first)
     return lesson
 

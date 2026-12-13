@@ -306,7 +306,9 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
             while w.stack.currentIndex() == 1:
                 w.on_button.click()
     assert w.stack.currentIndex() == 3
-    assert f"{asked} of {asked} right (1 with a hint)" in w.summary_text.text()
+    assert f"{asked} of {asked} right." in w.summary_text.text()
+    assert "You asked for a hint on 1 question." in w.summary_text.text()
+    assert "appeared automatically" not in w.summary_text.text()
     # The one answered with a hint was practice: it's asked once more, without.
     assert not course.done(synced) and w.summary_title.text() == "Lesson 1: not done yet"
     assert "1 question is still to answer right without help" in w.summary_text.text()
@@ -316,6 +318,7 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     w._enter()
     w._enter()
     assert w.summary_title.text() == "Lesson 1 done" and "Lesson 2" in w.next_button.text()
+    assert "(done)" in w.list.item(0).text() and "(next)" in w.list.item(1).text()
     assert course.done(synced) == ["endings_and_vowels"]
     assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == asked + 1
     assert synced.execute("SELECT fsrs_state IS NOT NULL FROM items WHERE id=?", (
@@ -323,6 +326,21 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     w.next_button.click()
     assert w.list.currentRow() == 1 and not w.how.isVisible()
     assert "(done)" in w.list.item(0).text() and "(next)" in w.list.item(1).text()
+
+
+def test_one_miss_leaves_only_that_question_to_retry(window, synced):
+    w = window
+    w.practise_button.click()
+    questions = list(w.questions)
+    for index in range(len(questions)):
+        assert not w.rule_area.isVisible() and not w.current.assisted
+        w.answer.setText("parkba" if index == 0 else w.current.answer_first)
+        w._enter()
+        w._enter()
+    assert course.missed(synced, w.lesson) == questions[:1]
+    assert "10 of 11 right." in w.summary_text.text()
+    assert "asked for a hint" not in w.summary_text.text()
+    assert w.missed_button.text() == "Remaining questions"
 
 
 def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(window, synced):
@@ -340,7 +358,7 @@ def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(wind
     assert f"1 of its {asked} questions is still to answer right without help" in \
         w.status.text()
     # Its questions are now the missed ones.
-    assert w.practise_button.text() == "The missed questions"
+    assert w.practise_button.text() == "Remaining questions"
     w.practise_button.click()
     assert w.questions == [slow] and w.stack.currentIndex() == 2
     # After a miss the endings are shown again: answered right with them is practice.
@@ -350,7 +368,9 @@ def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(wind
     w._enter()
     assert w.stack.currentIndex() == 3 and not course.done(synced)
     assert w.summary_title.text() == "Lesson 1: not done yet"
-    assert "You answered 1 of 1 right (1 with a hint)." in w.summary_text.text()
+    assert "You answered 1 of 1 right." in w.summary_text.text()
+    assert "A reminder appeared automatically on 1 question." in w.summary_text.text()
+    assert "asked for a hint" not in w.summary_text.text()
     assert "1 question is still to answer right without help before the lesson is done" in \
         w.summary_text.text()
     assert "mark it Known" in w.summary_text.text()
@@ -395,7 +415,7 @@ def test_just_the_questions_is_the_lesson_as_a_test_with_nothing_beside_them(win
     who knew it all. Nothing is shown now: it's the way to show you know the grammar."""
     w = window
     w.list.setCurrentRow(1)
-    assert "nothing shown beside them" in w.practise_button.toolTip()
+    assert "Skip the reading" in w.practise_button.toolTip()
     w.practise_button.click()
     assert w.instruction.text().startswith("New: Present tense: the plain verb forms.\n")
     asked = len(w.questions)
