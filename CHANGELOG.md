@@ -10,26 +10,27 @@ What each version of DAHungarianTutor brought, newest first.
   lessons). The lessons that pop up practise what you've met there; they no
   longer open a new grammar point by themselves with the lesson's pages
   squeezed into one card. The greeting and reply cards still open on their own.
-- A card among your usual lessons tells you when it's time for the next
-  grammar lesson, with a button that opens it: once a day at most, when you've
-  met enough words and recalled what the lesson builds on. It replaces the
-  one-time message.
-- A grammar lesson is done when you've answered every one of its questions
-  right without help, or marked its grammar Known. Before, reading it and
-  answering, right or wrong, finished it. An answer with a hint, or with the
-  endings or a later page shown beside the question, is practice and doesn't
-  count. Questions still to answer can be tried again at once, or left to come
-  up in your usual lessons, where a right answer counts too. Lessons you had
-  already finished stay done.
+- A card in your usual lessons opens the next grammar lesson when you're
+  ready. Once you've tried a question, the card can remind you from the
+  next day how many are left, even after a low score. It appears at most
+  once a day.
+- To finish a grammar lesson, answer each point's questions correctly on
+  your own or mark that point **Known**. You can combine the two. Undoing
+  a Known mark keeps your independent answers. Lessons you had already
+  finished stay done.
+- Choose **Remaining questions** to finish now. When a point comes up in
+  your usual lessons, its remaining questions come first, in writing.
+  Answering them on your own there counts too.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - With an AI key, the AI now writes extra exercises only for grammar you've met
   in its lesson, to check you still have it: first, and more, for a point
   missed in one of your last five answers. It no longer writes ahead for points
   you haven't met, and a lesson asks only its own checked questions.
-- Words now come more often than grammar: grammar's share of your lessons is
-  30% by default, not 70%. A profile still at 70% is moved to 30% once, with a
-  note saying where to change it (Settings › Learning).
+- Grammar's default share of reviews has changed from 70% to 30%. The tutor
+  updates profiles still at 70% once and tells you where to change it in
+  Settings › Learning. A choice you save during startup takes priority.
+  If the update can't be saved, the tutor tells you and retries next time.
 - The 14 grammar lessons now include 197 offline exercises. Each point opens
   with questions on fresh examples. The first lesson uses short sentences
   and practises all three endings for going up to someone or something.
@@ -50,17 +51,15 @@ What each version of DAHungarianTutor brought, newest first.
   one word too many, was told *házról* should be *házra*.
 - A wrong ending on *Budapest* or another town that takes the "on" endings
   is explained as the lesson teaches it: *Budapestre* means "to Budapest",
-  *Budapesten* "in Budapest".
-- Outside the course, grammar points now open in the course's order: "whose",
-  "next to" and "bigger" no longer wait until after "would".
-- **Just the questions** in a grammar lesson is the lesson as a test: no
-  reading, and nothing shown beside the questions. If you know its grammar
-  already, answer them all right without help and the lesson is done.
+  *Budapesten* "in Budapest". *Budapestről* can mean "from Budapest"
+  or "about Budapest". When the sentence doesn't make the meaning clear,
+  the tutor shows both.
+- **Just the questions** skips the reading. After a miss, the reminder
+  appears on that question when it returns. The summary shows automatic
+  reminders separately from hints you asked for.
 - Each built-in grammar exercise has a hint and an explanation. When you
   can type just the ending, further hints reveal that ending letter by letter.
-- After a miss, the endings appear again until you get the question right.
-  Form drills also start with a reminder. Assisted answers count as practice.
-  A point that builds on this one waits for an independent answer or a Known mark.
+- Form drills also start with a reminder. Assisted answers count as practice.
 - The tutor checks a mistaken verb or owner's ending against the Hungarian
   dictionary before naming the form. If you type a whole sentence, it checks
   the word you put in the blank.

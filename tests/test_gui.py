@@ -1766,10 +1766,11 @@ def test_the_lesson_card_says_what_is_left_of_a_lesson_taken():
     assert "New grammar comes with the next one" in later.en
     left = lessons.build_lesson_card(2, "Verbs", left=3, total=23)
     assert left.instruction == "A grammar lesson to finish"
-    assert left.en.startswith("Answer 3 of 23 questions without help to finish.")
+    assert left.en.startswith("You have 3 of 23 questions left. Answer them correctly without help")
+    assert "choose Remaining questions" in left.en
     assert "For points you've started" in left.en
     one = lessons.build_lesson_card(2, "Verbs", left=1, total=23)
-    assert one.en.startswith("Answer 1 of 23 questions without help to finish.")
+    assert one.en.startswith("You have 1 of 23 questions left. Answer it correctly without help")
 
 
 def test_words_come_more_often_than_grammar(qapp, tmp_path):

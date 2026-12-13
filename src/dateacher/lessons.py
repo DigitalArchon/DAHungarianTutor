@@ -894,6 +894,13 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
                   unsure_audio=unsure(conn, audio), images=json.loads(v["images"]))
 
 
+def questions_left(left: int, total: int) -> str:
+    """The same count on a reminder, the lesson overview and the summary."""
+    pronoun = "it" if left == 1 else "them"
+    return (f"You have {left} of {total} questions left. "
+            f"Answer {pronoun} correctly without help to finish.")
+
+
 def build_lesson_card(number: int, title: str, left: int = 0, total: int = 0,
                       first: bool = False) -> Lesson:
     """The card that sends the learner to a grammar lesson (selector.lesson_due): nothing
@@ -901,9 +908,8 @@ def build_lesson_card(number: int, title: str, left: int = 0, total: int = 0,
     hasn't been taken); `first`: no grammar lesson has been taken at all."""
     if total:
         instruction = "A grammar lesson to finish"
-        said = (f"Answer {left} of {total} questions without help to finish. "
-                "Open the lesson to see what's left. For points you've started, "
-                "correct answers here count too.")
+        said = (questions_left(left, total) + " Open the lesson and choose Remaining questions. "
+                "For points you've started, correct answers here count too.")
     elif first:
         instruction = "Time for your first grammar lesson"
         said = ("Grammar is taught in lessons of its own: a few pages to read, then "

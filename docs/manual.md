@@ -419,11 +419,10 @@ fresh; the remaining questions follow the last page. The lessons work offline.
   how many are left. Low accuracy holds back new lessons only.
 - If you know a lesson's grammar already, **Mark all Known** on its first page
   marks every point, and the lesson counts as done.
-- **K** on a grammar question marks its point Known, so it isn't asked again,
-  and the points that build on it can open.
-  Settings › Learning says whether a point also counts as learned once you've
-  remembered it as long as a word must be (the default), or only when you mark
-  it Known.
+- **K** on a pop-up grammar question marks its point Known and stops its
+  reviews. Settings › Learning controls the **learned** label. You can use
+  the same memory target as for a word (the default) or require a Known mark.
+  Changing that label setting leaves the rules for finishing a lesson alone.
 - A lesson you've done can be read and practised again at any time, and a point
   marked Known can be unmarked there.
 
@@ -459,9 +458,8 @@ After you answer, the tutor fills in the blank and explains the choice.
 
 After a miss, the tutor shows a reminder when that same question returns.
 A separate drill for a form you've missed repeatedly also starts with help.
-Once you get it right the reminder
-goes away. An answer with a reminder or a Tab hint counts as practice.
-You need a correct answer on your own to unlock the next point automatically.
+Once you get it right the reminder goes away. An answer with a reminder or
+a Tab hint counts as practice.
 
 A wrong ending on a noun is told what it means: "*Házba* means 'into'; for
 'in', it's *házban*". When the Hungarian dictionary can identify a mistaken
@@ -471,6 +469,10 @@ you type the sentence from hearing it. A verb's ending is never explained as a
 noun's: *számolnak* isn't "for someone". In a sentence about the future, a
 wrong form of *fog* is told that *fog* makes the future with the present-tense
 endings.
+
+Some endings have more than one meaning. *Budapestről jövök* means
+"I'm coming from Budapest". *Budapestről beszélünk* means "We're talking
+about Budapest". If the tutor can't tell which meaning fits, it shows both.
 
 Some words can be read two ways: *várnak* is "they wait" and "for the castle",
 *nagyon* is "very" and "on the big one". The tutor explains such a word only
@@ -492,8 +494,7 @@ Before you ever see an exercise the AI wrote:
    endings you've learned so far. A word you know is one marked Known, or one
    you've remembered as long as Settings › Learning says (7 days at first). It
    starts once you know 5 words (the commonest, like *van*, *megy* and *jön*,
-   are always free). The next grammar lesson's turn comes only once you've met
-   ten words for each point already open, so a beginner meets words first.
+   are always free).
 2. **Automatic checks**: the blank filled with the answer must rebuild the
    sentence, and every word must be built on a word you know. Only a gap
    exercise may have a new word, and only the word in brackets, shown with its
@@ -814,7 +815,7 @@ is spoken once and kept, whichever engine says it.
   keep.
 - **Learning**: new words a day, the target recall (how sure you want to be of
   remembering, which sets how often reviews come), grammar's share of reviews,
-  when new grammar points open (accuracy, and words met per point), extra
+  when to suggest new grammar (accuracy and words met per point), extra
   grammar practice, stories' share and new sentences a day, when a word counts as
   known, when a grammar point counts as learned, the useful phrase in the
   morning, and the Anki deck that **Send to Anki** uses.
@@ -1009,11 +1010,10 @@ From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`
   imported one after the other, words from the second can get the first one's
   recording. A `.colpkg` (the whole collection) or AnkiConnect doesn't have this
   problem.
-- **Grammar comes slowly at first.** Exercises use only words you've met, and
-  the card for the next grammar lesson waits for ten words met per point open,
-  so someone starting from nothing meets words for the first few days. You can
-  take a grammar lesson sooner from the tray menu. Settings › Learning changes
-  the number of words.
+- **Grammar comes slowly at first.** By default, the card suggesting a new
+  grammar lesson waits until you've met ten words per point, including the
+  next point. You can start a lesson any time from the tray menu or change
+  the number of words in Settings › Learning.
 - **A home folder on a network share that stops answering stops the windows.**
   The word list is read and written on the same thread that runs the windows. On
   a local disk that takes a few milliseconds, but if your home folder is on a

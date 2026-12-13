@@ -73,6 +73,26 @@ def test_every_lesson_has_questions_without_any_ai(synced):
         assert course.practice(synced, lesson), lesson.key            # the syllabus's own
 
 
+def test_each_lesson_can_be_finished_by_answering_its_last_question_in_review(synced):
+    course_lessons = course.load()
+    tomorrow = db.now() + timedelta(days=1)
+    for lesson in course_lessons:
+        questions = course.practice(synced, lesson)
+        for pair in questions[:-1]:
+            _unaided(synced, *pair)
+        item, last = questions[-1]
+        _answer(synced, item, last, hints=1)
+        due = selector.lesson_due(synced, tomorrow, selector.Mix())
+        assert (due.lesson, due.left, due.total) == (lesson, 1, len(questions))
+        card = lessons.build_lesson_card(lesson.number, lesson.title, due.left, due.total)
+        assert f"1 of {len(questions)} questions left" in card.en
+        review = lessons.build(synced, item)
+        assert review.exercise_id == last and not review.assisted
+        lessons.record(synced, review, review.answer_first, srs.make_scheduler(fuzz=False))
+        assert course.update_done(synced, course_lessons) == [lesson.key]
+    assert course.next_lesson(synced, course_lessons) is None
+
+
 def test_a_lesson_asks_its_own_questions_not_written_ones(synced):
     """A written question used to fill the place of one flagged, even in the lesson
     where the point is first met. A point starts with its own questions."""
@@ -405,7 +425,7 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     assert "appeared automatically" not in w.summary_text.text()
     # The one answered with a hint was practice: it's asked once more, without.
     assert not course.done(synced) and w.summary_title.text() == "Lesson 1: not done yet"
-    assert "1 question is still to answer right without help" in w.summary_text.text()
+    assert f"You have 1 of {asked} questions left." in w.summary_text.text()
     w.missed_button.click()
     assert len(w.questions) == 1 and not w.rule_area.isVisible()
     w.answer.setText(w.current.accepted[0])
@@ -449,7 +469,7 @@ def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(wind
     w.refresh()                                              # back at the lessons
     assert not course.done(synced)
     assert "(next)" in w.list.item(0).text() and "(done)" not in w.list.item(0).text()
-    assert f"Answer 1 of {asked} questions without help to finish." in w.status.text()
+    assert f"You have 1 of {asked} questions left." in w.status.text()
     # Its questions are now the missed ones.
     assert w.practise_button.text() == "Remaining questions"
     w.practise_button.click()
@@ -464,8 +484,8 @@ def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(wind
     assert "You answered 1 of 1 right." in w.summary_text.text()
     assert "A reminder appeared automatically on 1 question." in w.summary_text.text()
     assert "asked for a hint" not in w.summary_text.text()
-    assert "1 question is still to answer right without help before the lesson is done" in \
-        w.summary_text.text()
+    assert f"You have 1 of {asked} questions left." in w.summary_text.text()
+    assert "Answer it correctly without help to finish." in w.summary_text.text()
     assert "mark it Known" in w.summary_text.text()
     assert w.missed_button.isVisible() and not w.next_button.isVisible()
     w.missed_button.click()
@@ -786,7 +806,7 @@ def test_just_the_questions_shows_no_later_page_and_a_miss_points_to_the_lesson(
         w._enter()
         w._enter()
     assert "not done yet" in w.summary_title.text() and not course.done(synced)
-    assert "start the lesson: its pages explain each point" in w.summary_text.text()
+    assert "start the lesson. Its pages explain each point" in w.summary_text.text()
     # The guided route teaches it: the page is read before its questions.
     assert any(page.title == title for page in w.lesson.pages)
 

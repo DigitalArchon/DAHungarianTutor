@@ -247,7 +247,7 @@ class GrammarWindow(QWidget):
         self.missed_only = (not done and left > 0 and
                             (bool(covered) or course.first_attempt(self.conn, lesson) is not None))
         if self.missed_only:
-            status += f" Answer {left} of {len(asked)} questions without help to finish."
+            status += " " + lessons.questions_left(left, len(asked))
         self.status.setText(status.strip())
         self.practise_button.setText("Remaining questions" if self.missed_only
                                      else "Just the questions")
@@ -670,7 +670,8 @@ class GrammarWindow(QWidget):
             return
         try:
             course.update_done(self.conn, self.lessons)
-            left = course.missed(self.conn, lesson)
+            questions, covered = course.progress(self.conn, lesson)
+            left = len(questions) - len(covered)
         except sqlite3.OperationalError:
             self.summary_title.setText(f"Lesson {lesson.number} completion not saved")
             self.summary_text.setText("The word list is busy. Try saving again in a moment.")
@@ -695,30 +696,25 @@ class GrammarWindow(QWidget):
             lines.append(f"A reminder appeared automatically on {score.reminders} {unit}.")
         self.missed_button.setVisible(not done and bool(left))
         if not done:
-            # Every question answered right unaided, or the grammar marked Known: not yet.
-            lines.append(
-                (f"{len(left)} questions are still to answer right without help"
-                 if len(left) != 1 else
-                 "1 question is still to answer right without help")
-                + " before the lesson is done: an answer with a hint, or with the endings or "
-                "a page shown beside the question, is practice and doesn't count. Try again "
-                "now, or leave it: its grammar comes up in your usual lessons, a question at "
-                "a time, and a right answer there counts too.")
-            lines.append("If any of it is new to you, start the lesson: its pages explain "
-                         "each point before the questions. If you know this grammar "
-                         "already, you can mark it Known on the lesson's first page instead.")
+            if left:
+                lines.append(lessons.questions_left(left, len(questions))
+                             + " Answers with a hint or reminder count as practice. Choose "
+                             "Remaining questions to try again now. Answers you give on your "
+                             "own in your usual lessons count too.")
+            lines.append("If any of this is new to you, start the lesson. Its pages explain "
+                         "each point before the questions. If you already know a point, "
+                         "you can mark it Known on the lesson's first page.")
             self.summary_title.setText(f"Lesson {lesson.number}: not done yet")
             self.summary_text.setText("\n\n".join(lines))
             self.next_button.hide()
             self.stack.setCurrentIndex(SUMMARY)
             self.changed.emit()
             return
-        lines.append("Its grammar now comes up in your usual lessons, a question at a time. "
-                     "Press K on one you know well, and it won't come up again.")
+        lines.append("Your usual lessons review the points you haven't marked Known. "
+                     "Press K on a point you know well to stop reviewing it.")
         if nxt is not None:
-            lines.append(f"New grammar comes with the next lesson: {nxt.number}. "
-                         f"{nxt.title}. A card in your usual lessons tells you when it's "
-                         "time; you can also take it now.")
+            lines.append(f"Next is lesson {nxt.number}, {nxt.title}. You can take it now "
+                         "or wait for the reminder in your usual lessons.")
         self.summary_title.setText(f"Lesson {lesson.number} done")
         self.summary_text.setText("\n\n".join(lines))
         self.next_button.setVisible(nxt is not None)
