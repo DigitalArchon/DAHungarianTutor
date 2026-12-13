@@ -27,6 +27,9 @@ study.
   verbs and word order with examples, with questions as you go. Grammar
   questions then come in your lessons, built from words you already know, and
   a wrong ending is told what it means.
+- **[Verb endings](docs/manual.md#verb-endings).** Work through 17 stages, pick a
+  verb or spend five minutes on endings you find difficult. Try *látok egy buszt*
+  (I see a bus) alongside *látom a buszt* (I see the bus).
 - **Hear it, say it, type it.** Listening lessons, native recordings, an
   offline computer voice for the rest (Piper, downloaded if you say yes), a
   microphone to compare yourself, every accented letter on Alt, and an alphabet

@@ -16,6 +16,7 @@ everything it does. For a quick look, see the [README](../README.md).
 - [When lessons come, and when they wait](#when-lessons-come-and-when-they-wait)
 - [Grammar lessons](#grammar-lessons)
 - [Grammar exercises](#grammar-exercises)
+- [Verb endings](#verb-endings)
 - [Alphabet practice](#alphabet-practice)
 - [Conversation practice](#conversation-practice)
 - [Your words](#your-words)
@@ -344,6 +345,7 @@ Left-click the tray icon for a lesson now. Right-click it for the menu:
 | **Stories and dialogues…** | the courses you imported, to read and listen to. In the menu once you've imported one |
 | **Alphabet practice…** | the 44 letters ([Alphabet practice](#alphabet-practice)) |
 | **Grammar lessons…** | the grammar course ([Grammar lessons](#grammar-lessons)) |
+| **Verb endings…** | [drill verb endings](#verb-endings) by person, verb or stage |
 | **Conversation practice…** | a role-play ([Conversation practice](#conversation-practice)) |
 | **Flagged items…** | words and exercises flagged as wrong, for you to decide on |
 | **Add-ons…** | the decks and courses DAHungarianTutor knows, and importing them |
@@ -570,6 +572,55 @@ one. In a gap or a form drill, the form being practised has to be right. An
 exercise you get wrong comes back the next time its point is due, to try the
 same sentence again (twice at most). A form you miss twice (*ló*, *lovat*)
 becomes a drill of its own.
+
+## Verb endings
+
+Choose **Verb endings…** from the tray menu. Start with **Continue learning**.
+Read the short explanation, use **Play** to hear each example, then choose
+**Start**. For *tanul___* (I learn), type *ok* or *tanulok*. For *tanul*
+(he or she learns), choose **No ending**. When the beginning changes too,
+as in *megy* → *mész*, type the whole word. Press Enter to check, then Enter
+again to move on. You can use the accented letter buttons or Alt and a vowel.
+
+The 17 stages start with *I*, add the other people, then practise picking
+the right vowel, verbs in *-ik*, extra vowels and common verbs that change
+shape. You'll compare *látok egy buszt* (I see a bus) and *látom a buszt*
+(I see the bus), then try names and things left understood. Later stages cover
+*I … you*, the past, *would*, commands, *can* and *must*. The last stage mixes
+them all. Choose **Practise an ending** to visit any stage or focus on one
+person. **Practise a verb** lets you find a verb by its Hungarian name.
+
+- Choose **10**, **20** or **50** questions, **5 minutes**, or **Until I stop**.
+  **End round** shows your results straight away. Timed pop-ups wait while
+  you're using the window.
+- **Quick drill** mixes troublesome endings with reviews, recent patterns and
+  different verbs. **My weak endings** focuses on patterns that need work.
+  Try changing the person, completing sentences or identifying who is speaking
+  from the written or spoken verb. If a form has just one possible person,
+  the tutor can ask for the word instead.
+- **Show endings** counts as help, even if you hide the table again. A miss
+  comes back with a reminder and later without one. Where possible you'll
+  try the same ending on a different verb. Retries are extra and don't change
+  your first score. **Test myself** asks for written answers without hints or
+  retries.
+- **Continue learning** moves on at 80% correct without help over the chosen
+  round, or after at least ten questions for a timed or unlimited round.
+  Progress shows the last ten first attempts for each pattern. To reach
+  **Confident**, practise at least five times, get at least 80% right, clear
+  any outstanding misses and type the pattern independently on three different
+  verbs (or all the verbs available for that pattern if fewer).
+- Your verb practice has its own progress. It doesn't complete grammar lessons
+  or change Known marks. **Add missed forms to usual lessons** at the end of a
+  round adds reviews only for completed grammar lessons. It skips Known points
+  and forms already scheduled.
+
+The built-in questions work offline. For sound, choose a voice in **Settings ›
+Audio**. With an AI key, **New sentence with AI** can put a written question
+in a fresh context once you've met that topic in Grammar lessons. The tutor
+checks the new sentence against the same answer and your familiar words.
+You can cancel or answer the original while you wait. After an answer,
+**Ask a question** lets you discuss it with the tutor. See
+[what goes to the providers](security-and-privacy.md).
 
 ## Alphabet practice
 

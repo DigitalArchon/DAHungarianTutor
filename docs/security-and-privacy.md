@@ -61,6 +61,15 @@ What each role sends, with your key:
 | Plays conversations | each turn of a conversation that isn't the scripted one | the situation (or the one you described), up to 250 of your words (known and being learned), which grammar you have learned and which not yet, the last 40 lines of the conversation, and what you typed or said |
 | Hears you in them | when you speak in a conversation | your recording, and for Hungarian speech up to the last 800 characters of the Hungarian said so far (it helps with names); a question to the teacher in English is sent without them |
 
+In **Verb endings**, **New sentence with AI** calls the exercise writer with
+the grammar and familiar words described above, the target verb and form, one
+sentence to avoid repeating and up to three verbs with the kinds of mistakes
+you made on that pattern. The second model checks the result when available.
+The tutor marks the answer locally. **Ask a question** sends the exercise, your answer
+and question, the feedback and your recent accuracy on that pattern to the
+explainer. The trainer keeps progress in your profile and discards generated
+sentences and chats when you leave them.
+
 A few more requests go out only when you ask:
 
 - **Test** beside a key in Settings asks its model for `{"ok": true}`; for Azure, it asks
@@ -94,6 +103,11 @@ conversation's lines. Speech is made ahead of time for the words due within a da
 next new words and new exercises, so with one of these engines that text goes to the
 provider in the background, before you see the lesson. Each sentence is sent once: what
 comes back is kept on your computer and played from there.
+
+**Verb endings** requests speech when you use **Play** or practise listening.
+A provider voice receives the verb form and the voice name. The trainer keeps up
+to 64 recent pronunciations in memory. It may request a form again after that or
+when you restart the app.
 
 ### Downloads
 
