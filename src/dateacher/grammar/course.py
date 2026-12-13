@@ -178,6 +178,11 @@ def set_known(conn: sqlite3.Connection, point: str, known: bool) -> None:
     conn.execute("UPDATE grammar_points SET known=? WHERE key=?", (int(known), point))
 
 
+def is_known(conn: sqlite3.Connection, point: str) -> bool:
+    row = conn.execute("SELECT known FROM grammar_points WHERE key=?", (point,)).fetchone()
+    return bool(row and row[0])
+
+
 def point_state(conn: sqlite3.Connection, point: str, how: str = "both",
                 days: float = 7.0, *, recalled: set[str] | None = None) -> str:
     """new (not met), learning, learned (remembered `days`, with how = "both") or
@@ -292,6 +297,6 @@ def practice_plan(conn: sqlite3.Connection, lesson: Lesson, per_point: int | Non
 
 
 __all__ = ["Lesson", "Page", "Example", "load", "done", "started", "finish", "next_lesson",
-           "open_points", "set_known", "point_state", "all_learned", "advice", "practice",
-           "practice_plan",
+           "open_points", "set_known", "is_known", "point_state", "all_learned", "advice",
+           "practice", "practice_plan",
            "course_points", "item_for"]

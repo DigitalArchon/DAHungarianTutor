@@ -124,6 +124,14 @@ def test_a_known_point_isnt_asked_and_the_next_lesson_is_suggested_once(synced):
     assert course.practice(synced, first)
 
 
+def test_is_known_follows_the_mark(synced):
+    assert not course.is_known(synced, "vowel_harmony")
+    course.set_known(synced, "vowel_harmony", True)
+    assert course.is_known(synced, "vowel_harmony")
+    assert course.point_state(synced, "vowel_harmony") == "known"
+    assert not course.is_known(synced, "no_such_point")
+
+
 def test_learned_by_answers_counts_unless_only_known_counts(synced):
     first = course.load()[0]
     course.finish(synced, first.key)

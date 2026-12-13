@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import config, db, lessons
+from .. import config, db, lessons, selector
 from ..grammar import course
 from .accents import LetterBar
 from .lesson_window import result_line
@@ -205,8 +205,10 @@ class GrammarWindow(QWidget):
         how, days = self._how()
         titles = dict(self.conn.execute("SELECT key, title FROM grammar_points"))
         self.points.clear()
+        # Recalled without help: one query for the lesson's points, not one for each.
+        recalled = selector.recalled_points(self.conn) if how == "both" else set()
         for key in lesson.points:
-            state = course.point_state(self.conn, key, how, days)
+            state = course.point_state(self.conn, key, how, days, recalled=recalled)
             item = QListWidgetItem(f"{titles.get(key, key)}  ({STATE_WORDS[state]})")
             item.setData(Qt.ItemDataRole.UserRole, key)
             self.points.addItem(item)
@@ -220,7 +222,7 @@ class GrammarWindow(QWidget):
         if item is None:
             self.known_button.setEnabled(False)
             return
-        known = course.point_state(self.conn, item.data(Qt.ItemDataRole.UserRole)) == "known"
+        known = course.is_known(self.conn, item.data(Qt.ItemDataRole.UserRole))
         self.known_button.setEnabled(True)
         self.known_button.setText("Undo Known" if known else "Mark Known")
 
@@ -229,7 +231,7 @@ class GrammarWindow(QWidget):
         if item is None:
             return
         key = item.data(Qt.ItemDataRole.UserRole)
-        known = course.point_state(self.conn, key) == "known"
+        known = course.is_known(self.conn, key)
         try:
             course.set_known(self.conn, key, not known)
         except sqlite3.OperationalError:
