@@ -659,6 +659,7 @@ def test_grammar_lesson_in_the_window(ctl, qtbot):
     qtbot.keyClicks(w.answer, "ban")
     qtbot.keyClick(w.answer, Qt.Key.Key_Return)
     assert w.result.property("grade") == "correct"
+    assert w.prompt.text() == "A házban vagyok."
     assert w.rule_area.isVisible()                          # still there to read
     qtbot.keyClick(w, Qt.Key.Key_F)
     assert ctl.conn.execute("SELECT status FROM exercises").fetchone()[0] == "flagged"

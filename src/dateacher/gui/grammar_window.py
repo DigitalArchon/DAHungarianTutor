@@ -464,6 +464,9 @@ class GrammarWindow(QWidget):
             return
         self.current.submitted_at = db.now()
         g = lessons.grade_answer(self.current, text)
+        if self.current.base_form:
+            self.prompt.setText(self.current.filled_prompt(g))
+        self.instruction.setText(self.current.instruction)
         self.pending = (text, g.result, None)
         words, grade, said = result_line(g, self.current.mode)
         self.result.setText(words)

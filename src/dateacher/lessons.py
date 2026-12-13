@@ -83,6 +83,13 @@ class Lesson:
     def answer_first(self) -> str:
         return self.accepted[0] if self.accepted else ""
 
+    def filled_prompt(self, result: Grade) -> str:
+        """Show the whole word in place, even when only the ending was typed."""
+        word = result.expected
+        if word in self.accepted and len(word.split()) == 1:
+            return self.prompt.replace(BLANK_MARK, word, 1)
+        return self.hu
+
     def hint(self) -> str:
         """The exercise's hint first (if any), then one more letter of the answer each time."""
         self.hints += 1
@@ -374,6 +381,9 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
     elif e["type"] == "translation":
         prompt, instruction = p["prompt_en"], "Say it in Hungarian"
         ai_task = f"Translate into Hungarian (practising {title}): {p['prompt_en']}"
+        if task := p.get("task_en", "").strip():
+            instruction += f". {task}"
+            ai_task += f" {task}"
     elif e["type"] in ("transformation", "register_switch", "tense_switch"):
         prompt, instruction = p["prompt_hu"], p["prompt_en"]
         ai_task = (f"Change this Hungarian sentence as asked (practising {title}). "
@@ -385,18 +395,11 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
             # "___ megyek. (Ödön)" read as if Ödön came after megyek: the word to put in
             # goes on a line of its own, saying what it is.
             prompt, base = _cloze(prompt, base)
-            # The exercise's own line says what goes in (which ending, what it means);
-            # one written before it had one says at least which word.
-            task = p.get("task_en", "").strip().rstrip(".")
-            if not task and base:
-                task = f"Put {base}{_gloss(conn, base, p)} in the blank, in the right form"
-            if task:
-                how = _word_instruction(base, p["accepted_answers"][0])
-                instruction = (f"{task} ({how})."
-                               + (f"\n{instruction}" if instruction else ""))
+            instruction = _cloze_instruction(conn, base, p["accepted_answers"][0], instruction, p)
         # A cloze has stored answers, but another form can fit the blank too.
         ai_task = (f"Fill the blank with the right form of the word in brackets "
                    f"(practising {title}). Sentence: {p['prompt_hu']}"
+                   + (f" Task: {p['task_en']}" if p.get("task_en") else "")
                    + (f" Meaning: {p['prompt_en']}" if p.get("prompt_en") else ""))
     if gloss:
         instruction += f"  (new: {gloss})"
@@ -404,14 +407,17 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         # The rule's first sentence here, the rest of it below, before the answer.
         instruction = f"{_new_point(title, g['rule'])}\n{instruction}"
     audio = [e["audio_hash"]] if e["audio_hash"] else []
-    if listen and audio and not new_point:
+    if listen and audio and not new_point and e["type"] != "situation":
         full = p.get("full_sentence_hu", "")
+        # A change of tense or person has an instruction in prompt_en, not a translation.
+        meaning = p.get("prompt_en", "") if e["type"] in (
+            "translation", "cloze_suffix", "cloze_verb") else ""
         return Lesson(
             item_id=item_id, vocab_id=None, mode="listen", prompt="Listen",
             instruction="Type the sentence you hear (Ctrl+Space plays it again)",
             tag=f"listening · {title}", accepted=[full] if full else list(p["accepted_answers"]),
-            english_answer=False, hu=full, en=p.get("prompt_en", ""),
-            explanation=f"{full} = {p.get('prompt_en', '')}", more=more,
+            english_answer=False, hu=full, en=meaning,
+            explanation=f"{full} = {meaning}" if meaning else full, more=more,
             exercise_id=exercise_id, exercise_type=e["type"], audio=audio)
     return Lesson(
         item_id=item_id, vocab_id=None, mode="grammar", prompt=prompt, audio=audio,
@@ -521,6 +527,17 @@ def _cloze(prompt: str, base_form: str) -> tuple[str, str]:
     return prompt[:m.start()].rstrip(), base_form or m.group(1).strip()
 
 
+def _cloze_instruction(conn: sqlite3.Connection, base: str, word: str, meaning: str,
+                       payload: dict) -> str:
+    """Keep the original task on a repeat drill. Older questions may have only a base."""
+    task = payload.get("task_en", "").strip().rstrip(".")
+    if not task and base:
+        task = f"Put {base}{_gloss(conn, base, payload)} in the blank, in the right form"
+    if not task:
+        return meaning
+    return f"{task} ({_word_instruction(base, word)}).\n{meaning}".strip()
+
+
 def _gloss(conn: sqlite3.Connection, base: str, payload: dict) -> str:
     """What the word to put in means, in brackets: the exercise's own words for it, the
     learner's word list, or "a name" for one with a capital (Ödön, Budapest)."""
@@ -566,13 +583,25 @@ def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
     g = conn.execute("SELECT title FROM grammar_points WHERE key=?",
                      (f["grammar_key"],)).fetchone()
     title = g["title"] if g else f["grammar_key"]
-    how = _word_instruction(f["base"], f["form"])
+    prompt, base = _cloze(f["prompt_hu"], f["base"])
+    # Keep the original cue (who does it, which ending), including on old drills.
+    # A drill can outlive its exercise, so the saved sentence must work alone too.
+    source = conn.execute(
+        "SELECT e.payload FROM exercises e JOIN items i ON i.id=e.item_id "
+        "JOIN grammar_points g ON g.id=i.ref_id WHERE g.key=? AND i.kind='grammar' AND "
+        "json_extract(e.payload, '$.prompt_hu')=? AND "
+        "json_extract(e.payload, '$.accepted_answers[0]')=? ORDER BY e.id DESC LIMIT 1",
+        (f["grammar_key"], f["prompt_hu"], f["form"])).fetchone()
+    payload = json.loads(source[0]) if source else {}
+    accepted = list(dict.fromkeys(json.loads(f["accepted"]) + payload.get("accepted_answers", [])))
+    full = prompt.replace(BLANK_MARK, f["form"], 1)
     return Lesson(
-        item_id=item_id, vocab_id=None, mode="grammar", prompt=f["prompt_hu"],
-        instruction=f"{f['prompt_en']}  (one you've got wrong before)\nType {how}.".strip(),
-        tag=f"drill · {f['base']}", accepted=json.loads(f["accepted"]), english_answer=False,
-        hu=f["form"], en=f["prompt_en"], explanation=f"{f['base']} → {f['form']} ({title})",
-        base_form=f["base"], audio=[f["audio"]] if f["audio"] else [])
+        item_id=item_id, vocab_id=None, mode="grammar", prompt=prompt,
+        instruction=_cloze_instruction(conn, base, f["form"], f["prompt_en"], payload),
+        tag=f"drill · {base}", accepted=accepted, english_answer=False,
+        hu=full, en=f["prompt_en"], explanation=f"{base} → {f['form']} ({title})",
+        base_form=base, hint_text=payload.get("hint", ""),
+        audio=[f["audio"]] if f["audio"] else [])
 
 
 _PUNCT = re.compile(r"[^\w\s]+")
@@ -628,9 +657,17 @@ def grade_answer(lesson: Lesson, answer: str) -> Grade:
                         return g2
                     if g2.result == "accent" and g.result == "wrong":
                         g = g2
-        # The whole sentence typed, with the blank filled: right too.
-        if lesson.hu and grade(answer, [lesson.hu]).result == "correct":
-            return Grade("correct", lesson.accepted[0] if lesson.accepted else lesson.hu)
+        # A valid alternative fits the whole sentence too (utazom or utazok).
+        if BLANK_MARK in lesson.prompt:
+            sentences = {lesson.prompt.replace(BLANK_MARK, word, 1): word
+                         for word in lesson.accepted if len(word.split()) == 1}
+            if lesson.hu:
+                sentences[lesson.hu] = lesson.answer_first
+            whole = grade(answer, list(sentences))
+            if whole.result == "correct":
+                return Grade("correct", sentences[whole.expected])
+            if whole.result == "accent" and g.result == "wrong":
+                return whole
     if g.result != "correct" and lesson.any_name:
         g2 = _own_name(lesson, answer)
         if g2 is not None and (g2.result == "correct" or g.result == "wrong"):

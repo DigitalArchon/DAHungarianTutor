@@ -519,6 +519,8 @@ class LessonWindow(QWidget):
         self.voice_button.setVisible(getattr(self, "has_audio", False))
         self.recording.setVisible(getattr(self, "has_audio", False))
         heard = (lesson.hu or lesson.answer_first) if lesson else ""
+        if lesson and lesson.base_form:
+            self._set_prompt(lesson.filled_prompt(answered.grade))
         if lesson and lesson.mode in ("listen", "respond") and len(heard) <= LONG_PROMPT:
             # A word in the big type; a sentence stays in the lines below (the result
             # and the explanation show it): three times, the big one 22 px, was too much.

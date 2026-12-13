@@ -59,6 +59,23 @@ def test_a_situation_asks_which_fits(conn):
     assert lessons.grade_answer(lesson, "Szia!").result == "wrong"
 
 
+def test_translations_give_the_words_needed_from_later_lessons(conn):
+    _synced(conn)
+    by_answer = {}
+    for eid, item, raw in conn.execute(
+            "SELECT id, item_id, payload FROM exercises WHERE type='translation'"):
+        lesson = lessons.build(conn, item, exercise_id=eid)
+        task = json.loads(raw)["task_en"]
+        assert task and task in lesson.instruction and task in lesson.ai_task
+        by_answer[lesson.answer_first] = lesson
+    assert "az asztalon" in by_answer["A könyv az asztalon van."].instruction
+    assert "fogom" in by_answer["Holnap fel fogom hívni."].instruction
+    assert "foglaljon helyet" in by_answer["Kérem, foglaljon helyet!"].instruction
+    polite = by_answer["Ön hol lakik?"]
+    assert lessons.grade_answer(polite, "Hol lakik?").result == "correct"
+    assert lessons.grade_answer(polite, "Hol laksz?").result == "wrong"
+
+
 def _meet(conn, *phrases):
     for hu in phrases:
         key = hu.lower().strip("!?.")
@@ -149,6 +166,7 @@ def test_fill_ins_grade_the_ending_as_written_even_when_the_word_changes(conn):
     for word, ending in {
         "házban": "ban", "almák": "k", "táskába": "ba", "táskából": "ból",
         "Angliából": "ból", "Annának": "nak", "kutyánk": "nk", "utazom": "om",
+        "barátomnak": "nak",
     }.items():
         lesson = by_answer[word]
         assert "or just its ending" in lesson.instruction
@@ -157,6 +175,11 @@ def test_fill_ins_grade_the_ending_as_written_even_when_the_word_changes(conn):
             assert result.result == "correct" and result.expected == word, (word, typed)
 
     bag = by_answer["táskából"]
+    trip = by_answer["utazom"]
+    for answer in ("ok", "utazok", "Holnap Bécsbe utazok."):
+        result = lessons.grade_answer(trip, answer)
+        assert result.result == "correct" and trip.filled_prompt(result) == "Holnap Bécsbe utazok."
+    assert lessons.grade_answer(trip, "Holnap Becsbe utazok.").result == "accent"
     assert lessons.grade_answer(bag, "-bol").result == "accent"
     assert lessons.grade_answer(bag, "táskabol").result == "accent"
     assert lessons.grade_answer(bag, "ből").result == "accent"

@@ -368,6 +368,10 @@ def test_change_lesson_is_ai_gradable(conn, tmp_path):
     lesson = lessons.build(conn, item)
     assert lesson.prompt == "Eszem." and lesson.instruction.endswith("3rd person plural")
     assert "Eszem." in lesson.ai_task and lessons.grade_answer(lesson, "ettek").result == "correct"
+    conn.execute("UPDATE items SET fsrs_state='{}' WHERE id=?", (item,))
+    conn.execute("UPDATE exercises SET audio_hash='sentence.wav'")
+    heard = lessons.build(conn, item, listen=True)
+    assert heard.mode == "listen" and heard.explanation == "Ettek." and not heard.en
 
 
 def test_a_form_missed_twice_becomes_a_drill(conn, tmp_path):
@@ -385,6 +389,10 @@ def test_a_form_missed_twice_becomes_a_drill(conn, tmp_path):
     c = selector.next_item(conn, NOW + timedelta(minutes=5), mix(), exclude=item)
     assert c.kind == "form" and c.item_id == form_item
     lesson = lessons.build(conn, form_item)
+    assert lesson.prompt == "Az orvos a ___ dolgozik."
+    assert "kórház (hospital)" in lesson.instruction and "-ban or -ben" in lesson.instruction
+    assert lesson.hint() == "look at its vowels"
+    assert lessons.grade_answer(lesson, "Az orvos a kórházban dolgozik.").result == "correct"
     assert lesson.tag == "drill · kórház" and lessons.grade_answer(lesson, "ban").result == \
         "correct"
     # F on the drill: it stops, and its exercise goes to the review list.

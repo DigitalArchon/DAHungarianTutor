@@ -155,6 +155,7 @@ def example_exercise(p: Point, e: dict) -> tuple[str, dict] | None:
     if "translation" in p.exercise_types and e.get("hu") and e.get("en"):
         return "translation", {**common, "type": "translation", "prompt_hu": "",
                                "prompt_en": e["en"], "full_sentence_hu": e["hu"],
+                               "task_en": e.get("task", ""),
                                "accepted_answers": [e["hu"], *also]}
     return None
 

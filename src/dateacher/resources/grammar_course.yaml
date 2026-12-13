@@ -129,6 +129,9 @@
         are usually left out. Tanul means learns; tanulok is I learn, tanulsz
         you learn.
 
+        The words for the six people are én (I), te (you), ő (he or she),
+        mi (we), ti (you, several people) and ők (they).
+
         For many verbs the he/she form is just the stem: tanul (he or she
         learns). Some end in -ik instead: lakik (he or she lives). Dictionaries
         give the he/she form, so it's the one to learn first.
@@ -152,13 +155,18 @@
     - title: "Some you-forms, and verbs in -ik"
       practise: [present_indefinite]
       text: |
-        After s, sz or z the you ending is -ol, -el or -öl instead of -sz,
+        After s, sz, z or dz the you ending is -ol, -el or -öl instead of -sz,
         which would be hard to say there: olvas (read) gives olvasol, főz
         (cook) gives főzöl.
 
         Some verbs end in -ik in the dictionary: lakik (lives), dolgozik
-        (works), eszik (eats). Their I form usually ends in -om, -em or -öm:
-        lakom (I live), eszem (I eat). In speech you'll also hear lakok.
+        (works), eszik (eats). Drop -ik before adding a new ending. Their I
+        form usually ends in -om, -em or -öm. Lakom means I live and eszem
+        means I eat. In speech you'll also hear lakok.
+
+        Some verbs need an extra vowel. Compare tanulsz (you learn) with
+        tanítasz (you teach), and tanulnak (they learn) with tanítanak
+        (they teach).
 
         These are the plain forms, for when there's no object, or only 'a
         book', not 'the book'. A second set, used with 'the', comes in a later
@@ -260,7 +268,8 @@
         kávé (coffee) gives kávét, alma gives almát. After l, n, r, s, sz, z
         and a few others it usually goes straight on too: sör (beer) gives
         sört. After most other consonants a vowel comes first: -ot, -et or
-        -öt, so könyv (book) gives könyvet. Many words with -ak for more than
+        -öt. Remember that könyv (book) takes -et, just as its plural
+        könyvek takes -ek. Many words with -ak for more than
         one take -at: házak (houses), házat. Learn the others with the word:
         szó (word) gives szavak but szót. (Grammar books call this the
         accusative.)
@@ -749,19 +758,18 @@
     - title: "The past: -t- or -tt-"
       practise: [past_tense]
       text: |
-        The past adds -t- (or -tt-) to the verb, then an ending for the
-        person. Both sets of endings are there, plain and 'the':
+        The past adds -t- or -tt-, then the person ending. Read each line
+        as I, you, he or she, we, you (several), they.
         - plain: kértem, kértél, kért, kértünk, kértetek, kértek
         - 'the': kértem, kérted, kérte, kértük, kértétek, kérték
-        (kér = ask for; kértem = I asked for.)
+        (kér = ask for, kértem = I asked for.)
 
-        Many verbs have a longer he/she plain form: olvasott (he read), but
-        olvastam (I read). Verbs ending in -ít, or in a t after a consonant,
+        Many verbs have a longer he/she plain form. Compare olvasott (he read)
+        with olvastam (I read). Verbs ending in -ít, or in a t after a consonant,
         and one-syllable verbs ending in a short vowel and t, take -ott, -ett
         or -ött throughout: tanítottam (I taught), festettem (I painted),
         futottam (I ran). A prefix keeps the same pattern: elfutottam (I ran
-        away). Some verbs use the longer ending only in the he/she plain
-        form: szeretett (he or she liked), but szerettem (I liked).
+        away). Compare szeretett (he or she liked) with szerettem (I liked).
 
         Some common ones are irregular: megy (go) gives ment, jön (come) jött,
         van (be) volt, eszik (eat) evett but ettem (I ate).
@@ -829,10 +837,10 @@
           note: "ki = who; először = first"
         - hu: "Holnap fel fogom hívni."
           en: "I'll call him tomorrow."
-          note: "felhív = phone; fel jumps in front of fogom (I will)"
+          note: "Split felhívni (to call) around fogom (I will). Lesson 12 explains the future."
         - hu: "Gyere be!"
           en: "Come in!"
-          note: "a command: be comes after"
+          note: "Gyere means come! Put be (in) after it. Lesson 13 covers commands."
 
 - key: polite_you
   title: "The polite 'you'"
@@ -912,7 +920,7 @@
           note: "utazik (travel) gives utazom (I travel)"
         - hu: "Esni fog."
           en: "It's going to rain."
-          note: "esni (to rain) + fog (will)"
+          note: "Drop -ik from esik and add -ni to get esni (to rain)."
         - hu: "Meg fogom kérdezni."
           en: "I'll ask him."
           note: "megkérdez = ask; him, a specific person, so fogom"
@@ -962,7 +970,7 @@
       examples:
         - hu: "Bejöhetek?"
           en: "May I come in?"
-          note: "bejön + -het + -ek (I)"
+          note: "bejön loses its n before -het, then adds -ek (I)"
         - hu: "Itt leülhetsz."
           en: "You can sit here."
           note: "leül + -het + -sz (you)"
