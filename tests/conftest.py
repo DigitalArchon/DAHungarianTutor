@@ -176,6 +176,17 @@ def close_controller(c) -> None:
     check answering late, a retry timer), as a serial run would show."""
     import shiboken6
     c.timer.stop()
+    # As quit() does: no decoder thread may still be working on a file when the player
+    # is deleted (one playing a voice just made crashed the worker now and then).
+    c.audio.release()
+    c.window.recorder.release()
+    for name in ("alphabet_window", "course_window"):
+        if (window := getattr(c, name, None)) is not None:
+            window.audio.release()
+    if (window := getattr(c, "course_window", None)) is not None:
+        window.recorder.release()
+    if (window := getattr(c, "conversation_window", None)) is not None:
+        window.release()
     c.window.hide()
     c.tray.hide()
     conn = c.conn
