@@ -50,15 +50,23 @@ def test_new_context_respects_the_form_vocabulary_and_checker(conn, monkeypatch)
     assert generate() == verb_sentences.Sentence("Most ___.", p["prompt_en"], "Most tanulok.",
                                                  True)
     assert "vowel choice" in calls[0] and "must be tanulok" in calls[0]
+    assert "Leave out the subject pronoun" in calls[0] and "really say" in calls[0]
+    passed["explanation_right"] = False         # the trainer never shows the explanation
+    assert isinstance(generate(), verb_sentences.Sentence)
     passed["natural"] = False
     assert generate() == verb_sentences.REJECTED
     cfg.ai.validator = ""
     assert not generate().checked
-    p["accepted_answers"] = ["tanulok", "tanulsz"]
+    p["accepted_answers"] = ["tanulok", "tanulsz"]          # another person fits too
     assert generate() == verb_sentences.REJECTED
+    # A spelling the trainer doesn't teach (mégy beside mész) doesn't lose the sentence,
+    # and neither does a long explanation, which the trainer never shows.
+    p.update(accepted_answers=["tanulok", "tanulók"], explanation="word " * 60)
+    assert isinstance(generate(), verb_sentences.Sentence)
+    p.pop("explanation")
     p.update(accepted_answers=["tanulok"], prompt_hu="A parkban ___. (tanul)",
              full_sentence_hu="A parkban tanulok.", content_words=["park", "tanul"])
     assert generate() == verb_sentences.REJECTED
     stop.set()
     assert not generate()
-    assert len(calls) == 5
+    assert len(calls) == 7

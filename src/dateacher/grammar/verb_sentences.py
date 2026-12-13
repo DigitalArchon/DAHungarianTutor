@@ -14,7 +14,7 @@ from ..ai import roles
 from ..ai.client import complete_json
 from . import course, generator, morph, syllabus, validator
 from .factory import MIN_KNOWN_WORDS
-from .verbs import HU, Form, normalize
+from .verbs import HU, Form, forms, normalize
 
 REJECTED = "The new sentence didn't pass the checks. Keep practising with the original."
 
@@ -25,6 +25,13 @@ class Sentence:
     english: str
     full: str
     checked: bool
+
+
+def _passed(result: dict) -> bool:
+    """The trainer shows the sentence, never the writer's hint or explanation, and checks
+    the answer against its own table: a sentence isn't lost for a wrong explanation (one
+    in 14 was, "olvas ends in sz")."""
+    return all(result.get(k) for k in ("grammatical", "natural", "matches_grammar_point"))
 
 
 def write(path: Path, cfg: config.Config, f: Form, difficulties: list[str],
@@ -53,7 +60,11 @@ def write(path: Path, cfg: config.Config, f: Form, difficulties: list[str],
     prompt += (f"\nUse this exact verb: {f.base} ({f.gloss}). The missing word must be "
                f"{f.word} ({f.who}, {f.family}). Put it first in accepted_answers. Give a "
                "different everyday context that makes the choice of ending unambiguous. "
-               "Keep the same meaning of the verb. Put its English sentence in prompt_en.")
+               "Keep the same meaning of the verb. Put its English sentence in prompt_en. "
+               "Write something a learner could really say in everyday life. Leave out the "
+               "subject pronoun (én, te, ő, mi, ti, ők) unless the sentence needs it for "
+               "contrast: the learner is shown who it is, and is taught that the ending "
+               "says it.")
     ai = cfg.ai
     if roles.available(ai, "generator", roles.key_state) is False:
         return "Choose an exercise writer with a key in Settings › AI."
@@ -65,16 +76,24 @@ def write(path: Path, cfg: config.Config, f: Form, difficulties: list[str],
                           effort="medium", timeout=40, unlock=True)
     p = dict(reply.data, grammar_id=f.point, type="cloze_verb")
     answers = [normalize(a) for a in p["accepted_answers"]]
-    if (stop.is_set() or not answers or answers[0] != f.word or not set(answers) <= set(f.words)
+    # Another of the verb's forms that fits too makes the sentence ambiguous. A spelling
+    # the trainer doesn't teach (mégy beside mész) is just not accepted: the answer is
+    # marked against the trainer's own table.
+    others = {w for x in forms() if x.base == f.base for w in x.words} - set(f.words)
+    if (stop.is_set() or not answers or answers[0] != f.word or set(answers) & others
             or normalize(p["base_form"]) != f.base or not p["prompt_en"].strip()
             or normalize(p["full_sentence_hu"]) == normalize(f.sentence)):
         return REJECTED
+    p["accepted_answers"] = list(f.words)          # what the trainer will accept
     h = morph.checker()
     known = generator.known_lemmas(h, allowed) if h else None
-    if (generator.check(p, allowed, h, known, prefixes_ok) or (h and morph.check_exercise(h, p))
-            or stop.is_set()):
+    # Only the sentence and its English are shown, not the writer's hint, explanation or
+    # task: they can't lose it (an explanation a few words too long did).
+    shown = dict(p, hint="", explanation="", task_en="Put the verb in the blank.")
+    if (generator.check(shown, allowed, h, known, prefixes_ok)
+            or (h and morph.check_exercise(h, shown)) or stop.is_set()):
         return REJECTED
-    if checker and not validator.passed(validator.validate(checker, p, point, timeout=40).data):
+    if checker and not _passed(validator.validate(checker, p, point, timeout=40).data):
         return REJECTED
     return Sentence(generator.fill_blank(p["prompt_hu"], "___"), p["prompt_en"],
                     p["full_sentence_hu"], bool(checker))
