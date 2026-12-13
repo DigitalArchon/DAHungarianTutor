@@ -95,7 +95,7 @@ def test_the_factory_gets_the_writer_and_checker_the_keys_allow(qapp, monkeypatc
                                               "nanogpt:google/gemini-3.1-pro-preview")
         monkeypatch.delenv("DATEACHER_NANOGPT_API_KEY")
         s = c._factory_settings()
-        assert s.generator == "" and "needs an API key" in s.off_reason
+        assert s.generator == "" and "need an API key" in s.off_reason
     finally:
         close_controller(c)
 

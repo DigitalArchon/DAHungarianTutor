@@ -35,9 +35,10 @@ study.
   key, a character plays a situation with you at your level (a restaurant, a
   hotel, the doctor) while a teacher corrects you in English.
 - **AI if you want it.** With a key for Anthropic, NanoGPT or OpenRouter, AI
-  writes more grammar exercises (each checked by a dictionary, and by a second
-  model from another maker when your keys reach one: with only an Anthropic key
-  there is no second check), grades free answers, and explains any card.
+  writes extra grammar exercises on the points you've met in the lessons (each
+  checked by a dictionary, and by a second model from another maker when your
+  keys reach one: with only an Anthropic key there is no second check), grades
+  free answers, and explains any card.
   Without a key, everything else works, offline.
 - **Your Anki decks and courses.** Import Anki decks (with your progress) and
   the courses you own. Imports add missing words, recordings and pictures.

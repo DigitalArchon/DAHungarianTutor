@@ -66,7 +66,7 @@ def test_a_checker_that_turns_everything_down_stops_the_factory_for_the_day(conn
         "SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE "
         "i.kind='grammar' AND g.exercise_types NOT IN ('[\"situation\"]', '[\"respond\"]') "
         "ORDER BY i.id")]
-    monkeypatch.setattr(factory, "next_new_points", lambda conn_, n: items[:n])
+    monkeypatch.setattr(factory, "troubled_points", lambda conn_: items)
     monkeypatch.setattr(syllabus, "point_for_item", lambda conn_, item: syllabus.load()[0])
     monkeypatch.setattr(factory, "generate", good_generate)
     checks = []
@@ -170,7 +170,7 @@ def test_a_checked_verdict_waits_out_a_busy_database_too(conn, tmp_path, monkeyp
 
 def test_a_good_exercise_clears_its_points_failures(conn, tmp_path, monkeypatch):
     seed(conn, tmp_path, known=True)
-    item = factory.next_new_points(conn, 1)[0]
+    item = factory.troubled_points(conn)[0]
     factory.note_failure(conn, item)
     factory.note_failure(conn, item)
     monkeypatch.setattr(factory, "generate", good_generate)

@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from conftest import lessons_done, magyarok
+from conftest import in_trouble, lessons_done, magyarok
 from dateacher import db, lessons, selector, srs
 from dateacher.ai.client import Reply
 from dateacher.anki import importer
@@ -31,6 +31,8 @@ def seed(conn, tmp_path, known=False):
         conn.execute("UPDATE vocab SET known=1")
     syllabus.sync(conn, syllabus.load())
     lessons_done(conn)              # so a point may open by itself: see the helper
+    if known:
+        in_trouble(conn)            # and the writer has a point to write for
 
 
 def cloze(**over):
@@ -163,7 +165,61 @@ def test_generate_builds_the_prompt_from_the_syllabus_and_known_words(conn, tmp_
 
 # -- factory ------------------------------------------------------------------------------
 
-def test_factory_fills_new_points_first_and_respects_the_target(conn, tmp_path, monkeypatch):
+def _answered(conn, item, result, mode="grammar"):
+    stamp = db.iso(db.now())
+    conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, user_answer, result, "
+                 "mode) VALUES(?, ?, ?, 'x', ?, ?)", (item, stamp, stamp, result, mode))
+
+
+def test_the_writer_writes_for_points_met_and_first_where_theres_trouble(conn, tmp_path):
+    """The writer used to write ahead, for the next points to open. Grammar starts with
+    the lessons' own questions now, checked by hand. The writer adds questions that check
+    a point met is still there: first, and more, where the learner is having trouble."""
+    seed(conn, tmp_path)
+    writer = factory.Factory(lambda: factory.Settings("anthropic:x", 5))
+    vowels = add_ready(conn, "vowel_harmony")           # one written by an earlier version
+    plural = conn.execute("SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+                          "WHERE g.key='plural_k'").fetchone()[0]
+    assert factory.troubled_points(conn) == [] and writer.next_task(conn, 5) is None
+    # Met, and answered right: no trouble, and one question to check it by.
+    conn.execute("UPDATE items SET fsrs_state=? WHERE id IN (?, ?)",
+                 (srs.introduce().to_json(), vowels, plural))
+    _answered(conn, vowels, "correct")
+    _answered(conn, vowels, "wrong", mode="listen")      # misheard: not the grammar
+    assert factory.troubled_points(conn) == []
+    assert writer.next_task(conn, 5) == plural           # vowels has its one already
+    # A miss: written for, the latest miss first, until READY_DUE are ready for it.
+    _answered(conn, vowels, "wrong")
+    _answered(conn, plural, "accent")
+    assert factory.troubled_points(conn) == [plural, vowels]
+    assert writer.next_task(conn, 5) == plural
+    add_ready(conn, "plural_k")
+    add_ready(conn, "plural_k")
+    assert writer.next_task(conn, 5) == vowels           # one ready for it, of two wanted
+    # Known: nothing more. Right TROUBLE_WINDOW times since: out of trouble, and the
+    # one question it has is enough.
+    conn.execute("UPDATE grammar_points SET known=1 WHERE key='plural_k'")
+    for _ in range(factory.TROUBLE_WINDOW):
+        _answered(conn, vowels, "correct")
+    assert factory.troubled_points(conn) == [] and writer.next_task(conn, 5) is None
+
+
+def test_questions_written_ahead_dont_hold_up_the_ones_needed_now(conn, tmp_path):
+    """An earlier version's questions for points not met yet wait there, unasked. They
+    mustn't count as the writer's queue being full."""
+    seed(conn, tmp_path)
+    for _ in range(5):
+        add_ready(conn, "plural_k")                      # not met
+    vowels = in_trouble(conn)
+    writer = factory.Factory(lambda: factory.Settings("anthropic:x", 5))
+    assert writer.next_task(conn, 5) == vowels
+    for _ in range(5):
+        add_ready(conn, "vowel_harmony")
+    assert writer.next_task(conn, 5) is None             # these do fill it
+
+
+def test_the_writer_writes_for_the_point_in_trouble_up_to_its_share(conn, tmp_path,
+                                                                    monkeypatch):
     seed(conn, tmp_path, known=True)
     made = []
 
@@ -176,9 +232,9 @@ def test_factory_fills_new_points_first_and_respects_the_target(conn, tmp_path, 
                         rng=random.Random(1))
     while f.step(conn) == 0:
         pass
-    # The first point with no prerequisites, then the next one whose are met (none yet).
-    assert made[:2] == ["vowel_harmony", "vowel_harmony"]
-    assert factory.ready_count(conn) == 2      # the only eligible new point is full
+    # The one point met (and missed lately), and no other: nothing is written ahead.
+    assert made == ["vowel_harmony", "vowel_harmony"]
+    assert factory.ready_count(conn) == 2      # READY_DUE for it, though the queue takes 3
 
 
 def test_factory_skips_an_item_that_keeps_failing(conn, tmp_path, monkeypatch):
@@ -723,8 +779,10 @@ def test_a_new_syllabus_gets_exercises_and_a_changed_rule_new_ones(conn, tmp_pat
     # The old point's exercises are never asked, so they don't fill the queue.
     assert factory.ready_count(conn, written=True) == 0
     assert selector.counts(conn, NOW)["ready"] == 0
-    item = factory.Factory(lambda: factory.Settings("x", 3)).next_task(conn, 3)
-    assert syllabus.point_for_item(conn, item).key == "my_inessive"
+    writer = factory.Factory(lambda: factory.Settings("x", 3))
+    assert writer.next_task(conn, 3) is None             # not met: nothing is written
+    in_trouble(conn, "my_inessive")
+    assert syllabus.point_for_item(conn, writer.next_task(conn, 3)).key == "my_inessive"
 
     add_ready(conn, "my_inessive")
     own.write_text("- id: my_inessive\n  title: In\n  rule: -ban after back vowels\n"

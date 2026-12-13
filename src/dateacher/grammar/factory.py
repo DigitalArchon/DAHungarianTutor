@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The exercise factory (design doc §7.1): keeps checked exercises ready.
 
-A background thread with its own database connection. It keeps up to
-queue_target exercises ready, spread over the grammar points due now or soon
-and the next new ones, so a lesson never waits on an API call. With no key,
-no network or no AI configured it backs off and tries again later; grammar
-lessons simply aren't offered meanwhile (vocabulary needs no AI).
+A background thread with its own database connection. It writes extra questions for
+the grammar points the learner has met in a grammar lesson, to check they still have
+them: first for the points they're having trouble with (troubled_points), then one for
+each of the others. Up to queue_target of them are kept ready, so a lesson never waits
+on an API call. It never writes for a point not met yet, and a grammar lesson asks only
+its own questions: grammar is taught by what was written and checked by hand, and what
+the AI writes can't be checked as well. With no key, no network or no AI configured it
+backs off and tries again later; the lessons' own questions need no AI.
 
 The thread is a daemon and checks its stop flag between calls: quitting
 never waits for it, and an exercise it finishes after a stop isn't saved.
@@ -51,7 +54,9 @@ WORD_SPEECH_NEW = 20                   # Piper's voice ahead of time; so do the 
                                        # ones and the phrases
 COURSE_EVERY = 1800.0      # how often course coverage and gap-fills are brought up to date
 MERGE_EVERY = 300.0        # how often the WAL is written back into the database file
-READY_DUE = 2              # ready exercises wanted per point due soon (or next new)
+READY_DUE = 2              # ready exercises wanted for each point in trouble
+READY_MET = 1              # and for each other point met
+TROUBLE_WINDOW = 5         # a point is in trouble while one of its last answers was a miss
 MIN_KNOWN_WORDS = 5        # known words before exercises are written from them (the
                            # common ones, megy, jön, van..., are free: FUNCTION_WORDS)
 FIRST_STEPS = "('respond', 'situation')"   # phrase cards: their own rule (payload "needs")
@@ -225,14 +230,15 @@ class Factory(threading.Thread):
                 return self._store(conn, *args)
             return self._store_check(conn, *args)
         if not s.generator:
-            self._set_status(s.off_reason or "grammar is off (no model writes exercises)")
+            self._set_status(s.off_reason
+                             or "extra grammar exercises are off (no model writes them)")
             return IDLE_WAIT
         known = generator.known_count(conn, s.known_days)
         if known < MIN_KNOWN_WORDS:
             # Exercises are built from known words only: with too few, each would fail
             # the check (and be paid for). The syllabus's own examples still come.
-            self._set_status(f"grammar exercises are written from words you know: {known} "
-                             f"so far, they start at {MIN_KNOWN_WORDS}")
+            self._set_status(f"extra grammar exercises are written from words you know: "
+                             f"{known} so far, they start at {MIN_KNOWN_WORDS}")
             return IDLE_WAIT
         if self.stopped_until is not None:
             if self.stopped():
@@ -499,30 +505,31 @@ class Factory(threading.Thread):
         return "ön" if formal and self.rng.random() < 0.3 else "te"
 
     def next_task(self, conn: sqlite3.Connection, queue_target: int) -> int | None:
-        """The grammar item most in need of an exercise, or None if enough are ready."""
+        """The grammar item most in need of an exercise, or None if enough are ready:
+        a point the learner is having trouble with (troubled_points), the latest miss
+        first, with fewer than READY_DUE written for it; then any other point met, the
+        soonest due first, with fewer than READY_MET. Never a point not met yet."""
         # A course's gap-fills are extras: they don't fill the writer's queue (they only
         # cover some points, and the writer's exercises go round every person and tense).
-        if ready_count(conn, written=True) >= queue_target:
-            return None
         ready = dict(conn.execute(
             "SELECT item_id, count(*) FROM exercises e WHERE status IN ('ready','checking') "
             "AND generator_model NOT LIKE 'course:%' AND generator_model != 'syllabus' "
             f"AND NOT {WAITING} GROUP BY item_id").fetchall())
+        # Only what's ready for points met fills the queue: questions an earlier version
+        # wrote ahead, for points not met yet, mustn't hold up the ones needed now.
+        met = [r[0] for r in conn.execute(
+            "SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE "
+            "i.kind='grammar' AND i.suspended=0 AND g.known=0 AND g.in_syllabus=1 "
+            "AND i.fsrs_state IS NOT NULL ORDER BY i.due_at, i.id")]
+        if sum(n for item, n in ready.items() if item in met) >= queue_target:
+            return None
         # No writing for Known points or those made only from examples (situations).
         unwritable = {r[0] for r in conn.execute(
             "SELECT i.id, g.exercise_types, g.known FROM items i "
             "JOIN grammar_points g ON g.id=i.ref_id "
             "WHERE i.kind='grammar'")
             if r[2] or not set(json.loads(r[1])) & set(syllabus.WRITTEN_TYPES)}
-        soon = db.iso(db.now() + timedelta(days=2))
-        due = [r[0] for r in conn.execute(
-            "SELECT id FROM items WHERE kind='grammar' AND suspended=0 AND fsrs_state IS NOT "
-            "NULL AND due_at <= ? ORDER BY due_at", (soon,))]
-        new = next_new_points(conn, 2)
-        later = [r[0] for r in conn.execute(
-            "SELECT id FROM items WHERE kind='grammar' AND suspended=0 AND fsrs_state IS NOT "
-            "NULL ORDER BY due_at")]
-        for pool, want in ((due, READY_DUE), (new, READY_DUE), (later, 1)):
+        for pool, want in ((troubled_points(conn), READY_DUE), (met, READY_MET)):
             for item in pool:
                 if paused(conn, item) or item in unwritable:
                     continue
@@ -626,25 +633,24 @@ def known_stamp(conn: sqlite3.Connection, known_days: float) -> tuple:
         (known_days,)).fetchone())
 
 
-def next_new_points(conn: sqlite3.Connection, n: int) -> list[int]:
-    """Items of the next grammar points to introduce that the writer writes for: in
-    syllabus order, their prerequisites already introduced (one made only of its own
-    examples, the situations, needs no writing)."""
-    introduced = {r[0] for r in conn.execute(
-        "SELECT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id "
-        "WHERE i.kind='grammar' AND (g.known=1 OR i.introduced_at IS NOT NULL)")}
-    out = []
-    for item_id, prereqs, types in conn.execute(
-            "SELECT i.id, g.prereqs, g.exercise_types FROM items i JOIN grammar_points g "
-            "ON g.id=i.ref_id WHERE i.kind='grammar' AND i.suspended=0 "
-            "AND g.known=0 AND i.introduced_at IS NULL ORDER BY g.ord"):
-        if not set(json.loads(types)) & set(syllabus.WRITTEN_TYPES):
-            continue
-        if all(p in introduced for p in json.loads(prereqs)):
-            out.append(item_id)
-            if len(out) >= n:
-                break
-    return out
+def troubled_points(conn: sqlite3.Connection) -> list[int]:
+    """Items of the grammar points the learner is having trouble with, the latest miss
+    first: met (in a grammar lesson), not Known, and missed in one of the last
+    TROUBLE_WINDOW answers. Not a sentence misheard in a dictation, nor a reply card:
+    neither says anything about making the form. The writer writes for these first, and
+    more, aimed at the mistakes made (recent_errors)."""
+    found = []
+    for (item,) in conn.execute(
+            "SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE "
+            "i.kind='grammar' AND i.suspended=0 AND g.known=0 AND g.in_syllabus=1 "
+            "AND i.fsrs_state IS NOT NULL").fetchall():
+        misses = [rid for rid, result in conn.execute(
+            "SELECT id, result FROM reviews WHERE item_id=? AND mode NOT IN "
+            "('listen', 'respond', 'reply') ORDER BY id DESC LIMIT ?",
+            (item, TROUBLE_WINDOW)) if result in ("wrong", "accent")]
+        if misses:
+            found.append((misses[0], item))
+    return [item for _, item in sorted(found, reverse=True)]
 
 
 def recent_errors(conn: sqlite3.Connection, item_id: int, n: int = 3) -> list[str]:

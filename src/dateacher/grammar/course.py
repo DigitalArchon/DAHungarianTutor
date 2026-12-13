@@ -275,11 +275,12 @@ def _questions(conn: sqlite3.Connection, lesson: Lesson, per_point: int | None):
     go with the reading. A later one may use a rule on the next page."""
     for point in lesson.points:
         row = conn.execute(
-            "SELECT i.id, g.examples FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+            "SELECT i.id, g.examples, i.fsrs_state IS NOT NULL FROM items i "
+            "JOIN grammar_points g ON g.id=i.ref_id "
             "WHERE i.kind='grammar' AND g.key=? AND i.suspended=0", (point,)).fetchone()
         if row is None:
             continue
-        item, examples = row
+        item, examples, met = row
         # The pages teach their own examples even before the learner knows
         # the vocabulary. Extra questions still need all their words.
         own = dict(conn.execute(
@@ -290,11 +291,14 @@ def _questions(conn: sqlite3.Connection, lesson: Lesson, per_point: int | None):
         limit = per_point if per_point is not None else max(PER_POINT, len(sentences))
         chosen = [(item, own[s]) for s in sentences if s in own][:limit]
         early = {own[s] for s in sentences[:ON_THE_PAGE] if s in own}
-        if len(chosen) < limit:
+        # A point with hardly any examples of its own (someone's own syllabus) is topped
+        # up with written ones, once it has been met: a point starts with its own.
+        short = min(limit, PER_POINT) - len(chosen)
+        if short > 0 and met:
             chosen.extend((item, eid) for (eid,) in conn.execute(
                 "SELECT e.id FROM exercises e WHERE e.item_id=? "
                 "AND e.generator_model!='syllabus' AND e.type NOT IN ('respond','situation') "
-                f"AND {selector.USABLE} ORDER BY e.id LIMIT ?", (item, limit - len(chosen))))
+                f"AND {selector.USABLE} ORDER BY e.id LIMIT ?", (item, short)))
         yield point, chosen, early
 
 

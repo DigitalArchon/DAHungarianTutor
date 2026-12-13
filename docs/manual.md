@@ -168,11 +168,11 @@ To run it from the source instead, see [docs/building.md](building.md).
   sentences that have no recording ([Speech](#speech)). Nothing is downloaded
   without a yes.
 - Without an AI key, everything about vocabulary works, and so does grammar,
-  from each point's own checked examples (about a hundred exercises), the
-  grammar lessons, the alphabet and the scripted café scene. With a key, the AI
-  writes more grammar exercises, grades free answers, explains cards and plays
-  conversations ([AI keys](#ai-keys-models-and-what-they-cost)). The first start
-  says this once.
+  from the grammar lessons and their own checked questions (about two hundred),
+  the alphabet and the scripted café scene. With a key, the AI writes extra
+  exercises on the grammar you've met, grades free answers, explains cards and
+  plays conversations ([AI keys](#ai-keys-models-and-what-they-cost)). The first
+  start says this once.
 
 ## Lessons
 
@@ -469,8 +469,13 @@ when it's the word the exercise practises. If the form has several possible
 meanings, or the dictionary can't tell what the word is, the tutor shows the
 right answer and leaves the note out.
 
-With an AI key, you can get extra exercises on the same points. These include
-translations and changes of tense or changes from informal to polite speech.
+With an AI key, you get extra exercises on the points you've met in the grammar
+lessons, to check that you still have them. A point you're having trouble with
+(one missed in one of your last five answers) gets them first, and more of them,
+aimed at the mistakes you made. They include translations and changes of tense
+or from informal to polite speech. The AI never writes for a point you haven't
+met, and a grammar lesson asks only its own questions: grammar is taught by the
+lessons, which were written and checked by hand.
 
 Before you ever see an exercise the AI wrote:
 

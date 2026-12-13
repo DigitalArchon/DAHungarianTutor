@@ -1717,9 +1717,9 @@ class Controller(QObject):
         writer = roles.model(ai, "generator", roles.key_state)
         off = ""
         if not writer:
-            off = "grammar is off: no model writes exercises (Settings › AI)"
+            off = "extra grammar exercises are off: no model writes them (Settings › AI)"
         elif roles.key_state(roles.provider_of(writer)) is False:
-            off = (f"grammar needs an API key for "
+            off = (f"extra grammar exercises need an API key for "
                    f"{roles.label(roles.provider_of(writer))} (Settings › AI)")
             writer = ""
         checker, _why = roles.checker(ai, roles.key_state)    # none: not cross-checked

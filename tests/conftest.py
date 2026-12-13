@@ -178,6 +178,22 @@ def lessons_done(conn) -> None:
     db.set_state(conn, course.DONE, db.dumps([lesson.key for lesson in course.load()]))
 
 
+def in_trouble(conn, key: str = "vowel_harmony") -> int:
+    """The learner has met the grammar point and missed a question on it just now: the
+    exercise writer writes only for such points (factory.troubled_points). Returns its
+    item."""
+    item = conn.execute("SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+                        "WHERE i.kind='grammar' AND g.key=?", (key,)).fetchone()[0]
+    from dateacher import srs
+    stamp = db.iso(db.now())
+    conn.execute("UPDATE items SET fsrs_state=coalesce(fsrs_state, ?), "
+                 "introduced_at=coalesce(introduced_at, ?) WHERE id=?",
+                 (srs.introduce().to_json(), stamp, item))
+    conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, user_answer, result, "
+                 "mode) VALUES(?, ?, ?, 'x', 'wrong', 'grammar')", (item, stamp, stamp))
+    return item
+
+
 def close_controller(c) -> None:
     """A test's Controller, finished with: deleted before its database closes, so its
     timers and connections go with it and nothing of it runs in a later test (a desktop

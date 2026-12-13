@@ -73,6 +73,22 @@ def test_every_lesson_has_questions_without_any_ai(synced):
         assert course.practice(synced, lesson), lesson.key            # the syllabus's own
 
 
+def test_a_lesson_asks_its_own_questions_not_written_ones(synced):
+    """A written question used to fill the place of one flagged, even in the lesson
+    where the point is first met. A point starts with its own questions."""
+    first = course.load()[0]
+    own = course.practice(synced, first)
+    item = own[0][0]
+    synced.execute("INSERT INTO exercises(item_id, type, payload, status, generator_model, "
+                   "created_at) VALUES(?, 'cloze_suffix', '{}', 'ready', 'anthropic:x', 'x')",
+                   (item,))
+    lessons.flag(synced, None, exercise_id=own[-1][1])
+    assert course.practice(synced, first) == own[:-1]
+    for pair in own[:-1]:                                    # met now: still its own
+        _answer(synced, *pair)
+    assert course.practice(synced, first) == own[:-1]
+
+
 def test_later_examples_wait_for_their_page_even_when_an_early_one_is_flagged(synced):
     first = course.load()[0]
     questions, stops = course.practice_plan(synced, first)
@@ -216,14 +232,14 @@ def test_known_without_a_review_brings_the_next_lesson_and_undo_restores_the_gat
     # starts there, not in a lesson that pops up.
     assert selector.next_item(synced, NOW, mix) is None
     assert selector.lesson_due(synced, NOW, mix).lesson.number == 2
-    assert factory.next_new_points(synced, 1) == [second]
+    assert factory.troubled_points(synced) == []         # and nothing is written ahead
     point = syllabus.point_for_item(synced, second)
     done, _ = generator.learned_grammar(synced, point)
     assert syllabus.point_for_item(synced, first).title in done
     course.set_known(synced, "vowel_harmony", False)
     assert selector.next_item(synced, NOW, mix) is None
     assert selector.lesson_due(synced, NOW, mix).lesson.number == 1
-    assert factory.next_new_points(synced, 1) == [first]
+    assert course.item_for(synced, "vowel_harmony") == first
 
 
 def test_known_point_and_its_drill_leave_the_due_queue_together(synced):

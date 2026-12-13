@@ -23,6 +23,10 @@ What each version of DAHungarianTutor brought, newest first.
   already finished stay done.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
+- With an AI key, the AI now writes extra exercises only for grammar you've met
+  in its lesson, to check you still have it: first, and more, for a point
+  missed in one of your last five answers. It no longer writes ahead for points
+  you haven't met, and a lesson asks only its own checked questions.
 - Words now come more often than grammar: grammar's share of your lessons is
   30% by default, not 70%. A profile still at 70% is moved to 30% once, with a
   note saying where to change it (Settings › Learning).
