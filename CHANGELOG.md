@@ -6,10 +6,14 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## Unreleased
 
-- The 14 grammar lessons now include 179 offline exercises. Each point opens
+- The 14 grammar lessons now include 197 offline exercises. Each point opens
   with questions on fresh examples. The first lesson uses short sentences
   and practises all three endings for going up to someone or something.
-  Present-tense practice covers all six persons.
+  Present-tense practice covers all six persons, and the I form with each
+  of its endings (*beszélek*, *ülök*, *lakom*). The 'the' verb forms are
+  asked for he or she, we, you (several) and they too, and there are
+  questions on *-ot*, *-ök*, "their", a command to several people, the past
+  for they and you (several), and "would" beyond I and you.
 - Two hints no longer point to a wrong form (*Bejöhetek?*, *tőlem*), and no
   sentence is asked in two lessons.
 - Outside the course, grammar points now open in the course's order: "whose",

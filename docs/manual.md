@@ -426,7 +426,7 @@ and reviewed point by point by two other models
 ([docs/syllabus-review](syllabus-review/README.md)). It hasn't been verified by
 a Hungarian speaker yet. To change it, copy it to `~/.config/dateacher/`.
 
-The 14 lessons include 179 exercises you can do offline. Each point starts
+The 14 lessons include 197 exercises you can do offline. Each point starts
 with two questions that apply what you've read to fresh examples. If you skip
 the reading, the first question shows the pages you need. A later rule appears
 when you first need it. For example, you practise *-ban* and *-ben* (in)

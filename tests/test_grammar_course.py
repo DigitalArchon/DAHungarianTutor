@@ -531,6 +531,8 @@ def test_beginner_progression_and_person_coverage(synced):
              for i, e in course.practice(synced, second)}
     assert {"várok", "kérsz", "vár", "várunk", "vártok", "várnak",
             "ültök", "számolnak", "kérnek"} <= verbs
+    # The I form with each of its endings, not -ok alone; an -ik verb's too.
+    assert {"tanulok", "beszélek", "ülök", "lakom"} <= verbs
 
 
 def test_no_sentence_is_asked_in_two_lessons():
@@ -569,6 +571,29 @@ def test_points_open_by_themselves_in_the_order_the_course_teaches_them():
     assert [p.key for p in syllabus.load() if p.key in taught] == taught
     orders = [p.order for p in syllabus.load() if p.key in taught]
     assert orders == sorted(set(orders))                    # no two share a place
+
+
+def test_the_forms_with_the_are_asked_for_every_person(synced):
+    """Lesson 7 teaches six 'the' endings and what s and z do to their j. Its questions
+    asked for I and you only."""
+    lesson = next(entry for entry in course.load() if "definite_indefinite" in entry.points)
+    item = course.item_for(synced, "definite_indefinite")
+    asked = {lessons.build(synced, i, exercise_id=e).answer_first
+             for i, e in course.practice(synced, lesson) if i == item}
+    assert {"Olvasom", "Ismered", "várja", "kéri", "olvassa", "Nézzük", "ismeritek",
+            "látják"} <= asked
+
+
+def test_the_endings_a_lesson_teaches_are_each_asked_once(synced):
+    asked = {lessons.build(synced, i, exercise_id=e).answer_first
+             for lesson in course.load() for i, e in course.practice(synced, lesson)}
+    assert {"vonatot",                       # -ot, the usual object ending after a consonant
+            "sörök",                         # -ök
+            "kutyájuk",                      # their
+            "üljetek",                       # a command to several people
+            "vártak", "voltatok",            # the past for they and for you, several
+            "jönne", "segítenénk", "kérnének",   # would, beyond I and you
+            } <= asked
 
 
 def test_upgraded_exercises_keep_reviews_and_use_new_order(conn):
