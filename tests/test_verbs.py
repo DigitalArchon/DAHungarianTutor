@@ -65,6 +65,10 @@ def test_feedback_and_variants():
     assert find("olvassa").accepts("sa")
     assert find("olvasom").english == "I read the book."
     assert find("tanuljunk").english == "Let's learn Hungarian!"
+    # Balra kerülök ("I end up on the left", given as "I go around to the left") is not
+    # something anyone says: a sentence to practise on is one a learner could use.
+    assert "kerül" not in {f.base for f in forms()}
+    assert len([f for f in forms() if f.stage == 1 and f.tails == ("ök",)]) >= 4
     # On its own the I form asks: "Let me learn" would need hadd (Hadd tanuljak!).
     shall = find("tanuljak")
     assert (shall.sentence, shall.english) == ("Tanuljak magyarul?", "Shall I learn Hungarian?")
