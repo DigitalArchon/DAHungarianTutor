@@ -443,10 +443,11 @@ missed repeatedly also starts with help. Once you get it right the reminder
 goes away. An answer with a reminder or a Tab hint counts as practice.
 You need a correct answer on your own to unlock the next point automatically.
 
-When the Hungarian dictionary can identify a mistaken form, you get a note
-about it too. For example, *számoltak* means they counted. For they count,
-use *számolnak*. If the form has several possible meanings, the tutor sticks
-to explaining the expected answer.
+A wrong ending on a noun is told what it means: "*Házba* means 'into'; for
+'in', it's *házban*". When the Hungarian dictionary can identify a mistaken
+verb or owner's form, you get a note about it too. For example, *számoltak*
+means they counted. For they count, use *számolnak*. If the form has several
+possible meanings, the tutor sticks to explaining the expected answer.
 
 With an AI key, you can get extra exercises on the same points. These include
 translations and changes of tense or changes from informal to polite speech.

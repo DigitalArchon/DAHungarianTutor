@@ -1079,7 +1079,7 @@
       gloss: "to read"
       task: "Put olvas (to read) in the blank for 'I', reading the letter."
       hint: "A picks out one particular letter."
-      why: "Use the specific I ending -om with a levelet (the letter)."
+      why: "Use the 'the' ending for I, -om, with a levelet (the letter)."
     - hu: "Látok egy kutyát."
       en: "I see a dog."
       blank: "Látok"
@@ -1095,7 +1095,7 @@
       gloss: "to see"
       task: "Put lát (to see) in the blank, for 'I': it's 'the dog', a specific one."
       hint: "A means the. Which set goes with a specific dog?"
-      why: "A kutyát means the dog. Use the specific I ending -om. Látok goes with a dog."
+      why: "A kutyát means the dog. Use the 'the' ending for I, -om. Látok goes with a dog."
     - hu: "Ismered Pétert?"
       en: "Do you know Péter?"
       blank: "Ismered"
@@ -1111,7 +1111,7 @@
       gloss: "to understand"
       task: "Put ért (to understand) in the blank, for 'I': it's 'the question', a specific one."
       hint: "Does saying nem change which question is meant?"
-      why: "A kérdést means the question. Keep the specific I ending -em even after nem (not)."
+      why: "A kérdést means the question. Keep the 'the' ending for I, -em, even after nem (not)."
   pitfalls: >
     Me and us (engem, minket) and you (téged, titeket) take the plain forms:
     Péter lát engem. 'I ... you' has its own ending (see 'I ... you: -lak /
@@ -1459,7 +1459,7 @@
       base: "lát"
       gloss: "to see"
       task: "Put lát (to see) in the blank: did you (te) see, and it's 'the film', a specific one."
-      hint: "Keep the t of lát and add the past t before the specific you ending."
+      hint: "Keep the t of lát and add the past t before the 'the' ending for you."
       why: "Lát plus past -t and -ad gives láttad. A filmet means the film, a specific one."
     - hu: "Este pizzát ettünk."
       en: "In the evening we ate pizza."
@@ -1646,7 +1646,7 @@
       en: "Please take a seat. (formal)"
       task: "Use foglaljon helyet (take a seat). Choose kérem or kérlek for the polite 'please'."
       also: ["Kérem foglaljon helyet!", "Foglaljon helyet, kérem!", "Foglaljon helyet kérem!"]
-      hint: "The informal please ends like szeretlek (I love you)."
+      hint: "Use the please that goes with ön, the polite you."
       why: "Kérem is the polite please. Kérlek goes with informal you."
     - hu: "Önök is magyarok?"
       en: "Are you Hungarian too? (formal, plural)"
@@ -1710,7 +1710,7 @@
       base: "fog"
       gloss: "will"
       task: "Put fog (will) in the blank, for 'I': I'll ask him, a specific person, so the 'the' form."
-      hint: "The person being asked is specific. Use the specific I ending."
+      hint: "The person being asked is specific. Use the 'the' ending for I."
       why: "Use fogom for I will with a specific person. It goes between meg and kérdezni (to ask)."
   pitfalls: >
     The usual future of van is lesz: Holnap otthon leszek ('I'll be at home
@@ -1837,7 +1837,7 @@
       base: "megnéz"
       gloss: "to look at"
       task: "Put megnéz (to look at) in the blank with -hat or -het (may), for 'I': it's 'the photos', specific ones."
-      hint: "Add the part meaning may before the specific I ending."
+      hint: "Add the part meaning may before the 'the' ending for I."
       why: "Néz takes -het for may. The photos are specific, so add -em for I."
   pitfalls: >
     Irregular: megy -> mehet, jön -> jöhet, eszik -> ehet, iszik -> ihat,
