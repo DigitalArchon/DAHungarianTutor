@@ -4,19 +4,43 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## 1.0.0b3 (Windows preview)
+## 1.0.0b3 (third public beta, with a Windows preview)
 
 - Windows 11 users on x64 PCs can run lessons from the system tray, ask for a
   lesson with Ctrl+Alt+H, and start the tutor at login.
 - Move progress between Linux and Windows with Profile backup. Speech engines
   and stored AI keys stay on their original computer.
+- A new grammar point's first lesson shows how the point works (its endings and
+  forms) before you answer, in pop-up lessons and when you go straight to a
+  grammar lesson's questions: the present tense asked for 'they' with the
+  -nak/-nek endings out of sight under More.
+- Marking a grammar point Known opens the points that build on it, and stops
+  its own exercises and drills.
+- Grammar lessons ask each point's own examples in the order the lesson
+  teaches them. An answer is saved before you switch to another lesson, and if
+  finishing a lesson can't be saved, it says so and offers to try again.
+- A hint in Grammar lessons counted twice against your answer; it counts once.
+  Time spent reading the rule before you start typing no longer counts as
+  slow.
+- Questions say what they need: who does it, which words to use. After you
+  answer, the blank is shown filled in with the whole word, and another right
+  form typed in the whole sentence counts too (utazom or utazok).
+- Clearer course pages and rules: the words for the six people, -nak/-nek
+  turning a final a or e into á or é, könyvet like könyvek, and more.
+- A grammar point is asked as a dictation only once you've recalled it in
+  writing. A card whose recording file is missing is asked another way; a
+  story's dictation is shown to read, without a score, and waits a day.
+- A story question the book gives no answer to shows the story's text, to check
+  your answer against and mark it yourself when there is no grader.
+- "I don't know" explains even when its miss could only be saved on the second
+  try, and a sentence read and closed with Next when nothing else was due is
+  counted once, not twice.
 - The lesson window stays on the screen when an explanation or More opens below
   it: on a laptop-sized screen its buttons used to end up below the taskbar.
 - In conversation practice, the reply box has the cursor when a scene starts
   and after each turn, so what you type answers the character.
-- A new grammar point's first lesson shows how the point works (its endings and
-  forms) before you answer: the present tense asked for 'they' with the -nak/-nek
-  endings out of sight under More.
+- The word list's search hint stays visible on laptops and at larger font
+  sizes.
 - The Windows installer isn't signed: README and the manual say how to unblock
   it, or get past Windows' warning.
 

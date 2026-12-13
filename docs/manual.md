@@ -274,7 +274,11 @@ Everything works from the keyboard:
 - **Mark Known** (K): you'll never forget this word, so it isn't asked again.
 - When the grader doesn't answer in time, **Yes / No** (Y / X) let you mark your
   own answer. Without a key for the grader, a miss is simply a miss, with the
-  right answer shown.
+  right answer shown. A story question the book gives no answer to shows the
+  story's text instead, to check your answer against before you mark it.
+- A card whose recording file is missing is asked another way: a word or a
+  grammar question in writing, a reply card to read. A story's dictation is
+  shown to read, without a score, and waits a day before it comes again.
 - The **✕** in the corner always closes the lesson. If it isn't answered yet, it
   comes back later, as with Esc.
 - Any text can be selected with the mouse and copied: a card, an explanation, an
@@ -400,7 +404,8 @@ fresh; the remaining questions follow the last page. The lessons work offline.
 - Once you've done one lesson, new grammar comes only from lessons you've done.
   When everything from them is learned, you're told, once, which lesson is next.
   (If you never open Grammar lessons, new points come by themselves.)
-- **K** on a grammar question marks its point Known, so it isn't asked again.
+- **K** on a grammar question marks its point Known, so it isn't asked again,
+  and the points that build on it can open.
   Settings › Learning says whether a point also counts as learned once you've
   remembered it as long as a word must be (the default), or only when you mark
   it Known.
