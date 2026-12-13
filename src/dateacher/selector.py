@@ -44,7 +44,7 @@ ACCURACY_MIN_REVIEWS = 5
 @dataclass
 class Mix:
     new_words_per_day: int = 10
-    grammar_ratio: float = 0.7
+    grammar_ratio: float = 0.3
     new_grammar_per_day: int = 2
     accuracy_gate: float = 0.8
     course_ratio: float = 0.25

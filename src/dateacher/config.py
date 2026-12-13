@@ -51,8 +51,9 @@ class Learning:
     # A word counts as known (for building sentences, M3) once its stability
     # passes this many days, or when it's marked Known.
     known_vocab_stability_days: int = 7
-    # About this share of reviews are grammar, the rest vocabulary.
-    grammar_ratio: float = 0.7
+    # About this share of reviews are grammar, the rest vocabulary: words come more
+    # often than grammar. (0.7 until 1.0.0b4.)
+    grammar_ratio: float = 0.3
     new_grammar_per_day: int = 2
     # A new grammar point only when recent grammar accuracy is at least this.
     new_point_accuracy_gate: float = 0.8

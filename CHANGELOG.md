@@ -21,6 +21,9 @@ What each version of DAHungarianTutor brought, newest first.
   you had already finished stay done.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
+- Words now come more often than grammar: grammar's share of your lessons is
+  30% by default, not 70%. A profile still at 70% is moved to 30% once, with a
+  note saying where to change it (Settings › Learning).
 - The 14 grammar lessons now include 197 offline exercises. Each point opens
   with questions on fresh examples. The first lesson uses short sentences
   and practises all three endings for going up to someone or something.

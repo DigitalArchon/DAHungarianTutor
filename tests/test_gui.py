@@ -1762,6 +1762,37 @@ def test_the_lesson_card_says_what_is_left_of_a_lesson_taken():
                              "here too, and counts; or try it now.")
 
 
+def test_words_come_more_often_than_grammar(qapp, tmp_path):
+    """Grammar's share of the lessons was 70% by default. It's 30% now, and a profile
+    still at the old default is moved, once, and told."""
+    from dateacher.gui import app as app_module
+    assert config.Config().learning.grammar_ratio == 0.3 == selector.Mix().grammar_ratio
+    conn = db.connect()
+    cfg = config.Config()
+    cfg.learning.grammar_ratio = 0.7
+    c = Controller(qapp, cfg, conn, desktop=Desktop(start_service=False), start_factory=False)
+    try:
+        assert not db.get_state(conn, app_module.GRAMMAR_SHARE)
+        c._grammar_share_note()
+        assert c.cfg.learning.grammar_ratio == 0.3
+        assert config.load().learning.grammar_ratio == 0.3      # saved
+        assert "from 70% to 30%" in c.last_notice and "Settings › Learning" in c.last_notice
+        assert db.get_state(conn, app_module.GRAMMAR_SHARE)
+    finally:
+        close_controller(c)
+    # A share someone chose, and a new profile, are left alone and never asked again.
+    cfg = config.Config()
+    cfg.learning.grammar_ratio = 0.5
+    conn = db.connect()
+    conn.execute("DELETE FROM state WHERE key=?", (app_module.GRAMMAR_SHARE,))
+    c = Controller(qapp, cfg, conn, desktop=Desktop(start_service=False), start_factory=False)
+    try:
+        assert db.get_state(conn, app_module.GRAMMAR_SHARE)
+        assert c.cfg.learning.grammar_ratio == 0.5
+    finally:
+        close_controller(c)
+
+
 def test_after_switching_to_mai_another_speaker_still_reaches_imre(ctl, qtbot, monkeypatch):
     from dateacher import db, paths
     from dateacher.gui import app as app_module

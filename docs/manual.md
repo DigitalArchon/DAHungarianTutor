@@ -401,7 +401,9 @@ fresh; the remaining questions follow the last page. The lessons work offline.
 ![A question in the grammar lesson: A ___ vagyok., with the instruction to put ház (house) in the blank with the ending for 'in', and a box to type the answer](screenshots/grammar-question.png)
 
 - New grammar starts only here. A lesson you've taken brings its points into
-  your usual lessons, which then practise them. Words keep coming as before.
+  your usual lessons, which then practise them. Words keep coming as before, and
+  more often than grammar: grammar's share is 30% unless you change it
+  (Settings › Learning).
 - A lesson is **done** when you've answered every one of its questions right, or
   marked its grammar Known. A question you miss can be tried again at once
   (**Try the missed questions**), or left: it comes up in your usual lessons, and

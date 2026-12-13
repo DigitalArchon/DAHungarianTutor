@@ -89,6 +89,8 @@ SYLLABUS_RETRY_MS = 30_000
 CLOCK_JUMP = timedelta(seconds=30)   # the wall clock set back by more than this
 WAIT_RECHECK = timedelta(minutes=1)  # locked or away: how often to look again
 STUDY_IDLE_SECONDS = 10 * 60         # a study window left alone this long stops holding back
+GRAMMAR_SHARE = "grammar_share_b4"   # state: the move to the new default was looked at
+OLD_GRAMMAR_SHARE = 0.7              # learning.grammar_ratio's default until 1.0.0b4
 
 
 Pause = datetime | Literal["indefinitely"]
@@ -200,6 +202,11 @@ class Controller(QObject):
         from .. import shared
         if self._state(shared.NOTICE):
             QTimer.singleShot(3000, self, self._shared_note)
+        if not self._state(GRAMMAR_SHARE):
+            if abs(self.cfg.learning.grammar_ratio - OLD_GRAMMAR_SHARE) < 1e-9:
+                QTimer.singleShot(3000, self, self._grammar_share_note)
+            else:
+                self._remember(GRAMMAR_SHARE)       # a new profile, or a share chosen
         from .. import decks
         if self._state(decks.RETIRED_NOTE):
             QTimer.singleShot(3000, self, self._retired_note)
@@ -1617,6 +1624,22 @@ class Controller(QObject):
                      "them.")
         said += f" A copy of your word list from before is in {note.get('backup', 'backups')}."
         self.notice(said, seconds=30, keep=True)
+
+    def _grammar_share_note(self) -> None:
+        """Once, for a profile from before 1.0.0b4 whose grammar share is still that
+        version's default: words now come more often than grammar, so the share becomes
+        the new default, and the learner is told where to set it back."""
+        self._remember(GRAMMAR_SHARE)
+        share = config.Learning.grammar_ratio
+        self.cfg.learning.grammar_ratio = share
+        try:
+            config.save(self.cfg)
+        except OSError as exc:
+            log.info("grammar share not saved: %s", exc)
+        self.notice("Words now come more often than grammar: grammar's share of your "
+                    f"lessons went from {round(OLD_GRAMMAR_SHARE * 100)}% to "
+                    f"{round(share * 100)}%. To change it: Settings › Learning › Grammar "
+                    "share of reviews.", seconds=30, keep=True)
 
     def _upgrade_note(self) -> None:
         """Once, after the upgrade that gave each deck's note its own media: what had to
