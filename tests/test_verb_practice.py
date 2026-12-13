@@ -5,9 +5,9 @@ from collections import Counter
 
 import pytest
 
-from dateacher import lessons
+from dateacher import db, lessons
 from dateacher.grammar import course, syllabus
-from dateacher.grammar.verb_practice import STYLES, Options, Progress, Session, add_reviews
+from dateacher.grammar.verb_practice import STATE, STYLES, Options, Progress, Session, add_reviews
 from dateacher.grammar.verbs import PEOPLE, stage_forms
 
 
@@ -29,7 +29,7 @@ def test_course_sequence_and_choice_quality(conn):
                 assert (a.base, a.person) == (b.base, b.person) and a.word != b.word
         play(s)
         assert s.unaided == s.right == s.asked == 10
-    progress.save(conn)
+    db.set_state(conn, STATE, progress.encoded())
     assert Progress.load(conn) == progress
     assert not course.done(conn)
 

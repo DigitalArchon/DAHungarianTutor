@@ -417,8 +417,8 @@ def _menu_texts(menu) -> list[str]:
 
 def test_the_menu_s_names_say_what_they_open(ctl):
     texts = _menu_texts(ctl.tray.contextMenu())
-    for name in ("Alphabet practice…", "Grammar lessons…", "Stories and dialogues…",
-                 "Conversation practice…", "Flagged items…",
+    for name in ("Alphabet practice…", "Grammar lessons…", "Verb endings…",
+                 "Stories and dialogues…", "Conversation practice…", "Flagged items…",
                  "Import decks and courses…", "About DAHungarianTutor…"):
         assert name in texts
     assert not any("Review list" in t or "Import other" in t for t in texts)
@@ -740,3 +740,21 @@ def test_a_study_window_deleted_since_isnt_kept_for_its_last_use(ctl, qtbot):
 
 def test_the_app_starts_without_its_sound_backend(ctl):
     assert ctl.audio._player is None
+
+
+def test_verb_window_suppresses_popups_and_reopens_once(ctl, qtbot):
+    ctl.show_verbs()
+    w = ctl.verb_window
+    qtbot.addWidget(w)
+    qtbot.waitExposed(w)
+    assert ctl._occupied()
+    w.start()
+    ctl.show_verbs()
+    assert ctl.verb_window is w
+    w.check(w.q.form.word)
+    w.ask.click()
+    qtbot.addWidget(ctl.ask_window)
+    assert w.q.form.word in ctl.ask_window.chat.context
+    ctl.ask_window.close()
+    w.close()
+    assert not ctl._occupied()

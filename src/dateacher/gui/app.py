@@ -139,6 +139,7 @@ class Controller(QObject):
         self.course_window = None
         self.alphabet_window = None
         self.grammar_window = None
+        self.verb_window = None
         self.conversation_window = None
         self.speech_setup = SpeechSetup()
         self.speech_setup.finished.connect(self._speech_finished)
@@ -301,6 +302,7 @@ class Controller(QObject):
         self.courses_action = menu.addAction("Stories and &dialogues…", self.show_courses)
         menu.addAction("Alphabe&t practice…", self.show_alphabet)
         menu.addAction("&Grammar lessons…", self.show_grammar)
+        menu.addAction("&Verb endings…", self.show_verbs)
         menu.addAction("&Conversation practice…", self.show_conversation)
         self.review_action = menu.addAction("&Flagged items…", self.show_review)
         menu.addAction("&Add-ons…", self.show_addons)
@@ -503,7 +505,7 @@ class Controller(QObject):
             return True
         return any(w is not None and w.isVisible() and self._studying(w) for w in (
             self.conversation_window, self.course_window, self.alphabet_window,
-            self.grammar_window, self.ask_window))
+            self.grammar_window, self.verb_window, self.ask_window))
 
     def _studying(self, w) -> bool:
         if w.isActiveWindow():
@@ -1254,6 +1256,18 @@ class Controller(QObject):
         if lesson is None or not self.window.answered or lesson.mode == lessons.LESSON_CARD:
             return
         from .. import ask
+        w = self.window
+        result = w.result.accessibleName() or w.result.text()
+        shown = w.deep.text() if w.deep_area.isVisible() else ""
+        from PySide6.QtGui import QTextDocumentFragment
+        chat = ask.Chat(ask.context_for(
+            lesson, w.answer.text().strip(), QTextDocumentFragment.fromHtml(result).toPlainText(),
+            QTextDocumentFragment.fromHtml(shown).toPlainText()))
+        asked = lesson.hu if lesson.prompt == "Listen" else lesson.prompt
+        about = asked if asked == lesson.answer_first else f"{asked} ({lesson.answer_first})"
+        self._open_question(about, chat)
+
+    def _open_question(self, about, chat) -> None:
         from .ask_window import AskWindow
         ai = self.cfg.ai
         if not roles.model(ai, "explainer", ai_keys.peek):
@@ -1262,18 +1276,9 @@ class Controller(QObject):
             no_model = "Questions need an AI key: Settings › AI."
         else:
             no_model = ""
-        w = self.window
-        result = w.result.accessibleName() or w.result.text()
-        shown = w.deep.text() if w.deep_area.isVisible() else ""
-        from PySide6.QtGui import QTextDocumentFragment
-        chat = ask.Chat(ask.context_for(
-            lesson, w.answer.text().strip(), QTextDocumentFragment.fromHtml(result).toPlainText(),
-            QTextDocumentFragment.fromHtml(shown).toPlainText()))
         if self.ask_window is not None:
             self.ask_window.close()
             self.ask_window.deleteLater()     # its late answer, if any, is let go of
-        asked = lesson.hu if lesson.prompt == "Listen" else lesson.prompt
-        about = asked if asked == lesson.answer_first else f"{asked} ({lesson.answer_first})"
         self.ask_window = AskWindow(about, chat,
                                     lambda: roles.model(ai, "explainer", roles.key_state),
                                     no_model)
@@ -1438,6 +1443,20 @@ class Controller(QObject):
         self.grammar_window.show()
         self.grammar_window.raise_()
         self.grammar_window.activateWindow()
+
+    def show_verbs(self) -> None:
+        from .verb_window import VerbWindow
+        if self.verb_window is None:
+            try:
+                self.verb_window = VerbWindow(self.conn, lambda: self.cfg, self.speech_engine,
+                                              self._remember, self._open_question)
+            except sqlite3.OperationalError:
+                self.notice("Couldn’t load your verb practice. Try again after the import.")
+                return
+            self.verb_window.installEventFilter(self)
+        self.verb_window.show()
+        self.verb_window.raise_()
+        self.verb_window.activateWindow()
 
     def show_conversation(self) -> None:
         from .conversation_window import ConversationWindow
@@ -1877,6 +1896,8 @@ class Controller(QObject):
             self.course_window.recorder.release()
         if self.conversation_window is not None:
             self.conversation_window.release()
+        if self.verb_window is not None:
+            self.verb_window.release()
         if self.notified:
             self._owe(self._take_notified())     # it comes back first next time
         if self.unsaved_state:

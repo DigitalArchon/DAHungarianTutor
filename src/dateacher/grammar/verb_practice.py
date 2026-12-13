@@ -69,8 +69,8 @@ class Progress:
         return cls(data.get("done", []),
                    {k: Record(**v) for k, v in data.get("records", {}).items()})
 
-    def save(self, conn: sqlite3.Connection) -> None:
-        db.set_state(conn, STATE, db.dumps(asdict(self)))
+    def encoded(self) -> str:
+        return db.dumps(asdict(self))
 
     @property
     def next_stage(self) -> int:
