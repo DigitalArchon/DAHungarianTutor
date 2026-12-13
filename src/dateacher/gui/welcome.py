@@ -70,7 +70,7 @@ class Welcome(QDialog):
         self.pages.addWidget(_scroll(page))
         body = QVBoxLayout(page)
         body.setContentsMargins(22, 18, 22, 12)
-        body.setSpacing(12)
+        body.setSpacing(10)
         header = QHBoxLayout()
         header.setSpacing(14)
         logo = QLabel()
@@ -83,9 +83,15 @@ class Welcome(QDialog):
                                wordWrap=True))
         header.addLayout(title, 1)
         body.addLayout(header)
-        where = "Right-click the tray icon" if tray else "Open the main window’s menu"
+        if tray:
+            controls = ("Left-click the tray icon to start a lesson.\n"
+                        "Right-click it to open the menu for advanced lessons, verb practice "
+                        "and Settings.")
+        else:
+            controls = ("Choose Lesson now in the main window to start a lesson.\n"
+                        "Open its menu for advanced lessons, verb practice and Settings.")
         self.overview = QLabel(
-            f"{where} to start a lesson, practise verb endings or pause reminders. "
+            f"{controls}\n"
             "Words, listening, grammar lessons and the café conversation work without AI.",
             wordWrap=True)
         body.addWidget(self.overview)

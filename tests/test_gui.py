@@ -2092,11 +2092,14 @@ def test_a_long_import_result_is_in_sight(qapp, qtbot):
     assert d.height() <= d.screen().availableGeometry().height()
 
 
-def test_welcome_says_what_works_without_a_key(ctl):
+def test_welcome_explains_both_tray_clicks_and_what_works_without_a_key(ctl):
     from PySide6.QtWidgets import QLabel
     ctl.show_welcome()
     w = ctl.welcome
-    offline = w.overview.text()
+    left, right, offline = w.overview.text().splitlines()
+    assert "Left-click the tray icon to start a lesson" in left
+    assert "Right-click it to open the menu" in right
+    assert "advanced lessons" in right and "Settings" in right
     assert "without AI" in offline
     assert "grammar lessons" in offline and "café conversation" in offline
     assert any("API key" in label.text() and "charges" in label.text()
@@ -2110,7 +2113,10 @@ def test_welcome_on_a_narrow_screen_without_a_tray(ctl, qtbot):
     w = ctl.welcome
     w.resize(450, 435)
     qtbot.waitExposed(w)
-    assert "main window" in w.overview.text()
+    overview = w.overview.text()
+    assert "Lesson now" in overview and "main window" in overview
+    assert "menu" in overview and "Settings" in overview
+    assert "tray icon" not in overview and "-click" not in overview
     area = w.pages.currentWidget()
     qtbot.waitUntil(lambda: w.key.width() >= w.key.fontMetrics().horizontalAdvance(
         w.key.placeholderText()) + 24)
