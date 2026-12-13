@@ -728,13 +728,15 @@ class Controller(QObject):
     def _present(self, lesson: lessons.Lesson, unbidden: bool = False) -> None:
         """Show the lesson. `unbidden`: it pops up by itself (its time came), not asked
         for: the window ignores keys for a moment (they were meant elsewhere)."""
+        self.audio.load(lesson.audio)
+        if not self.audio.has_audio():
+            lesson = lessons.without_recording(self.conn, lesson)
         self.lesson = lesson
         self.last_item = lesson.item_id
         lesson.shown_at = db.now()
         lesson.started_at = lesson.submitted_at = None
         lesson.hints = lesson.replays = 0
         self.compared = False
-        self.audio.load(lesson.audio)
         pix = self.pictures.picture(lesson.images,
                                     lambda late: self._late_picture(lesson, late))
         self.window.position = self.cfg.ui.position
@@ -749,7 +751,7 @@ class Controller(QObject):
                 row = None
             if row is not None and row[0]:
                 self.window.show_known(True)
-        if lesson.mode in ("phrase", "read"):
+        if lesson.display_only:
             self.window.set_next(self._owed())          # nothing to answer: Next at once
         # Heard as it's shown: a card you answer by ear, and anything new (a word or a
         # sentence met for the first time is heard before it's typed).

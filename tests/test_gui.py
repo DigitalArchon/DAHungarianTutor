@@ -680,8 +680,11 @@ def test_grammar_lesson_in_the_window(ctl, qtbot):
 
 
 def test_listening_always_leaves_a_chance_to_recall_the_rule(ctl):
+    from dateacher import paths
     from dateacher.grammar import course
 
+    paths.ensure_dir(paths.media_dir())
+    (paths.media_dir() / "voice.wav").write_bytes(_silent_wav())
     ctl.cfg.tts.listening_share = 1.0
     ctl.cfg.learning.grammar_ratio = 1.0
     ctl.cfg.learning.new_grammar_per_day = 0
@@ -713,9 +716,13 @@ def test_settings_ai_tab_saves_models(qapp):
 
 
 def test_listening_lesson_hides_the_word_until_answered(ctl, qtbot):
+    from dateacher import paths
+
+    paths.ensure_dir(paths.media_dir())
+    (paths.media_dir() / "kutya.wav").write_bytes(_silent_wav())
     item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
                             "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
-    ctl.conn.execute("UPDATE vocab SET audio='[\"x.mp3\"]' WHERE key='kutya'")
+    ctl.conn.execute("UPDATE vocab SET audio='[\"kutya.wav\"]' WHERE key='kutya'")
     lesson = lessons.build(ctl.conn, item, listen=True)
     ctl._present(lesson)
     w = ctl.window
@@ -725,6 +732,34 @@ def test_listening_lesson_hides_the_word_until_answered(ctl, qtbot):
     w.answer.insert("kutya")
     w._enter()
     assert w.result.property("grade") == "correct" and w.prompt.text() == "kutya"
+
+
+def test_missing_recording_gives_a_written_question_instead(ctl):
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' AND ref_id="
+                            "(SELECT id FROM vocab WHERE key='kutya')").fetchone()[0]
+    ctl.conn.execute("UPDATE vocab SET audio='[\"missing.wav\"]' WHERE key='kutya'")
+    ctl._present(lessons.build(ctl.conn, item, listen=True))
+    assert ctl.lesson.mode == "hu_en" and ctl.window.prompt.text() == "kutya"
+    assert "English" in ctl.window.instruction.text()
+    ctl.window.answer.setText("dog")
+    ctl.window._enter()
+    assert ctl.window.result.property("grade") == "correct"
+
+
+def test_a_missing_story_recording_never_grades_a_silent_dictation(ctl, tmp_path):
+    from dateacher import paths
+    from dateacher.courses import store
+    from test_course_flow import course
+
+    with ctl.conn:
+        store.save(ctl.conn, course(tmp_path), paths.media_dir())
+    item = ctl.conn.execute("SELECT id FROM items WHERE kind='sentence' "
+                            "AND direction='listen' ORDER BY id LIMIT 1").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    assert ctl.window.answer.isHidden() and "Recording unavailable" in ctl.lesson.instruction
+    assert "Az orvos" in ctl.window.prompt.text()
+    ctl._finished()
+    assert not ctl.conn.execute("SELECT 1 FROM reviews WHERE item_id=?", (item,)).fetchone()
 
 
 def test_settings_audio_tab(qapp, monkeypatch):

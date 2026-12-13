@@ -426,15 +426,14 @@ class LessonWindow(QWidget):
         self.flag_button.setEnabled(True)
         self.flag_button.setText("Seems wrong")
         self.set_picture(picture)
-        self.answer.setVisible(lesson.mode not in ("phrase", "read"))
-        self.letters.setVisible(lesson.mode not in ("phrase", "read")
-                                and not lesson.english_answer)
+        self.answer.setVisible(not lesson.display_only)
+        self.letters.setVisible(not lesson.display_only and not lesson.english_answer)
         # Nothing to not know when the answer is already on show.
-        self.dont_know_button.setVisible(lesson.mode not in ("phrase", "read", "new"))
+        self.dont_know_button.setVisible(not lesson.display_only and lesson.mode != "new")
         self.ask_bar.setVisible(not self.letters.isHidden()
                                 or not self.dont_know_button.isHidden())
         self._set_keys(asking=True)
-        if lesson.mode in ("phrase", "read"):
+        if lesson.display_only:
             self._show_phrase()
         self.layout().activate()   # size now, so placing in the corner is exact
         self._place()

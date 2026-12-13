@@ -364,8 +364,13 @@ def test_lesson_window_small_things(ctl, qtbot):
 
 
 def test_a_listened_sentence_isn_t_shown_again_in_the_big_type(ctl, qtbot):
+    from dateacher import paths
+    from test_gui import _silent_wav
+
+    paths.ensure_dir(paths.media_dir())
+    (paths.media_dir() / "sentence.wav").write_bytes(_silent_wav())
     long_hu = "Tegnap este a barátommal elmentünk a belvárosi étterembe vacsorázni"
-    ctl.conn.execute("UPDATE vocab SET hu=?, audio='[\"x.mp3\"]' WHERE key='kutya'",
+    ctl.conn.execute("UPDATE vocab SET hu=?, audio='[\"sentence.wav\"]' WHERE key='kutya'",
                      (long_hu,))
     w = ctl.window
     ctl._present(lessons.build(ctl.conn, _item(ctl.conn, "kutya", "hu_en"), listen=True))

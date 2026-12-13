@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from fsrs import Card
@@ -26,6 +26,8 @@ from fsrs import Card
 from . import corrections, db, srs, textnorm
 from .grader import Grade, english_forms, grade
 from .tts import cache as tts_cache
+
+REPLAY_REPLY = " Press Ctrl+Space to listen again."
 
 
 @dataclass
@@ -83,6 +85,10 @@ class Lesson:
     @property
     def answer_first(self) -> str:
         return self.accepted[0] if self.accepted else ""
+
+    @property
+    def display_only(self) -> bool:
+        return self.mode in ("phrase", "read", "preview")
 
     def filled_prompt(self, result: Grade) -> str:
         """Show the whole word in place, even when only the ending was typed."""
@@ -477,7 +483,7 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
     listen = bool(audio)
     context = p.get("situation") or "Someone says this to you."
     if listen:
-        context += " Press Ctrl+Space to listen again."
+        context += REPLAY_REPLY
     said = heard + (f" ({p['prompt_en']})" if p.get("prompt_en") else "")
     name = p.get("any_name", "")
     return Lesson(
@@ -503,6 +509,28 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
             f"The answer: {reply}" + (f" = {p['reply_en']}" if p.get("reply_en") else ""),
             p.get("explanation", "")) if x),
         more=more, exercise_id=e["id"], exercise_type="respond", audio=audio)
+
+
+def without_recording(conn: sqlite3.Connection, lesson: Lesson) -> Lesson:
+    """The player found no file. Keep the question answerable without sound."""
+    if lesson.mode == "respond":
+        return replace(lesson, mode="reply", prompt=lesson.hu, tag="read and answer",
+                       instruction=lesson.instruction.replace(REPLAY_REPLY, ""), audio=[])
+    if lesson.mode == "read":
+        return replace(lesson, instruction="Read the new sentence", audio=[])
+    if lesson.mode != "listen":
+        return lesson
+    if lesson.vocab_id is not None or lesson.exercise_id is not None:
+        # A word or grammar exercise can still be asked the usual way.
+        try:
+            written = build(conn, lesson.item_id, exercise_id=lesson.exercise_id)
+            return replace(written, audio=[])
+        except (LookupError, TypeError, sqlite3.OperationalError):
+            pass  # The source may have gone away since the notification.
+    # A story's dictation has its own schedule. Reading mustn't count as hearing it.
+    return replace(lesson, mode="preview", prompt=lesson.hu, audio=[], explanation="",
+                   tag=lesson.tag.removeprefix("listening · "),
+                   instruction="Recording unavailable. Read this one without a score.")
 
 
 def _common_words(conn: sqlite3.Connection) -> frozenset[str]:
