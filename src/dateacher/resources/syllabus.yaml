@@ -675,7 +675,7 @@
     (Grammar books call these the definite and indefinite conjugations.)
   reminder_name: "the present tense with 'the'"
   reminder:
-    - "With 'the': an object with a/az, a name, my/your..., ezt or azt. With no object, or 'a' (egy), something or a lot: the plain forms (látok, látsz, lát...)."
+    - "With 'the': an object with a/az, a name, my/your..., ezt or azt. With no object, or 'a' (egy), something or a lot: use the plain forms (látok, látsz, lát, látunk, láttok, látnak)."
     - text: "I (én): -om / -em / -öm (látom, kérem)"
       endings: [om, em, öm]
     - text: "you (te): -od / -ed / -öd (látod, kéred)"

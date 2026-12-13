@@ -349,6 +349,11 @@ def card(conn, key, payload):
         "SELECT max(id) FROM exercises").fetchone()[0])
 
 
+needs_hunspell = pytest.mark.skipif(
+    morph.checker() is None, reason="no Hunspell (run tools/fetch_hunspell.py)")
+
+
+@needs_hunspell
 def test_a_wrong_form_is_told_which_form_it_is(conn, tmp_path):
     """számoltak for számolnak was marked wrong with nothing said: the note on endings
     knew only nouns' cases. The tables of endings say which form was typed."""
@@ -381,6 +386,7 @@ def test_a_wrong_form_is_told_which_form_it_is(conn, tmp_path):
     assert note(bag, "táskánk") == "Táskánk: -nk is for our. For your (te): táskád."
 
 
+@needs_hunspell
 def test_a_drill_says_which_form_was_typed(conn, tmp_path):
     seed(conn, tmp_path)
     sched = srs.make_scheduler(fuzz=False)
@@ -610,10 +616,6 @@ def test_listening_misses_are_not_missed_forms(conn, tmp_path):
 
 
 # -- known words, in any form; every person in turn -----------------------------------------
-
-needs_hunspell = pytest.mark.skipif(
-    morph.checker() is None, reason="no Hunspell (run tools/fetch_hunspell.py)")
-
 
 @needs_hunspell
 def test_known_words_pass_in_any_form_and_others_are_named():
@@ -848,3 +850,35 @@ def test_a_successful_retry_retires_help_but_does_not_count_as_recall(conn, tmp_
     assert not later.assisted
     lessons.record(conn, later, later.answer_first, sched, NOW)
     assert "vowel_harmony" in selector.recalled_points(conn)
+
+
+@needs_hunspell
+def test_feedback_checks_the_word_in_the_blank_and_both_present_tables(conn):
+    points = syllabus.load()
+    syllabus.sync(conn, points)
+    syllabus.sync_examples(conn, points)
+    cards = {}
+    for item, eid in conn.execute("SELECT item_id, id FROM exercises WHERE type='cloze_verb'"):
+        lesson = lessons.build(conn, item, exercise_id=eid)
+        cards[lesson.answer_first] = lesson
+
+    def note(expected, typed):
+        return lessons.ending_note(cards[expected], typed, conn)
+
+    assert not note("tanulok", "tanulni")
+    assert not note("tanulok", "-ni")
+    assert not note("tanulok", "tanulxyzok")
+    assert not note("beszélsz", "beszéltek")  # both present and past
+    assert "Ettem: -tem is for I" in note("ettünk", "Este pizzát ettem.")
+    assert not note("ettünk", "Este ettem valamit.")
+    assert "with 'the'" not in note("Látok", "látunk")
+    assert "For I (én): Látok" in note("Látok", "látunk")
+    assert "Here it's the present tense: Látok" in note("Látok", "látom")
+    assert "Here it's the present tense with 'the': Látom" in note("Látom", "látok")
+
+
+def test_a_missing_dictionary_never_guesses_the_form(conn, tmp_path, monkeypatch):
+    seed(conn, tmp_path)
+    lesson = card(conn, "present_indefinite", present("tanulok", "tanul", "Én ___."))
+    monkeypatch.setattr(lessons.feedback, "check", lambda *args: None)
+    assert not lessons.ending_note(lesson, "tanulni", conn)

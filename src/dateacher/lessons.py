@@ -25,6 +25,7 @@ from fsrs import Card
 
 from . import corrections, db, srs, textnorm
 from .grader import Grade, english_forms, grade
+from .grammar import feedback
 from .tts import cache as tts_cache
 
 REPLAY_REPLY = " Press Ctrl+Space to listen again."
@@ -361,6 +362,8 @@ def build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | Non
     g = conn.execute("SELECT g.* FROM items i JOIN grammar_points g ON g.id=i.ref_id "
                      "WHERE i.id=?", (item_id,)).fetchone()
     lesson.point = g["key"]
+    if lesson.base_form and _table(g["reminder"])[1]:
+        feedback.start()
     # Missed last time (this sentence, or the point's last question): its endings again
     # before the answer, as on its first card. Not a dictation, nor which-would-you-say.
     if (not lesson.new_point and lesson.mode == "grammar"
@@ -495,7 +498,7 @@ def reminder(g: sqlite3.Row, base: str, answer: str) -> str:
     that form and the lines for every form; all of them when the form can't be told
     (no base, an irregular word, a sentence to translate). A point with no reminder:
     its rule."""
-    lines = _table(g["reminder"])[1]
+    _, lines = _table(g["reminder"])
     if not lines:
         return g["rule"]
     forms = [line for line in lines if "endings" in line]
@@ -526,12 +529,8 @@ def _label(line: dict) -> str:
 
 
 def form_note(conn: sqlite3.Connection, lesson: Lesson, typed: str) -> str:
-    """For a wrong answer on a point with a table of endings: which form the ending typed
-    is, from the tables of the same kind (verbs, or owners' endings): "Számoltak: -tak is
-    for they (ők) in the past tense. Here it's the present tense: számolnak." "" when it
-    can't be told: no table, not the base with an ending, more than two letters before the
-    ending, or an ending that fits two forms of other tables equally well. Said of the
-    ending, not the word: számoli isn't a word, but -i is still 'he, she' with 'the'."""
+    """Explain a verified form, using the target word to choose the right table.
+    One point can practise both látok and látom."""
     key = lesson.point or _drill_point(conn, lesson.item_id)
     if not key or not lesson.base_form or not lesson.accepted:
         return ""
@@ -544,33 +543,29 @@ def form_note(conn: sqlite3.Connection, lesson: Lesson, typed: str) -> str:
             tables[row["key"]] = (name, forms, "cloze_verb" in json.loads(row["exercise_types"]))
     if key not in tables:
         return ""
-    name, forms, verb = tables[key]
-    word, ending = _word_and_ending(lesson.base_form, typed)
-    if ending is None:
+    checked = feedback.check(lesson.base_form, typed, lesson.answer_first, tables[key][2])
+    if not checked:
         return ""
-    # At most two letters before the ending: a vowel or consonant it brings (tanítanak,
-    # olvasott, ettünk, mentem), not a word typed in place of an ending (számol + valami).
-    found = [(k, line, e) for k, (_, lines, kind) in tables.items() if kind == verb
-             for line in lines
-             if (e := _match(line, ending)) is not None and len(ending) - len(e) <= 2]
-    if not found:
+    (where, given), (target, wanted) = checked
+    if where not in tables or target not in tables or where == target and given == wanted:
         return ""
-    best = max(len(e) for _, _, e in found)
-    found = [f for f in found if len(f[2]) == best]
-    found = [f for f in found if f[0] == key] or found       # this point's own, first
-    if len({(tables[k][0], _label(line)) for k, line, _ in found}) > 1:
+    other, lines, _ = tables[where]
+    name, forms, _ = tables[target]
+    if given >= len(lines) or wanted >= len(forms):
         return ""
-    where, line, e = found[0]
-    expected = _lines_for(forms, _word_and_ending(lesson.base_form, lesson.answer_first)[1])
-    if where == key and line in expected:
-        return ""                     # the right form: the slip is elsewhere (its vowels)
-    other = tables[where][0]
+    word = typed
+    line = lines[given]
+    ending = _ending_of(lesson.base_form, word)
+    e = _match(line, ending) if ending is not None else None
+    if e is None or (not e and word.casefold().endswith("ik")):
+        return ""
+    expected = _lines_for(forms, _ending_of(lesson.base_form, lesson.answer_first))
     note = (f"{word[:1].upper()}{word[1:]}"
             + (f": -{e} is for {_label(line)}" if e else f", with no ending, is for "
                f"{_label(line)}")
             + (f" in {other}" if other and other != name else "") + ".")
     # Who the answer is for, unless that's two forms spelled alike (várnék).
-    mine = _label(expected[0]) if len(expected) == 1 else ""
+    mine = _label(forms[wanted]) if len(expected) == 1 else ""
     if other and other != name and name:
         return note + (f" Here it's {name}"
                        + (f", for {mine}" if mine and mine != _label(line) else "")
@@ -602,24 +597,25 @@ def _ending_of(base: str, answer: str) -> str | None:
     """What the answer adds to its base: számol -> számolnak gives "nak", alma -> almám
     "m", lakik -> lakom "om", eszik -> ettünk "ttünk", tanul -> tanul "". None when the
     answer doesn't start as the base does (megy -> gyere), or there's no base."""
-    return _word_and_ending(base, answer)[1]
+    base, answer = base.strip().casefold(), answer.strip().casefold()
+    if not answer.isalpha():
+        return None
+    n = 0
+    while (n < min(len(answer), len(base))
+           and answer[n].translate(_LONG) == base[n].translate(_LONG)):
+        n += 1
+    return answer[n:] if n else None
 
 
-def _word_and_ending(base: str, answer: str) -> tuple[str, str | None]:
-    """The answer's word that is the base with an ending (in a whole sentence typed, the
-    one most like it), and that ending, as in _ending_of; ("", None) if there's none."""
-    base = base.strip().casefold()
-    if not base or not answer.strip():
-        return "", None
-    best, found = 0, ("", None)
-    for word in _LETTERS.findall(answer):
-        low, n = word.casefold(), 0
-        while (n < min(len(low), len(base))
-               and low[n].translate(_LONG) == base[n].translate(_LONG)):
-            n += 1
-        if n > best:
-            best, found = n, (word, low[n:])
-    return found
+def _in_blank(prompt: str, typed: str) -> str:
+    """Extract the replacement only when the rest of the sentence matches."""
+    before, _, after = prompt.partition(BLANK_MARK)
+    words = _LETTERS.findall(typed.casefold())
+    left, right = _LETTERS.findall(before.casefold()), _LETTERS.findall(after.casefold())
+    if (len(words) == len(left) + 1 + len(right) and words[:len(left)] == left
+            and words[len(left) + 1:] == right):
+        return words[len(left)]
+    return ""
 
 
 def _rest_of_rule(rule: str, pitfalls: str | None) -> str:
@@ -813,6 +809,8 @@ def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
     payload = json.loads(source[0]) if source else {}
     accepted = list(dict.fromkeys(json.loads(f["accepted"]) + payload.get("accepted_answers", [])))
     full = prompt.replace(BLANK_MARK, f["form"], 1)
+    if g is not None and _table(g["reminder"])[1]:
+        feedback.start()
     # A drill is a form missed twice: its endings come with it until it's answered right.
     remind = g is not None and (_missed_last(conn, item_id) or not conn.execute(
         "SELECT 1 FROM reviews WHERE item_id=? LIMIT 1", (item_id,)).fetchone())
@@ -980,13 +978,21 @@ def ending_note(lesson: Lesson, answer: str, conn: sqlite3.Connection | None = N
         return ""
     from . import endings
     typed = answer.strip()
+    sentence = lesson.base_form and BLANK_MARK in lesson.prompt and len(typed.split()) > 1
+    if sentence:
+        typed = _in_blank(lesson.prompt, typed)
+        if not typed:
+            return ""
     stem = _ending_stem(lesson.base_form, lesson.answer_first)
-    if stem and len(typed.split()) == 1 and not typed.casefold().startswith(
+    if not sentence and stem and len(typed.split()) == 1 and not typed.casefold().startswith(
             stem[:2].casefold()):
         typed = stem + typed.removeprefix("-")         # just the ending was typed
+    if conn is not None and lesson.base_form and lesson.mode == "grammar":
+        key = lesson.point or _drill_point(conn, lesson.item_id)
+        if key in ("present_indefinite", "definite_indefinite", "past_tense", "imperative",
+                   "conditional", "possessive_sg", "possessive_pl_owner"):
+            return form_note(conn, lesson, typed)
     said = endings.feedback(typed, lesson.accepted[0])
-    if not said and conn is not None and lesson.mode == "grammar":
-        said = form_note(conn, lesson, typed)
     return said or ""
 
 
