@@ -562,6 +562,15 @@ def test_exercises_use_no_word_the_lessons_havent_explained():
             named = named or "call these verb prefixes" in text
 
 
+def test_points_open_by_themselves_in_the_order_the_course_teaches_them():
+    """Without the course, 'whose', 'next to' and 'bigger' opened after 'would': their
+    order numbers had been added at the end. The course has them in lessons 8, 9, 14."""
+    taught = [p for lesson in course.load() for p in lesson.points]
+    assert [p.key for p in syllabus.load() if p.key in taught] == taught
+    orders = [p.order for p in syllabus.load() if p.key in taught]
+    assert orders == sorted(set(orders))                    # no two share a place
+
+
 def test_upgraded_exercises_keep_reviews_and_use_new_order(conn):
     points = syllabus.load()
     old = next(p for p in points if p.key == "vowel_harmony")

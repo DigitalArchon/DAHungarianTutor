@@ -12,6 +12,8 @@ What each version of DAHungarianTutor brought, newest first.
   Present-tense practice covers all six persons.
 - Two hints no longer point to a wrong form (*Bejöhetek?*, *tőlem*), and no
   sentence is asked in two lessons.
+- Outside the course, grammar points now open in the course's order: "whose",
+  "next to" and "bigger" no longer wait until after "would".
 - Pop-up lessons and questions-only practice show the relevant lesson pages
   before you answer, including the later pages on mixed vowels and polite
   requests.

@@ -1336,7 +1336,7 @@
 
 - id: pronouns_with_cases
   title: "To me, with me, about me: nekem, velem, rólam ..."
-  order: 17
+  order: 18
   prereqs: [instrumental_val, possessive_sg]
   rule: >
     Most endings don't go straight onto the words for I, you, he and so on;
@@ -1395,7 +1395,7 @@
 
 - id: past_tense
   title: "Past tense (both sets of verb forms)"
-  order: 18
+  order: 20
   prereqs: [definite_indefinite]
   rule: >
     The past tense adds -t- or -tt- to the verb, before the ending for the
@@ -1486,7 +1486,7 @@
 
 - id: verb_prefixes
   title: "Verb prefixes: meg-, el-, ki-, be-, fel-, le-"
-  order: 19
+  order: 21
   prereqs: [past_tense]
   rule: >
     Prefixes add direction (ki- out, be- in, fel- up, le- down, el- away) or
@@ -1552,7 +1552,7 @@
 
 - id: prefix_word_order
   title: "Where the prefix goes: with nem, questions, stress"
-  order: 20
+  order: 22
   prereqs: [verb_prefixes, van_nincs]
   rule: >
     In an ordinary statement the prefix stands before the verb (Bemegyek a
@@ -1604,7 +1604,7 @@
 
 - id: formal_address
   title: "Formal 'you': ön / maga / önök vs. te / ti"
-  order: 21
+  order: 23
   prereqs: [van_nincs, possessive_sg]
   rule: >
     Formal 'you' uses the he/she verb forms: (Ön) hol lakik? Plural, the
@@ -1661,7 +1661,7 @@
 
 - id: future
   title: "Future: fog + the -ni form, or just the present"
-  order: 22
+  order: 24
   prereqs: [past_tense, prefix_word_order]
   rule: >
     The future is usually just the present with a time word: Holnap moziba
@@ -1722,7 +1722,7 @@
 
 - id: infinitive_modals
   title: "The -ni form with akar, tud, szeret, kell, lehet"
-  order: 23
+  order: 25
   prereqs: [future]
   rule: >
     The 'to' form of a verb ends in -ni: menni (to go), olvasni (to read).
@@ -1794,7 +1794,7 @@
 
 - id: hat_het
   title: "-hat / -het: may, can (permission, possibility)"
-  order: 24
+  order: 26
   prereqs: [infinitive_modals]
   rule: >
     -hat/-het added to a verb means 'may / can' (permission or possibility),
@@ -1849,7 +1849,7 @@
 
 - id: imperative
   title: "Commands and 'let's': -j"
-  order: 25
+  order: 27
   prereqs: [hat_het, formal_address]
   rule: >
     Commands and 'let's' forms add -j to the verb, then the ending for the
@@ -1936,7 +1936,7 @@
 
 - id: conditional
   title: "'Would': -na / -ne, -ná / -né"
-  order: 26
+  order: 28
   prereqs: [imperative]
   rule: >
     'Would' is -na/-ne plus the ending for the person: várnék, várnál, várna,
@@ -2010,7 +2010,7 @@
 
 - id: postpositions
   title: "Next to, under, before, after: mellett, alatt, előtt, után ..."
-  order: 27
+  order: 19
   prereqs: [pronouns_with_cases]
   rule: >
     Words like mellett (next to), alatt (under), előtt (in front of,
@@ -2057,7 +2057,7 @@
 
 - id: comparison
   title: "Bigger, biggest: -bb and leg-"
-  order: 28
+  order: 29
   prereqs: [plural_k]
   rule: >
     The '-er' form (taller, more expensive) is -bb after a vowel, and a
@@ -2117,7 +2117,7 @@
 
 - id: e_possessive
   title: "-é (whose) and -ék (and family)"
-  order: 29
+  order: 17
   prereqs: [possessive_sg, proximity_cases]
   rule: >
     -é means 'the one belonging to', standing for the thing owned: Kié ez a
