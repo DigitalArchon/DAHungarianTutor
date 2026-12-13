@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 Digital Archon
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Every verb, person and accepted spelling, including the ones shown as hints."""
+import pytest
+
+from dateacher.grammar import morph
+from dateacher.grammar.verbs import (
+    NONE,
+    TEACHING,
+    TITLES,
+    feedback,
+    forms,
+    pair,
+    stage_forms,
+    table,
+)
+
+
+def find(word, stage=None):
+    return next(f for f in forms() if f.word == word and (stage is None or f.stage == stage))
+
+
+def test_tables_and_stages():
+    assert len(TITLES) == len(TEACHING) == 17
+    assert len({f.base for f in forms() if f.stage <= 8}) >= 30
+    for stage in range(1, 18):
+        assert stage_forms(stage)
+    assert all(f.person == 0 for f in stage_forms(1))
+    assert {f.person for f in stage_forms(2)} == {1, 2}
+    assert {f.person for f in stage_forms(3)} == {3, 4, 5}
+    for f in stage_forms(10):
+        assert pair(pair(f)) == f
+        assert pair(f).word != f.word
+    for f in forms():
+        assert f.gap.count("___") == 1
+        assert "___" not in f.sentence
+        assert f.english and not any(token in f.english for token in ("@", "+", "^", " BE "))
+        assert [x.person for x in table(f)] == ([0] if f.stage == 11 else list(range(6)))
+        for tail, word in zip(f.tails, f.words, strict=True):
+            assert f.accepts(word.upper())
+            assert f.accepts(tail or NONE)
+        assert f.accepts(f.ending)
+        assert not f.accepts("")
+        assert not f.accepts("-")
+        for other in table(f):
+            if other != f:
+                assert not f.accepts(other.word)
+
+
+def test_dictionary_agrees_with_person_and_verb():
+    h = morph.checker()
+    if not h:
+        pytest.skip("Hungarian dictionary unavailable")
+    for f in forms():
+        person = ("SG_" if f.person < 3 else "PL_") + str(f.person % 3 + 1)
+        for word in f.words:
+            assert any(person in a and f"st:{f.base} " in a for a in h.analyze(word)), word
+
+
+def test_feedback_and_variants():
+    assert find("tanul").accepts(NONE)
+    assert find("lakom").accepts("lakok")
+    assert find("lakom").accepts("-ok")
+    assert not find("megyek").accepts("-ek")
+    assert find("olvassa").accepts("sa")
+    assert find("olvasom").english == "I read the book."
+    assert find("tanuljunk").english == "Let's learn Hungarian!"
+    assert find("ülnöm").english == "I must sit here."
+    f = find("beszélünk")
+    assert not f.accepts("unk")
+    assert feedback(f, "unk")[0] == "vowel"
+    reason, note = feedback(f, "nek")
+    assert reason == "person" and "beszélnek" in note and "they" in note
+    assert feedback(find("látok"), "om")[0] == "set"
+    assert feedback(find("láttad"), "tál")[0] == "set"
+    assert feedback(find("mentem"), "megytem")[0] == "form"
