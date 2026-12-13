@@ -321,6 +321,6 @@ def load(path: Path | None = None) -> Config:
     return cfg
 
 
-def save(cfg: Config, path: Path | None = None) -> None:
+def save(cfg: Config, path: Path | None = None, *, deadline: float | None = None) -> None:
     path = path or paths.config_file()
-    paths.atomic_write(path, tomli_w.dumps(asdict(cfg)).encode("utf-8"))
+    paths.atomic_write(path, tomli_w.dumps(asdict(cfg)).encode("utf-8"), deadline=deadline)

@@ -40,6 +40,17 @@ def test_config_round_trip(tmp_path):
     assert loaded.ui.position == "top-left"
 
 
+def test_expired_config_write_discards_its_temporary_file(tmp_path):
+    path = tmp_path / "settings" / "config.toml"
+    chosen = config.Config()
+    chosen.learning.grammar_ratio = 0.45
+    config.save(chosen, path)
+    with pytest.raises(TimeoutError):
+        config.save(config.Config(), path, deadline=0)
+    assert config.load(path).learning.grammar_ratio == 0.45
+    assert list(path.parent.iterdir()) == [path]
+
+
 def test_bad_values_fall_back_to_defaults(tmp_path):
     path = tmp_path / "c.toml"
     path.write_text('[schedule]\nmin_gap_minutes = "lots"\nactive_hours = "9-5"\n'

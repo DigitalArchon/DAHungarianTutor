@@ -15,6 +15,7 @@ Snoozed lessons are debt too, and the next lesson is taken from the debt first.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import logging
@@ -1560,6 +1561,9 @@ class Controller(QObject):
     def _settings_saved(self, cfg: config.Config) -> None:
         old = self.cfg
         self.cfg = cfg
+        # A save during startup settles the share, even if the learner kept 70%.
+        if not self._state(GRAMMAR_SHARE):
+            self._remember(GRAMMAR_SHARE)
         self.scheduler = srs.make_scheduler(self.cfg.learning.desired_retention)
         if self.import_dialog:
             self.import_dialog.cfg = self.cfg
@@ -1630,16 +1634,35 @@ class Controller(QObject):
         """Once, for a profile from before 1.0.0b4 whose grammar share is still that
         version's default: words now come more often than grammar, so the share becomes
         the new default, and the learner is told where to set it back."""
-        self._remember(GRAMMAR_SHARE)
+        if GRAMMAR_SHARE in self.unsaved_state or self._state(GRAMMAR_SHARE):
+            return
+        if self.settings_dialog is not None:
+            # Wait for the learner to finish editing the copy opened at startup.
+            self.settings_dialog.finished.connect(self._grammar_share_note)
+            return
+        if abs(self.cfg.learning.grammar_ratio - OLD_GRAMMAR_SHARE) >= 1e-9:
+            self._remember(GRAMMAR_SHARE)
+            return
         share = config.Learning.grammar_ratio
-        self.cfg.learning.grammar_ratio = share
+        updated = copy.deepcopy(self.cfg)
+        updated.learning.grammar_ratio = share
+        # A slow write must neither hold the windows nor replace a later save.
+        limit = 1.0
+        deadline = time.monotonic() + limit
         try:
-            config.save(self.cfg)
-        except OSError as exc:
+            stall_guard.within(limit, lambda: config.save(updated, deadline=deadline))
+        except (OSError, stall_guard.NotAnswering) as exc:
             log.info("grammar share not saved: %s", exc)
-        self.notice("Words now come more often than grammar: grammar's share of your "
+            self.notice("Couldn't save the new grammar share. It stays at "
+                        f"{round(OLD_GRAMMAR_SHARE * 100)}% for now. The tutor will try again "
+                        "next time it starts. You can set it in Settings › Learning.",
+                        seconds=30, keep=True)
+            return
+        self.cfg.learning.grammar_ratio = share
+        self._remember(GRAMMAR_SHARE)
+        self.notice("Words now come more often than grammar. Grammar's share of your "
                     f"lessons went from {round(OLD_GRAMMAR_SHARE * 100)}% to "
-                    f"{round(share * 100)}%. To change it: Settings › Learning › Grammar "
+                    f"{round(share * 100)}%. You can change it in Settings › Learning › Grammar "
                     "share of reviews.", seconds=30, keep=True)
 
     def _upgrade_note(self) -> None:

@@ -234,9 +234,11 @@ def make_private(path: Path, mode: int = 0o700) -> None:
         pass
 
 
-def atomic_write(path: Path, data: bytes, mode: int = 0o600, sync: bool = True) -> None:
+def atomic_write(path: Path, data: bytes, mode: int = 0o600, sync: bool = True, *,
+                 deadline: float | None = None) -> None:
     """Write `data` to `path` so that readers see the old file or the new one.
-    `sync=False` skips the fsync, for a file that is simply made again if lost."""
+    `sync=False` skips the fsync, for a file that is simply made again if lost.
+    A worker delayed past a monotonic deadline must discard its temporary file."""
     ensure_dir(path.parent)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
@@ -246,6 +248,8 @@ def atomic_write(path: Path, data: bytes, mode: int = 0o600, sync: bool = True) 
             if sync:
                 os.fsync(handle.fileno())
         os.chmod(tmp, mode)
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError("The file took too long to write")
         os.replace(tmp, path)
     except BaseException:
         try:

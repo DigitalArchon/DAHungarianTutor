@@ -1780,6 +1780,7 @@ def test_words_come_more_often_than_grammar(qapp, tmp_path):
     conn = db.connect()
     cfg = config.Config()
     cfg.learning.grammar_ratio = 0.7
+    config.save(cfg)
     c = Controller(qapp, cfg, conn, desktop=Desktop(start_service=False), start_factory=False)
     try:
         assert not db.get_state(conn, app_module.GRAMMAR_SHARE)
@@ -1799,6 +1800,66 @@ def test_words_come_more_often_than_grammar(qapp, tmp_path):
     try:
         assert db.get_state(conn, app_module.GRAMMAR_SHARE)
         assert c.cfg.learning.grammar_ratio == 0.5
+    finally:
+        close_controller(c)
+
+
+def test_failed_grammar_share_save_is_retried_on_restart(qapp, monkeypatch):
+    from dateacher.gui.app import GRAMMAR_SHARE
+    old = config.Config()
+    old.learning.grammar_ratio = 0.7
+    config.save(old)
+
+    def failed(cfg, **kwargs):
+        assert cfg.learning.grammar_ratio == 0.3
+        raise OSError("disk full")
+
+    c = Controller(qapp, config.load(), db.connect(), desktop=Desktop(start_service=False),
+                   start_factory=False)
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(config, "save", failed)
+            c._grammar_share_note()
+        assert c.cfg.learning.grammar_ratio == config.load().learning.grammar_ratio == 0.7
+        assert not db.get_state(c.conn, GRAMMAR_SHARE)
+        assert "Couldn't save" in c.last_notice and "try again" in c.last_notice
+    finally:
+        close_controller(c)
+    c = Controller(qapp, config.load(), db.connect(), desktop=Desktop(start_service=False),
+                   start_factory=False)
+    try:
+        c._grammar_share_note()
+        assert c.cfg.learning.grammar_ratio == config.load().learning.grammar_ratio == 0.3
+        assert db.get_state(c.conn, GRAMMAR_SHARE)
+    finally:
+        close_controller(c)
+
+
+@pytest.mark.parametrize("chosen", [45, 70, None])
+def test_startup_grammar_share_waits_for_settings(qapp, chosen):
+    from dateacher.gui.app import GRAMMAR_SHARE
+    old = config.Config()
+    old.learning.grammar_ratio = 0.7
+    config.save(old)
+    c = Controller(qapp, old, db.connect(), desktop=Desktop(start_service=False),
+                   start_factory=False)
+    try:
+        c.show_settings()
+        c._grammar_share_note()
+        assert not db.get_state(c.conn, GRAMMAR_SHARE)
+        assert c.cfg.learning.grammar_ratio == config.load().learning.grammar_ratio == 0.7
+        if chosen is None:
+            c.settings_dialog.reject()
+            assert c.cfg.learning.grammar_ratio == config.load().learning.grammar_ratio == 0.3
+            assert "from 70% to 30%" in c.last_notice
+        else:
+            c.settings_dialog.grammar_ratio.setValue(chosen)
+            c.settings_dialog._save()
+            c._grammar_share_note()                      # a delayed callback is harmless
+            assert c.cfg.learning.grammar_ratio == chosen / 100
+            assert config.load().learning.grammar_ratio == chosen / 100
+            assert "from 70%" not in c.last_notice
+        assert db.get_state(c.conn, GRAMMAR_SHARE)
     finally:
         close_controller(c)
 
