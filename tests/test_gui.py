@@ -741,6 +741,13 @@ def test_listening_always_leaves_a_chance_to_recall_the_rule(ctl):
     recall = ctl._next_lesson()
     assert recall.mode == "grammar" and not recall.new_point
     lessons.record(ctl.conn, recall, recall.answer_first, ctl.scheduler)
+    assert "vowel_harmony" in selector.recalled_points(ctl.conn)
+    # The next exercise introduces the three-way choice, even at 100% listening.
+    later = ctl._next_lesson()
+    assert later.mode == "grammar" and "Mixed words" in later.rule_rest
+    lessons.record(ctl.conn, later, later.answer_first, ctl.scheduler)
+    # Three early reviews have used today’s allowance. Check the next due review.
+    ctl.conn.execute("UPDATE items SET due_at=? WHERE id=?", (db.iso(db.now()), item))
     assert ctl._next_lesson().mode == "listen"
 
 

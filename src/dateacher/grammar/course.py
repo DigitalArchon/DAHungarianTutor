@@ -179,7 +179,7 @@ def set_known(conn: sqlite3.Connection, point: str, known: bool) -> None:
 
 
 def point_state(conn: sqlite3.Connection, point: str, how: str = "both",
-                days: float = 7.0) -> str:
+                days: float = 7.0, *, recalled: set[str] | None = None) -> str:
     """new (not met), learning, learned (remembered `days`, with how = "both") or
     known (marked Known)."""
     row = conn.execute(
@@ -196,8 +196,11 @@ def point_state(conn: sqlite3.Connection, point: str, how: str = "both",
             stability = float(json.loads(row[1]).get("stability") or 0)
         except (ValueError, TypeError, AttributeError):
             stability = 0.0
-        if stability >= days and point in selector.recalled_points(conn):
-            return "learned"
+        if stability >= days:
+            if recalled is None:
+                recalled = selector.recalled_points(conn)
+            if point in recalled:
+                return "learned"
     return "learning"
 
 
@@ -206,8 +209,11 @@ def all_learned(conn: sqlite3.Connection, lessons: list[Lesson], how: str = "bot
     """Every point of the lessons done is learned or Known (and some lesson is done)."""
     keys = set(done(conn))
     points = [p for lesson in lessons if lesson.key in keys for p in lesson.points]
-    return bool(points) and all(point_state(conn, p, how, days) in ("learned", "known")
-                                for p in points)
+    if not points:
+        return False
+    recalled = selector.recalled_points(conn) if how == "both" else set()
+    return all(point_state(conn, p, how, days, recalled=recalled) in ("learned", "known")
+               for p in points)
 
 
 def advice(conn: sqlite3.Connection, lessons: list[Lesson], how: str = "both",

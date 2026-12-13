@@ -180,11 +180,11 @@ def recalled_points(conn: sqlite3.Connection) -> set[str]:
     answer finished with Tab's letters shows it can be done with help; the next point
     waits for one done alone."""
     return {r[0] for r in conn.execute(
-        "SELECT DISTINCT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id "
-        "JOIN reviews r ON r.item_id=i.id WHERE i.kind='grammar' "
+        "SELECT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+        "WHERE i.kind='grammar' AND EXISTS (SELECT 1 FROM reviews r WHERE r.item_id=i.id "
         "AND r.result IN ('correct','variant') AND r.hint_used=0 "
         "AND r.mode NOT IN ('listen', 'respond', 'reply') "
-        "AND r.id > (SELECT min(r0.id) FROM reviews r0 WHERE r0.item_id=i.id)")}
+        "AND r.id > (SELECT min(r0.id) FROM reviews r0 WHERE r0.item_id=i.id))")}
 
 
 def _new_grammar(conn: sqlite3.Connection, now: datetime, mix: Mix, skip: int) -> int | None:
