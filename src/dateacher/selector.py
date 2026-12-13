@@ -212,13 +212,67 @@ def _new_grammar(conn: sqlite3.Connection, now: datetime, mix: Mix, skip: int) -
             "AND i.fsrs_state IS NULL AND i.id != ? "
             f"AND EXISTS (SELECT 1 FROM exercises e WHERE e.item_id=i.id AND {USABLE}) "
             "ORDER BY g.ord", (skip,)):
-        if allowed is not None and key in in_course and key not in allowed:
+        if key in in_course and key not in allowed:
             continue                     # the course leads: this comes with its lesson
         if not json.loads(opens_with) and not words_ready:
             continue
         if prerequisites_met.issuperset(json.loads(prereqs)):
             return item_id
     return None
+
+
+@dataclass
+class LessonDue:
+    """The grammar lesson whose turn has come. `left` of its `total` questions are still
+    to answer right; total 0: it hasn't been taken yet."""
+    lesson: object                      # grammar.course.Lesson
+    left: int = 0
+    total: int = 0
+
+
+def lesson_due(conn: sqlite3.Connection, now: datetime, mix: Mix) -> LessonDue | None:
+    """The grammar lesson to send the learner to, or None.
+
+    The course's grammar starts in its lessons (tray menu › Grammar lessons), so when a
+    new point's turn would have come here, the next lesson's has: the grammar already
+    met is answered well enough (the accuracy gate), no new grammar was met today, the
+    words are there for another point, and the point's prerequisites have each been
+    recalled without help or marked Known. A lesson taken but not done comes too, from
+    the day after, while it has questions still to answer right."""
+    from .grammar import course
+    lessons = course.load()
+    lesson = course.next_lesson(conn, lessons)
+    if lesson is None:
+        return None
+    accuracy = grammar_accuracy(conn)
+    if accuracy is not None and accuracy < mix.accuracy_gate:
+        return None
+    today = grammar_introduced_today(conn, now)
+    marks = ",".join("?" * len(lesson.points))
+    rows = {r[0]: r for r in conn.execute(
+        "SELECT g.key, i.fsrs_state, g.prereqs FROM grammar_points g JOIN items i ON "
+        f"i.kind='grammar' AND i.ref_id=g.id WHERE g.key IN ({marks}) AND g.known=0 "
+        "AND i.suspended=0", lesson.points)}
+    unmet = [key for key in lesson.points if key in rows and rows[key][1] is None]
+    if not unmet:
+        if today:
+            return None
+        asked, right = course.progress(conn, lesson)
+        left = sum(1 for q in asked if q[1] not in right)
+        return LessonDue(lesson, left, len(asked)) if left else None
+    if today >= mix.new_grammar_per_day:
+        return None
+    introduced = conn.execute(
+        "SELECT count(*) FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+        "WHERE i.kind='grammar' AND i.suspended=0 AND g.known=0 "
+        "AND i.introduced_at IS NOT NULL AND g.opens_with='[]'").fetchone()[0]
+    if words_met(conn) < mix.words_per_point * (introduced + 1):
+        return None
+    met = recalled_points(conn) | {
+        r[0] for r in conn.execute("SELECT key FROM grammar_points WHERE known=1")}
+    if not met.issuperset(json.loads(rows[unmet[0]][2])):
+        return None
+    return LessonDue(lesson)
 
 
 def steps_met(conn: sqlite3.Connection, phrases: list[str]) -> bool:

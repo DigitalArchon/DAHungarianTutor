@@ -5,11 +5,12 @@ beside the grammar questions that pop up. Each teaches a handful of syllabus poi
 a few pages (resources/grammar_course.yaml), then practises them with the points' own
 exercises.
 
-Once a lesson is done, the course leads: new points come only from lessons done, and
-the pop-up questions review those. When every point of the lessons done is learned, the
-learner is told, once, which lesson is next. Someone who never opens the course gets
-new points by themselves, as before. Points made of first steps (polite or informal,
-the reply cards) aren't in the course and keep opening by themselves.
+The course leads: a point is met in its lesson, and the questions that pop up practise
+the points met. No point of the course opens by itself. A lesson is done once every one
+of its questions has been answered right, here or as they pop up, or its points are
+marked Known. When the next lesson's turn comes (selector.lesson_due), a card among the
+usual lessons says so. Points made of first steps (polite or informal, the reply cards)
+aren't in the course and keep opening by themselves.
 
 A point is learned when marked Known (K on one of its questions, or in the course), or,
 with learning.grammar_known = "both", when it's remembered as long as a word must be to
@@ -32,7 +33,8 @@ import yaml
 from .. import db, selector
 
 DONE = "grammar_course_done"          # state: the keys of the lessons done, in order
-ADVISED = "grammar_course_advised"    # state: the lesson last suggested as next
+CARD_DAY = "grammar_lesson_card_day"  # state: the day the card for the next lesson came
+RIGHT = ("correct", "variant")        # a review's result that is a right answer
 PER_POINT = 3                         # top up to this many if there are fewer examples
 ON_THE_PAGE = 2                       # of them, asked right after the point's pages
 
@@ -151,7 +153,11 @@ def done(conn: sqlite3.Connection) -> list[str]:
 
 
 def started(conn: sqlite3.Connection) -> bool:
-    return bool(done(conn))
+    """A lesson has been taken: one of the course's points has been met."""
+    return bool(done(conn)) or conn.execute(
+        "SELECT 1 FROM reviews r JOIN items i ON i.id=r.item_id JOIN grammar_points g "
+        "ON g.id=i.ref_id WHERE i.kind='grammar' AND g.opens_with='[]' LIMIT 1"
+    ).fetchone() is not None
 
 
 def finish(conn: sqlite3.Connection, key: str) -> None:
@@ -160,18 +166,65 @@ def finish(conn: sqlite3.Connection, key: str) -> None:
         db.set_state(conn, DONE, db.dumps(keys + [key]))
 
 
+def progress(conn: sqlite3.Connection, lesson: Lesson) -> tuple[list[tuple[int, int]],
+                                                               set[int]]:
+    """(the lesson's questions, those of them answered right at least once). An answer
+    in the usual lessons counts as one here does; a dictation or a reply doesn't, which
+    is about hearing the sentence, not making the form."""
+    asked = practice(conn, lesson)
+    ids = [exercise for _, exercise in asked]
+    if not ids:
+        return asked, set()
+    marks = ",".join("?" * len(ids))
+    right = {r[0] for r in conn.execute(
+        f"SELECT DISTINCT exercise_id FROM reviews WHERE exercise_id IN ({marks}) "
+        "AND result IN (?, ?) AND mode NOT IN ('listen', 'respond', 'reply')",
+        (*ids, *RIGHT))}
+    return asked, right
+
+
+def missed(conn: sqlite3.Connection, lesson: Lesson) -> list[tuple[int, int]]:
+    """The lesson's questions still to answer right, in the order they're asked."""
+    asked, right = progress(conn, lesson)
+    return [q for q in asked if q[1] not in right]
+
+
+def update_done(conn: sqlite3.Connection, lessons: list[Lesson]) -> list[str]:
+    """Lessons whose every question has now been answered right join the lessons done,
+    and stay there (a question added to one later doesn't undo it). Returns their keys."""
+    keys = done(conn)
+    new = []
+    for lesson in lessons:
+        if lesson.key in keys:
+            continue
+        asked, right = progress(conn, lesson)
+        if asked and all(q[1] in right for q in asked):
+            new.append(lesson.key)
+    if new:
+        db.set_state(conn, DONE, db.dumps(keys + new))
+    return new
+
+
+def passed(conn: sqlite3.Connection, lessons: list[Lesson]) -> set[str]:
+    """The lessons done: every question answered right (update_done keeps those), or
+    every point marked Known, for as long as it is."""
+    known = {r[0] for r in conn.execute("SELECT key FROM grammar_points WHERE known=1")}
+    return set(done(conn)) | {lesson.key for lesson in lessons
+                              if lesson.points and set(lesson.points) <= known}
+
+
 def next_lesson(conn: sqlite3.Connection, lessons: list[Lesson]) -> Lesson | None:
-    keys = set(done(conn))
+    keys = passed(conn, lessons)
     return next((lesson for lesson in lessons if lesson.key not in keys), None)
 
 
-def open_points(conn: sqlite3.Connection, lessons: list[Lesson] | None = None) -> set[str] | None:
-    """The course's points that may open in the pop-up lessons: those of lessons done,
-    once the course is started; None (no limit) before."""
-    keys = set(done(conn))
-    if not keys:
-        return None
-    return {p for lesson in (lessons or load()) if lesson.key in keys for p in lesson.points}
+def open_points(conn: sqlite3.Connection, lessons: list[Lesson] | None = None) -> set[str]:
+    """The course's points that may open in the pop-up lessons: those of lessons done.
+    (Their points have all been met in the lesson, so in practice none is left to open:
+    the course's grammar starts in its lessons.)"""
+    lessons = lessons or load()
+    keys = passed(conn, lessons)
+    return {p for lesson in lessons if lesson.key in keys for p in lesson.points}
 
 
 def set_known(conn: sqlite3.Connection, point: str, known: bool) -> None:
@@ -207,32 +260,6 @@ def point_state(conn: sqlite3.Connection, point: str, how: str = "both",
             if point in recalled:
                 return "learned"
     return "learning"
-
-
-def all_learned(conn: sqlite3.Connection, lessons: list[Lesson], how: str = "both",
-                days: float = 7.0) -> bool:
-    """Every point of the lessons done is learned or Known (and some lesson is done)."""
-    keys = set(done(conn))
-    points = [p for lesson in lessons if lesson.key in keys for p in lesson.points]
-    if not points:
-        return False
-    recalled = selector.recalled_points(conn) if how == "both" else set()
-    return all(point_state(conn, p, how, days, recalled=recalled) in ("learned", "known")
-               for p in points)
-
-
-def advice(conn: sqlite3.Connection, lessons: list[Lesson], how: str = "both",
-           days: float = 7.0) -> str:
-    """Once for each next lesson, when everything done is learned: what to do next."""
-    nxt = next_lesson(conn, lessons)
-    if nxt is None or not all_learned(conn, lessons, how, days):
-        return ""
-    if db.get_state(conn, ADVISED) == nxt.key:
-        return ""
-    db.set_state(conn, ADVISED, nxt.key)
-    return (f"You've learned the grammar from your lessons so far. New grammar questions "
-            f"come with the next lesson: {nxt.number}. {nxt.title} (tray menu › Grammar "
-            "lessons).")
 
 
 def item_for(conn: sqlite3.Connection, point: str) -> int | None:
@@ -297,6 +324,6 @@ def practice_plan(conn: sqlite3.Connection, lesson: Lesson, per_point: int | Non
 
 
 __all__ = ["Lesson", "Page", "Example", "load", "done", "started", "finish", "next_lesson",
-           "open_points", "set_known", "is_known", "point_state", "all_learned", "advice",
-           "practice", "practice_plan",
+           "open_points", "set_known", "is_known", "point_state", "progress", "missed",
+           "update_done", "passed", "practice", "practice_plan",
            "course_points", "item_for"]

@@ -101,6 +101,7 @@ class LessonWindow(QWidget):
     explain_requested = Signal()  # the AI's fuller explanation, after answering
     ask_requested = Signal()      # a question about the card, in a short chat with the AI
     next_requested = Signal()     # another lesson now (what's owed first)
+    lesson_requested = Signal()   # the grammar lesson its card names, opened now
 
     def __init__(self, position: str = "bottom-right"):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
@@ -269,6 +270,11 @@ class LessonWindow(QWidget):
 
         self.got_it = QPushButton("Got it", objectName="primary")
         self.got_it.clicked.connect(self.finished)
+        # Only on the card that says which grammar lesson is next.
+        self.lesson_button = QPushButton("Open the lesson")
+        self.lesson_button.setToolTip("Open this grammar lesson now (L)")
+        self.lesson_button.clicked.connect(self.lesson_requested)
+        self.lesson_button.hide()
         self.next_button = QPushButton("Next")
         self.next_button.clicked.connect(self._next)
         self.more_button = QPushButton("More")
@@ -308,8 +314,8 @@ class LessonWindow(QWidget):
         # Two rows: seven buttons on one were cut short ("ems wron", "lark Know"). What
         # comes next first; then asking, flagging and Known.
         second = QHBoxLayout()
-        for row, group in ((buttons, (self.got_it, self.next_button, self.more_button,
-                                      self.explain_button)),
+        for row, group in ((buttons, (self.lesson_button, self.got_it, self.next_button,
+                                      self.more_button, self.explain_button)),
                            (second, (self.ask_button, self.flag_button, self.known_button))):
             for b in group:
                 b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -430,6 +436,11 @@ class LessonWindow(QWidget):
         self.letters.setVisible(not lesson.display_only and not lesson.english_answer)
         # Nothing to not know when the answer is already on show.
         self.dont_know_button.setVisible(not lesson.display_only and lesson.mode != "new")
+        # The card for the next grammar lesson: its button, and nothing to explain or ask.
+        card = lesson.mode == lessons.LESSON_CARD
+        self.lesson_button.setVisible(card)
+        self.explain_button.setVisible(not card)
+        self.ask_button.setVisible(not card)
         self.ask_bar.setVisible(not self.letters.isHidden()
                                 or not self.dont_know_button.isHidden())
         self._set_keys(asking=True)
@@ -830,6 +841,8 @@ class LessonWindow(QWidget):
             self.finished.emit()
         elif key == Qt.Key.Key_N:
             self._next()
+        elif key == Qt.Key.Key_L and self.lesson_button.isVisible():
+            self.lesson_requested.emit()
         elif key == Qt.Key.Key_M:
             self._toggle_more()
         elif key == Qt.Key.Key_E:
@@ -953,6 +966,9 @@ class LessonWindow(QWidget):
         else:
             keys = "[Enter] got it  "
             keys += f"[N] next ({self.owed} due)  " if self.owed else "[N] next  "
+            if self.lesson and self.lesson.mode == lessons.LESSON_CARD:
+                self.keys.setText("[L] open the lesson  " + keys.rstrip())
+                return
             if self.more_button.isEnabled():
                 keys += "[M] more  "
             keys += {"shown": "[E] hide explanation", "hidden": "[E] show explanation",

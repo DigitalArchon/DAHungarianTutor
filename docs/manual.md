@@ -375,9 +375,9 @@ taskbar and Alt+Tab, while DAHungarianTutor runs.
 
 ![A grammar lesson's page: the 14 lessons listed on the left, lesson 4 open on its first page, In: -ban / -ben, with its explanation and three example sentences, and a button Try a few questions](screenshots/grammar-page.png)
 
-The grammar questions that pop up are short. When they don't make sense yet,
-**Grammar lessons…** in the tray menu teaches the grammar behind them, in 14
-lessons of a few points each:
+Grammar is taught in lessons of its own: **Grammar lessons…** in the tray menu,
+14 lessons of a few points each. The lessons that pop up then practise what
+you've met there, a question at a time, among your words:
 
 1. endings, and the vowels they match;
 2. verbs: who does it, and "to be";
@@ -400,11 +400,18 @@ fresh; the remaining questions follow the last page. The lessons work offline.
 
 ![A question in the grammar lesson: A ___ vagyok., with the instruction to put ház (house) in the blank with the ending for 'in', and a box to type the answer](screenshots/grammar-question.png)
 
-- A lesson you've done brings its points into your usual lessons, which then
-  review them.
-- Once you've done one lesson, new grammar comes only from lessons you've done.
-  When everything from them is learned, you're told, once, which lesson is next.
-  (If you never open Grammar lessons, new points come by themselves.)
+- New grammar starts only here. A lesson you've taken brings its points into
+  your usual lessons, which then practise them. Words keep coming as before.
+- A lesson is **done** when you've answered every one of its questions right, or
+  marked its grammar Known. A question you miss can be tried again at once
+  (**Try the missed questions**), or left: it comes up in your usual lessons, and
+  a right answer there counts too.
+- When it's time for the next lesson, a card among your usual lessons says so,
+  with a button that opens it. It comes once a day at most, when you've met
+  enough words for more grammar and have recalled what the lesson builds on. If
+  a lesson you took still has questions to answer right, the card says how many.
+- If you know a lesson's grammar already, **Mark all Known** on its first page
+  marks every point, and the lesson counts as done.
 - **K** on a grammar question marks its point Known, so it isn't asked again,
   and the points that build on it can open.
   Settings › Learning says whether a point also counts as learned once you've
@@ -467,8 +474,8 @@ Before you ever see an exercise the AI wrote:
    endings you've learned so far. A word you know is one marked Known, or one
    you've remembered as long as Settings › Learning says (7 days at first). It
    starts once you know 5 words (the commonest, like *van*, *megy* and *jön*,
-   are always free). A new grammar point opens only once you've met ten words
-   for each point already open, so a beginner meets words first.
+   are always free). The next grammar lesson's turn comes only once you've met
+   ten words for each point already open, so a beginner meets words first.
 2. **Automatic checks**: the blank filled with the answer must rebuild the
    sentence, and every word must be built on a word you know. Only a gap
    exercise may have a new word, and only the word in brackets, shown with its
@@ -984,10 +991,11 @@ From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`
   imported one after the other, words from the second can get the first one's
   recording. A `.colpkg` (the whole collection) or AnkiConnect doesn't have this
   problem.
-- **Grammar comes slowly at first.** Exercises use only words you've met, and a
-  new grammar point waits for ten words met per point open, so someone starting
-  from nothing meets words for the first few days. The grammar lessons are the
-  quicker way in. Settings › Learning changes both.
+- **Grammar comes slowly at first.** Exercises use only words you've met, and
+  the card for the next grammar lesson waits for ten words met per point open,
+  so someone starting from nothing meets words for the first few days. You can
+  take a grammar lesson sooner from the tray menu. Settings › Learning changes
+  the number of words.
 - **A home folder on a network share that stops answering stops the windows.**
   The word list is read and written on the same thread that runs the windows. On
   a local disk that takes a few milliseconds, but if your home folder is on a

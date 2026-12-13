@@ -6,6 +6,21 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## Unreleased
 
+- New grammar now starts only in the grammar lessons (tray menu › Grammar
+  lessons). The lessons that pop up practise what you've met there; they no
+  longer open a new grammar point by themselves with the lesson's pages
+  squeezed into one card. The greeting and reply cards still open on their own.
+- A card among your usual lessons tells you when it's time for the next
+  grammar lesson, with a button that opens it: once a day at most, when you've
+  met enough words and recalled what the lesson builds on. It replaces the
+  one-time message.
+- A grammar lesson is done when you've answered every one of its questions
+  right, or marked its grammar Known. Before, reading it and answering, right
+  or wrong, finished it. Missed questions can be tried again at once, or left
+  to come up in your usual lessons, where a right answer counts too. Lessons
+  you had already finished stay done.
+- **Mark all Known** on a grammar lesson's first page marks every point of the
+  lesson.
 - The 14 grammar lessons now include 197 offline exercises. Each point opens
   with questions on fresh examples. The first lesson uses short sentences
   and practises all three endings for going up to someone or something.

@@ -29,13 +29,15 @@ from .grammar import feedback
 from .tts import cache as tts_cache
 
 REPLAY_REPLY = " Press Ctrl+Space to listen again."
+LESSON_CARD = "grammar_lesson"      # the mode of the card that says which lesson is next
 
 
 @dataclass
 class Lesson:
     item_id: int
     vocab_id: int | None
-    mode: str                   # new | read | hu_en | en_hu | grammar | listen | phrase | question
+    # new | read | hu_en | en_hu | grammar | listen | phrase | question | grammar_lesson
+    mode: str
     prompt: str
     instruction: str
     tag: str                    # shown top right, e.g. "HU → EN · noun"
@@ -96,7 +98,7 @@ class Lesson:
 
     @property
     def display_only(self) -> bool:
-        return self.mode in ("phrase", "read", "preview")
+        return self.mode in ("phrase", "read", "preview", LESSON_CARD)
 
     def filled_prompt(self, result: Grade) -> str:
         """Show the whole word in place, even when only the ending was typed."""
@@ -890,6 +892,35 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
                   hu=v["hu"], en=v["en"], explanation=v["note"] or "",
                   more=more, more_audio=more_audio, more_unsure=more_unsure, audio=audio,
                   unsure_audio=unsure(conn, audio), images=json.loads(v["images"]))
+
+
+def build_lesson_card(number: int, title: str, left: int = 0, total: int = 0,
+                      first: bool = False) -> Lesson:
+    """The card that sends the learner to a grammar lesson (selector.lesson_due): nothing
+    to answer. `left` of its `total` questions are still to answer right (total 0: it
+    hasn't been taken); `first`: no grammar lesson has been taken at all."""
+    if total:
+        instruction = "A grammar lesson to finish"
+        said = (f"{left} of its {total} questions are still to answer right. They'll come "
+                "up here too, and count" if left != 1 else
+                f"1 of its {total} questions is still to answer right. It'll come up here "
+                "too, and counts") + ("; or try them now. " if left != 1 else
+                                      "; or try it now. ")
+        said += "The next lesson's grammar waits until this one is done."
+    elif first:
+        instruction = "Time for your first grammar lesson"
+        said = ("Grammar is taught in lessons of its own: a few pages to read, then "
+                "questions on them. Once you've taken one, its grammar comes up here among "
+                "your words.")
+    else:
+        instruction = "Time for your next grammar lesson"
+        said = ("You've practised the grammar from the lessons you've taken. New grammar "
+                "comes with the next one: a few pages to read, then questions on them.")
+    return Lesson(item_id=0, vocab_id=None, mode=LESSON_CARD,
+                  prompt=f"Grammar lesson {number}: {title}", instruction=instruction,
+                  tag="grammar lessons", accepted=[], english_answer=False, hu="", en=said,
+                  explanation="Open it with the button below, or from the tray menu: Grammar "
+                              "lessons. Your word lessons carry on either way.")
 
 
 def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:

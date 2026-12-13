@@ -170,6 +170,14 @@ def conn(tmp_path):
     c.close()
 
 
+def lessons_done(conn) -> None:
+    """As for a learner who has done every grammar lesson. The course's grammar starts in
+    its lessons, so a point opens by itself only when its lesson is done (one added to a
+    lesson since, say): the tests of how a point opens start from here."""
+    from dateacher.grammar import course
+    db.set_state(conn, course.DONE, db.dumps([lesson.key for lesson in course.load()]))
+
+
 def close_controller(c) -> None:
     """A test's Controller, finished with: deleted before its database closes, so its
     timers and connections go with it and nothing of it runs in a later test (a desktop

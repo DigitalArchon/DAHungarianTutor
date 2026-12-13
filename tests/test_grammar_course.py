@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The grammar course (grammar/course.py, gui/grammar_window.py): lessons the learner
-chooses, a handful of points each, taught in pages and then practised. Once one is done
-the course leads: new points come only from lessons done, the pop-ups review them, and
-when everything done is learned the next lesson is suggested, once."""
+chooses, a handful of points each, taught in pages and then practised. The course
+leads: its grammar starts in its lessons, the pop-ups practise what's been met, and a
+lesson is done once every question has been answered right or its grammar marked Known."""
 import json
 import re
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from PySide6.QtCore import Qt
@@ -78,11 +78,62 @@ def test_later_examples_wait_for_their_page_even_when_an_early_one_is_flagged(sy
     assert lessons.build(synced, item, exercise_id=left[0][1]).answer_first == "liftben"
 
 
-def test_before_the_course_points_open_by_themselves(synced):
-    _words(synced)
+def test_the_courses_grammar_starts_in_its_lessons_not_by_itself(synced):
+    """A point used to open by itself, its lesson's pages squeezed into the first card,
+    for a learner who hadn't taken a grammar lesson. Now the lesson's turn comes."""
     mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0)
-    c = selector.next_item(synced, NOW, mix)
-    assert c.item_id == course.item_for(synced, "vowel_harmony") and c.new
+    assert selector.lesson_due(synced, NOW, mix) is None             # no words met yet
+    _words(synced)
+    assert selector.next_item(synced, NOW, mix) is None               # nothing opens here
+    due = selector.lesson_due(synced, NOW, mix)
+    assert due.lesson == course.load()[0] and (due.left, due.total) == (0, 0)
+
+
+def test_a_lesson_is_done_when_every_question_has_been_answered_right(synced):
+    lessons_ = course.load()
+    first, second = lessons_[:2]
+    questions = course.practice(synced, first)
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0, new_grammar_per_day=9)
+    _words(synced)
+    for item, eid in questions[:-1]:
+        _answer(synced, item, eid)
+    slow = questions[-1]
+    _answer(synced, *slow, text="tanárnőhoz")                         # the last one missed
+    asked, right = course.progress(synced, first)
+    assert asked == questions and len(right) == len(questions) - 1
+    assert course.missed(synced, first) == [slow]
+    assert course.update_done(synced, lessons_) == [] and not course.done(synced)
+    assert course.next_lesson(synced, lessons_) == first
+    # Taken today: no card yet. From tomorrow it says what's left of the lesson.
+    assert selector.lesson_due(synced, db.now(), mix) is None
+    tomorrow = db.now() + timedelta(days=1)
+    due = selector.lesson_due(synced, tomorrow, mix)
+    assert due.lesson == first and (due.left, due.total) == (1, len(questions))
+    # Hearing the sentence and typing it isn't answering the question.
+    heard = lessons.build(synced, slow[0], exercise_id=slow[1])
+    heard.shown_at, heard.mode = db.now(), "listen"
+    lessons.record(synced, heard, heard.hu, srs.make_scheduler(fuzz=False))
+    assert course.missed(synced, first) == [slow]
+    # Answered right, as it would be in a lesson that pops up: that counts.
+    _answer(synced, *slow)
+    assert course.update_done(synced, lessons_) == [first.key]
+    assert course.done(synced) == [first.key] and course.passed(synced, lessons_) == {first.key}
+    assert course.next_lesson(synced, lessons_) == second
+    assert course.update_done(synced, lessons_) == []                 # once
+    assert selector.lesson_due(synced, tomorrow, mix).lesson == second
+
+
+def test_a_lesson_whose_grammar_is_all_known_counts_as_done(synced):
+    lessons_ = course.load()
+    second = lessons_[1]                       # the present tense, and to be
+    course.set_known(synced, "present_indefinite", True)
+    assert second.key not in course.passed(synced, lessons_)
+    course.set_known(synced, "van_nincs", True)
+    assert second.key in course.passed(synced, lessons_) and not course.done(synced)
+    assert {"present_indefinite", "van_nincs"} <= course.open_points(synced, lessons_)
+    course.set_known(synced, "van_nincs", False)                      # for as long as it is
+    assert second.key not in course.passed(synced, lessons_)
+    assert course.open_points(synced, lessons_) == set()
 
 
 def test_once_started_new_points_come_only_from_lessons_done(synced):
@@ -103,23 +154,19 @@ def test_once_started_new_points_come_only_from_lessons_done(synced):
         synced, "present_indefinite")
 
 
-def test_a_known_point_isnt_asked_and_the_next_lesson_is_suggested_once(synced):
+def test_a_known_point_isnt_asked_but_can_be_practised(synced):
     first = course.load()[0]
     for item, eid in course.practice(synced, first):
         _answer(synced, item, eid)
     course.finish(synced, first.key)
     item = course.item_for(synced, "vowel_harmony")
     assert course.point_state(synced, "vowel_harmony") == "learning"
-    assert course.advice(synced, course.load()) == ""
     course.set_known(synced, "vowel_harmony", True)
     assert course.point_state(synced, "vowel_harmony") == "known"
     synced.execute("UPDATE items SET due_at='2000-01-01T00:00:00+00:00' WHERE id=?", (item,))
     mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0)
     assert all(c is None or c.item_id != item
                for c in [selector.next_item(synced, NOW, mix) for _ in range(5)])
-    said = course.advice(synced, course.load())
-    assert "2. Verbs" in said and "Grammar lessons" in said
-    assert course.advice(synced, course.load()) == ""                # once
     # The course can still practise it.
     assert course.practice(synced, first)
 
@@ -145,24 +192,26 @@ def test_learned_by_answers_counts_unless_only_known_counts(synced):
     synced.execute("UPDATE items SET fsrs_state=? WHERE id=?",
                    (json.dumps({"stability": 30.0}), item))
     assert course.point_state(synced, "vowel_harmony", "both", 7) == "learned"
-    assert course.all_learned(synced, course.load(), "both", 7)
     assert course.point_state(synced, "vowel_harmony", "button", 7) == "learning"
-    assert not course.all_learned(synced, course.load(), "button", 7)
 
 
-def test_known_without_a_review_opens_the_next_point_and_undo_restores_the_gate(synced):
+def test_known_without_a_review_brings_the_next_lesson_and_undo_restores_the_gate(synced):
     _words(synced, 10)
     mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0)
     first = course.item_for(synced, "vowel_harmony")
     second = course.item_for(synced, "present_indefinite")
     course.set_known(synced, "vowel_harmony", True)
-    assert selector.next_item(synced, NOW, mix).item_id == second
+    # Lesson 1's only point is Known: lesson 2's turn has come. Its grammar still
+    # starts there, not in a lesson that pops up.
+    assert selector.next_item(synced, NOW, mix) is None
+    assert selector.lesson_due(synced, NOW, mix).lesson.number == 2
     assert factory.next_new_points(synced, 1) == [second]
     point = syllabus.point_for_item(synced, second)
     done, _ = generator.learned_grammar(synced, point)
     assert syllabus.point_for_item(synced, first).title in done
     course.set_known(synced, "vowel_harmony", False)
-    assert selector.next_item(synced, NOW, mix).item_id == first
+    assert selector.next_item(synced, NOW, mix) is None
+    assert selector.lesson_due(synced, NOW, mix).lesson.number == 1
     assert factory.next_new_points(synced, 1) == [first]
 
 
@@ -239,6 +288,68 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
     w.next_button.click()
     assert w.list.currentRow() == 1 and not w.how.isVisible()
     assert "(done)" in w.list.item(0).text() and "(next)" in w.list.item(1).text()
+
+
+def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(window, synced):
+    """Reading a lesson and answering its questions, right or wrong, used to finish it.
+    It's done when every question has been answered right: the missed ones can be tried
+    again at once, and nothing else is asked again."""
+    w = window
+    w.practise_button.click()
+    asked = len(w.questions)
+    slow = w.questions[3]
+    while w.current:
+        missed = w.questions[w.question] == slow
+        w.answer.setText("nem tudom" if missed else w.current.answer_first)
+        w._enter()
+        w._enter()
+    assert w.stack.currentIndex() == 3 and not course.done(synced)
+    assert w.summary_title.text() == "Lesson 1: not done yet"
+    assert f"You answered {asked - 1} of {asked} right" in w.summary_text.text()
+    assert "1 question is still to answer right before the lesson is done" in \
+        w.summary_text.text()
+    assert "mark it Known" in w.summary_text.text()
+    assert w.missed_button.isVisible() and not w.next_button.isVisible()
+    w.refresh()                                              # back to the lessons
+    assert "(next)" in w.list.item(0).text() and "(done)" not in w.list.item(0).text()
+    assert f"1 of its {asked} questions is still to answer right" in w.status.text()
+    # From the lesson's first page too: its questions are now the missed ones.
+    assert w.practise_button.text() == "The missed questions"
+    w.practise_button.click()
+    assert w.questions == [slow] and w.stack.currentIndex() == 2
+    w._leave_practice()
+    w._summary()
+    w.missed_button.click()
+    assert w.questions == [slow] and w.stack.currentIndex() == 2
+    w.answer.setText(w.current.answer_first)
+    w._enter()
+    w._enter()
+    assert w.summary_title.text() == "Lesson 1 done" and course.done(synced) == [w.lesson.key]
+    assert not w.missed_button.isVisible() and "Lesson 2" in w.next_button.text()
+    w.refresh()
+    assert "(done)" in w.list.item(0).text() and "(next)" in w.list.item(1).text()
+    w.list.setCurrentRow(0)
+    assert w.practise_button.text() == "Just the questions"
+
+
+def test_a_lesson_can_be_marked_known_whole(window, synced):
+    w = window
+    w.list.setCurrentRow(1)                                  # two points: verbs, to be
+    assert w.all_known_button.text() == "Mark all Known"
+    w.all_known_button.click()
+    assert course.is_known(synced, "present_indefinite") and course.is_known(synced, "van_nincs")
+    assert w.list.currentRow() == 1 and "(done)" in w.list.item(1).text()
+    assert w.all_known_button.text() == "Undo all Known" and w.status.text().startswith("Done.")
+    assert all("(Known)" in w.points.item(n).text() for n in range(w.points.count()))
+    assert not course.done(synced)                           # Known, not answered
+    w.all_known_button.click()
+    assert not course.is_known(synced, "present_indefinite")
+    assert "(done)" not in w.list.item(1).text()
+    assert w.all_known_button.text() == "Mark all Known"
+    # One point marked by itself doesn't finish a lesson of two.
+    w.points.setCurrentRow(0)
+    w.known_button.click()
+    assert "(done)" not in w.list.item(1).text() and w.all_known_button.text() == "Mark all Known"
 
 
 def test_just_the_questions_teaches_each_new_point_before_asking(window):
@@ -331,7 +442,7 @@ def test_completion_can_be_saved_again_without_repeating_the_questions(window, s
         raise sqlite3.OperationalError("busy")
 
     with monkeypatch.context() as patch:
-        patch.setattr(course, "finish", busy)
+        patch.setattr(course, "update_done", busy)
         while w.current:
             w.answer.setText(w.current.answer_first)
             w._enter()

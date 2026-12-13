@@ -161,7 +161,6 @@ class Controller(QObject):
         self.close_on_arrival: set[int] = set()  # notifications to close once their id comes
         self.factory_status = ""
         self.syllabus_problem = ""
-        self.check_course_advice = True  # includes progress made before a restart
         # When each study window was last shown, focused or left (time.monotonic()), and
         # how long after that it still holds timed lessons back.
         # Held weakly: a window deleted since (a replaced Ask window) isn't kept for this.
@@ -169,7 +168,6 @@ class Controller(QObject):
             weakref.WeakKeyDictionary()
         self.study_idle_seconds = STUDY_IDLE_SECONDS
         self.was_occupied = False
-        self.advice_recheck_at: datetime | None = None  # fullscreen or DND: look again then
         self._sync_syllabus()
         self.graded.connect(self._graded)
         self.explained.connect(self._explained)
@@ -236,6 +234,7 @@ class Controller(QObject):
         w.ask_requested.connect(self._ask)
         self.ask_window = None
         w.next_requested.connect(self._next)
+        w.lesson_requested.connect(self._open_lesson)
         w.self_marked.connect(self._self_marked)
         w.retry_save.connect(lambda: self.unsaved and self._finish(*self.unsaved))
 
@@ -553,10 +552,6 @@ class Controller(QObject):
             if self.recheck_at and now < self.recheck_at:
                 return                       # locked or away a moment ago: not every tick
             self._check("due")
-        elif (self.check_course_advice
-              and trigger.in_active_hours(now, self.cfg.schedule.active_hours)
-              and not (self.advice_recheck_at and now < self.advice_recheck_at)):
-            self._check("advice")              # said only when a lesson could pop up
 
     def _check(self, purpose: str) -> None:
         # Set first: the answer may come before check() returns.
@@ -583,13 +578,6 @@ class Controller(QObject):
             if action == "show" and self.notified:
                 log.info("an unanswered notification becomes the window")
                 self._present(self._take_notified(), unbidden=True)
-            return
-        if purpose == "advice":
-            if action == "show":
-                self.advice_recheck_at = None
-                self._course_advice()
-            else:
-                self.advice_recheck_at = now_local() + WAIT_RECHECK
             return
         if purpose != "due":
             return
@@ -704,6 +692,9 @@ class Controller(QObject):
                                lr.new_point_accuracy_gate, lr.course_ratio,
                                lr.new_sentences_per_day, lr.words_per_grammar_point,
                                lr.early_grammar_per_day)
+            card = self._lesson_card(mix)
+            if card is not None:
+                return card
             choice = selector.next_item(self.conn, db.now(), mix, exclude=self.last_item,
                                         rng=self.rng)
             if choice is None:
@@ -724,6 +715,31 @@ class Controller(QObject):
         except sqlite3.OperationalError as exc:
             log.info("no lesson now: %s", exc)
             return None
+
+    def _lesson_card(self, mix: selector.Mix) -> lessons.Lesson | None:
+        """The card that says which grammar lesson is next, when its turn has come
+        (selector.lesson_due): once a day at most, among the usual lessons. New grammar
+        starts in the grammar lessons, so this is how the learner hears it's time."""
+        day = phrase.today(now_local())
+        if mix.grammar_ratio <= 0 or self._state(grammar_course.CARD_DAY) == day:
+            return None                          # no grammar wanted, or said today
+        course = grammar_course.load()
+        grammar_course.update_done(self.conn, course)
+        due = selector.lesson_due(self.conn, db.now(), mix)
+        if due is None:
+            return None
+        db.set_state(self.conn, grammar_course.CARD_DAY, day)
+        return lessons.build_lesson_card(due.lesson.number, due.lesson.title, due.left,
+                                         due.total,
+                                         first=not grammar_course.started(self.conn))
+
+    def _open_lesson(self) -> None:
+        """The card's button: its grammar lesson, in the grammar lessons window."""
+        if self.lesson is None or self.lesson.mode != lessons.LESSON_CARD:
+            return
+        self._end_session()
+        self.show_grammar()
+        self.grammar_window.show_next()
 
     def _present(self, lesson: lessons.Lesson, unbidden: bool = False) -> None:
         """Show the lesson. `unbidden`: it pops up by itself (its time came), not asked
@@ -779,7 +795,9 @@ class Controller(QObject):
             return 0
 
     def _notify(self, lesson: lessons.Lesson) -> None:
-        if lesson.mode in ("new", "read"):
+        if lesson.mode == lessons.LESSON_CARD:
+            body = lesson.prompt
+        elif lesson.mode in ("new", "read"):
             body = f"New {'word' if lesson.vocab_id else 'sentence'}: {lesson.prompt}"
         elif lesson.mode == "en_hu":
             body = f"In Hungarian: {lesson.prompt}"
@@ -856,6 +874,8 @@ class Controller(QObject):
 
     def _owe(self, lesson: lessons.Lesson) -> None:
         """Snooze: into the debt, and back in snooze_minutes."""
+        if lesson.mode == lessons.LESSON_CARD:
+            return                               # said for today: nothing is owed
         try:
             debt.add(self.conn, lesson.item_id, lesson.mode in ("new", "read"),
                      self.cfg.schedule.debt_cap, exercise=lesson.exercise_id,
@@ -1133,26 +1153,10 @@ class Controller(QObject):
         if self.cfg.ui.autoplay_audio:
             self.audio.replay()                 # the speaker heard before the answer
         self._update_tooltip()
-        if self.lesson.point:
-            self.check_course_advice = True
         # Also explain after Enter saves a missed answer on the second try.
         if model == "dont_know" and roles.available(self.cfg.ai, "explainer",
                                                     ai_keys.peek) is not False:
             self._explain()
-
-    def _course_advice(self) -> None:
-        """Everything from the grammar lessons done is learned: say, once, which is next
-        (new grammar comes with it once the course is started)."""
-        lr = self.cfg.learning
-        try:
-            message = grammar_course.advice(self.conn, grammar_course.load(),
-                                            lr.grammar_known, lr.known_vocab_stability_days)
-        except (sqlite3.OperationalError, OSError, ValueError) as exc:
-            log.info("grammar course: %s", exc)
-            return
-        self.check_course_advice = False
-        if message:
-            self.notice(message, 15)
 
     def _dont_know(self) -> None:
         """The answer, counted as missed, and the AI's explanation of it."""
@@ -1162,7 +1166,7 @@ class Controller(QObject):
 
     def _explain(self) -> None:
         lesson = self.lesson
-        if lesson is None or not self.window.answered:
+        if lesson is None or not self.window.answered or lesson.mode == lessons.LESSON_CARD:
             return
         try:
             key = explain.key_for(self.conn, lesson)
@@ -1205,7 +1209,7 @@ class Controller(QObject):
         """Q: a short chat with the AI about this card (gui/ask_window.py); one at a time,
         and nothing of it kept."""
         lesson = self.lesson
-        if lesson is None or not self.window.answered:
+        if lesson is None or not self.window.answered or lesson.mode == lessons.LESSON_CARD:
             return
         from .. import ask
         from .ask_window import AskWindow
@@ -1299,8 +1303,6 @@ class Controller(QObject):
             self.window.show_known_failed()
             return
         self.window.show_known(known)
-        if lesson.point:
-            self.check_course_advice = True
         if self.word_list and self.word_list.isVisible():
             self.word_list.refresh()
         self._update_tooltip()

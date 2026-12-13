@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from conftest import magyarok
+from conftest import lessons_done, magyarok
 from dateacher import db, lessons, selector, srs
 from dateacher.ai.client import Reply
 from dateacher.anki import importer
@@ -30,6 +30,7 @@ def seed(conn, tmp_path, known=False):
         # Exercises are built from words the learner knows (and wait for them).
         conn.execute("UPDATE vocab SET known=1")
     syllabus.sync(conn, syllabus.load())
+    lessons_done(conn)              # so a point may open by itself: see the helper
 
 
 def cloze(**over):

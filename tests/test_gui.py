@@ -11,7 +11,7 @@ import pytest
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
 
-from conftest import close_controller, core100, easy, magyarok
+from conftest import close_controller, core100, easy, lessons_done, magyarok
 from dateacher import config, db, debt, lessons, selector, srs
 from dateacher.anki import importer
 from dateacher.desktop import probe
@@ -710,6 +710,7 @@ def test_grammar_lesson_in_the_window(ctl, qtbot):
     ctl.conn.execute("INSERT INTO exercises(item_id, type, payload, status, created_at) "
                      "VALUES(?, 'cloze_suffix', ?, 'ready', '2026-12-04T00:00:00+00:00')",
                      (item, json.dumps(payload)))
+    lessons_done(ctl.conn)                      # its lesson done: it may open by itself
     ctl.cfg.learning.grammar_ratio = 1.0
     ctl.cfg.learning.new_words_per_day = 0
     for n in range(10):                         # a first point once ten words are known
@@ -1665,12 +1666,8 @@ def test_a_new_words_compare_word_comes_after_it_and_is_no_speaker(ctl, qtbot, m
     assert ctl.audio.files == ["sok.wav"] and "Settings › Audio" in w.speaker.text()
 
 
-def test_k_on_a_grammar_question_marks_its_point_known_and_suggests_the_next(ctl, qtbot,
-                                                                            monkeypatch):
+def test_k_on_a_grammar_question_marks_its_point_known(ctl, qtbot):
     from dateacher.grammar import course, syllabus
-    activity = probe.Activity()                  # the desktop checks answer at once
-    monkeypatch.setattr(ctl.desktop, "check",
-                        lambda: ctl.desktop.checked.emit(activity) or True)
     points = syllabus.load()
     syllabus.sync(ctl.conn, points)
     syllabus.sync_examples(ctl.conn, points)
@@ -1682,32 +1679,87 @@ def test_k_on_a_grammar_question_marks_its_point_known_and_suggests_the_next(ctl
     w._enter()
     assert w.known_button.isVisible() and "[K] mark Known" in w.keys.text()
     assert "grammar point" in w.known_button.toolTip()
+    assert not w.lesson_button.isVisible()                   # only on the lesson's card
     qtbot.keyClick(w, Qt.Key.Key_K)
     assert course.point_state(ctl.conn, "vowel_harmony") == "known"
-    ctl.cfg.schedule.active_hours = "00:00-00:00"
-    ctl._tick()
-    assert "next lesson:" not in ctl.last_notice
     qtbot.keyClick(w, Qt.Key.Key_K)                          # undone
     assert course.point_state(ctl.conn, "vowel_harmony") == "learning"
-    qtbot.keyClick(w, Qt.Key.Key_K)
-    ctl.show_grammar()
-    ctl._finished()
-    ctl._tick()
-    assert "next lesson:" not in ctl.last_notice            # another study window is open
-    ctl.pause("indefinitely")
-    ctl.grammar_window.close()
-    ctl._tick()
-    assert "next lesson:" not in ctl.last_notice
-    ctl.resume()
-    activity.fullscreen = True                   # a film: the advice waits
-    ctl._tick()
-    assert "next lesson:" not in ctl.last_notice
-    ctl._tick()                                  # and isn't asked about at every tick
-    assert ctl.advice_recheck_at is not None
-    activity.fullscreen = False
-    ctl.advice_recheck_at -= timedelta(minutes=2)    # a while later
-    ctl._tick()
-    assert "next lesson: 2." in ctl.last_notice
+
+
+def _ready_for_grammar(c, words=10):
+    from dateacher.grammar import syllabus
+    points = syllabus.load()
+    syllabus.sync(c.conn, points)
+    syllabus.sync_examples(c.conn, points)
+    c.cfg.learning.new_words_per_day = 0
+    for n in range(words):                      # a first point once ten words are known
+        c.conn.execute("INSERT OR IGNORE INTO vocab(key, hu, en, known, created_at, "
+                       "updated_at) VALUES(?, ?, 'x', 1, 'x', 'x')", (f"szó{n}", f"szó{n}"))
+
+
+def test_a_card_says_when_the_next_grammar_lesson_is_due(ctl, qtbot):
+    """New grammar used to open by itself in the lessons that pop up. It starts in the
+    grammar lessons now, and a card among the usual lessons says when one is due: once a
+    day, with a button that opens it."""
+    from dateacher.grammar import course
+    _ready_for_grammar(ctl)
+    assert ctl.show_lesson()
+    w = ctl.window
+    assert ctl.lesson.mode == lessons.LESSON_CARD and ctl.lesson.display_only
+    assert w.prompt.text() == "Grammar lesson 1: Endings, and the vowels they match"
+    assert w.instruction.text() == "Time for your first grammar lesson"
+    assert "a few pages to read, then questions" in w.result.text()
+    assert "tray menu: Grammar lessons" in w.explain.text()
+    assert not w.answer.isVisible() and w.answered
+    assert w.lesson_button.isVisible() and w.keys.text().startswith("[L] open the lesson")
+    assert not w.explain_button.isVisible() and not w.ask_button.isVisible()
+    assert "explain" not in w.keys.text() and "[Q]" not in w.keys.text()
+    assert not w.flag_button.isEnabled() and not w.known_button.isVisible()
+    assert db.get_state(ctl.conn, course.CARD_DAY)
+    qtbot.keyClick(w, Qt.Key.Key_L)
+    assert not w.isVisible() and ctl.lesson is None
+    g = ctl.grammar_window
+    assert g.isVisible() and g.list.currentRow() == 0 and g.lesson.number == 1
+    g.close()
+    # Said for today: the usual lessons carry on, words and all.
+    assert ctl._next_lesson() is None or ctl._next_lesson().mode != lessons.LESSON_CARD
+    ctl.conn.execute("DELETE FROM state WHERE key=?", (course.CARD_DAY,))
+    card = ctl._next_lesson()
+    assert card.mode == lessons.LESSON_CARD
+    # Snoozed, it isn't owed: tomorrow's card says it again.
+    ctl._present(card)
+    ctl._snooze()
+    assert debt.count(ctl.conn) == 0 and not w.isVisible()
+
+
+def test_no_lesson_card_without_words_or_with_grammar_turned_off(ctl):
+    from dateacher.grammar import course
+    _ready_for_grammar(ctl, words=3)
+    card = ctl._next_lesson()
+    assert card is None or card.mode != lessons.LESSON_CARD      # words come first
+    assert not db.get_state(ctl.conn, course.CARD_DAY)
+    _ready_for_grammar(ctl)
+    ctl.cfg.learning.grammar_ratio = 0.0
+    card = ctl._next_lesson()
+    assert card is None or card.mode != lessons.LESSON_CARD
+    ctl.cfg.learning.grammar_ratio = 0.3
+    assert ctl._next_lesson().mode == lessons.LESSON_CARD
+
+
+def test_the_lesson_card_says_what_is_left_of_a_lesson_taken():
+    first = lessons.build_lesson_card(1, "Endings", first=True)
+    assert first.prompt == "Grammar lesson 1: Endings" and not first.accepted
+    assert first.instruction == "Time for your first grammar lesson"
+    later = lessons.build_lesson_card(2, "Verbs")
+    assert later.instruction == "Time for your next grammar lesson"
+    assert "New grammar comes with the next one" in later.en
+    left = lessons.build_lesson_card(2, "Verbs", left=3, total=23)
+    assert left.instruction == "A grammar lesson to finish"
+    assert left.en.startswith("3 of its 23 questions are still to answer right. They'll come "
+                              "up here too, and count; or try them now.")
+    one = lessons.build_lesson_card(2, "Verbs", left=1, total=23)
+    assert one.en.startswith("1 of its 23 questions is still to answer right. It'll come up "
+                             "here too, and counts; or try it now.")
 
 
 def test_after_switching_to_mai_another_speaker_still_reaches_imre(ctl, qtbot, monkeypatch):
