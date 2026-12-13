@@ -126,3 +126,33 @@ def test_speech_cache_and_cancellation(window, qtbot, monkeypatch):
     assert w.audio.waiting is None
     w.close()
     assert not w.audio.buffer.isOpen()
+
+
+def test_ai_sentence_can_be_cancelled_and_never_changes_the_answer(window, qtbot, monkeypatch):
+    from dateacher.ai import keys
+    from dateacher.grammar import verb_sentences
+
+    w = window
+    monkeypatch.setattr(keys, "peek", lambda provider: True)
+    release = threading.Event()
+
+    def writer(path, cfg, f, trouble, stop):
+        assert release.wait(5)
+        return verb_sentences.Sentence("Most ___.", "Now.", f"Most {f.word}.", True)
+
+    monkeypatch.setattr(verb_sentences, "write", writer)
+    w.mode.setCurrentIndex(w.mode.findData("stage"))
+    w.style.setCurrentIndex(w.style.findData("type"))
+    w.start()
+    original = w.prompt.text()
+    w.fresh.click()
+    assert w.request is not None
+    w.fresh.click()
+    with qtbot.waitSignal(w.sentence_ready):
+        release.set()
+    assert w.prompt.text() == original and w.request is None
+    with qtbot.waitSignal(w.sentence_ready):
+        w.fresh.click()
+    assert w.prompt.text().startswith("Most ")
+    w.check(w.q.form.word)
+    assert w.session.right == 1 and "Most" in w.result.text()

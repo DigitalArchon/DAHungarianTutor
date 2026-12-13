@@ -3,11 +3,14 @@
 """On-demand verb practice, separate from the learner's grammar course."""
 from __future__ import annotations
 
+import copy
 import html
 import sqlite3
+import threading
 from collections import defaultdict
+from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
@@ -23,6 +26,8 @@ from PySide6.QtWidgets import (
 )
 
 from .. import ask
+from ..ai import keys, roles
+from ..grammar import verb_sentences
 from ..grammar.verb_practice import (
     MODES,
     REASONS,
@@ -118,6 +123,8 @@ def report(progress: Progress, pool) -> str:
 
 
 class VerbWindow(QWidget):
+    sentence_ready = Signal(object, object)
+
     def __init__(self, conn, settings, engine, remember, open_question):
         super().__init__()
         self.setWindowTitle("DAHungarianTutor: verb endings")
@@ -127,6 +134,9 @@ class VerbWindow(QWidget):
         self.remember = remember
         self.open_question = open_question
         self.progress = Progress.load(conn)
+        self.db_path = Path(conn.execute("PRAGMA database_list").fetchone()[2])
+        self.request: threading.Event | None = None
+        self.sentence_ready.connect(self._written)
         self.audio = VerbAudio(engine, self)
         self.clock = QTimer(self, singleShot=True)
         self.clock.timeout.connect(self.finish)
@@ -236,9 +246,11 @@ class VerbWindow(QWidget):
         self.play.clicked.connect(lambda: self.audio.say(self.q.form.word))
         self.hint = QPushButton("Show endings")
         self.hint.clicked.connect(self._hint)
+        self.fresh = QPushButton("New sentence with AI")
+        self.fresh.clicked.connect(self._fresh)
         self.ask = QPushButton("Ask a question")
         self.ask.clicked.connect(self._ask)
-        for b in (self.next, self.play, self.hint, self.ask):
+        for b in (self.next, self.play, self.hint, self.ask, self.fresh):
             buttons.addWidget(b)
         buttons.addStretch()
         lay.addLayout(buttons)
@@ -369,6 +381,10 @@ class VerbWindow(QWidget):
                           if q.typed and f.stem else "")
         self.help_table.hide()
         self.ask.hide()
+        self.sentence = None
+        self.fresh.setVisible(q.typed and not q.retry and s.options.mode != "test"
+                              and not contrast and roles.available(
+                                  self.settings().ai, "generator", keys.peek) is not False)
         self.play.setVisible(q.style == "listen")
         if q.reminder:
             self._hint()
@@ -412,6 +428,8 @@ class VerbWindow(QWidget):
         if self.answered or not text.strip():
             return
         self.audio.cancel()
+        self._cancel_request()
+        self.fresh.hide()
         self.answered = True
         self.given = text
         f = self.q.form
@@ -432,15 +450,63 @@ class VerbWindow(QWidget):
             verdict = "Incorrect · You chose " + html.escape(text)
         alternatives = " / ".join(f.words[1:])
         also = f" or {alternatives}" if alternatives else ""
+        self.full = self.sentence.full if self.sentence else f.sentence
         self.result.setText(f"<b>{verdict}</b> · {f.who} → {marked(f)}{also}<br>"
-                            f"{html.escape(f.sentence)}   ·   {html.escape(f.english)}")
+                            f"{html.escape(self.full)}   ·   "
+                            f"{html.escape(self.meaning.text() or f.english)}")
         self.note.setText(note)
+
+    def _cancel_request(self):
+        if self.request:
+            self.request.set()
+            self.request = None
+            self.fresh.setText("New sentence with AI")
+            self.status.clear()
+
+    def _fresh(self):
+        if self.request:
+            self._cancel_request()
+            return
+        stop = self.request = threading.Event()
+        self.fresh.setText("Cancel AI sentence")
+        self.status.setText("Writing a new sentence. You can still answer the original.")
+        cfg = copy.deepcopy(self.settings())
+        f = self.q.form
+        record = self.progress.records.get(f.skill, Record())
+        trouble = [f"{base} ({REASONS[why]})" for base, why in record.trouble.items()]
+
+        def work():
+            try:
+                result = verb_sentences.write(self.db_path, cfg, f, trouble, stop)
+            except Exception:
+                result = "Couldn’t write a sentence. Check Settings › AI or try again later."
+            try:
+                self.sentence_ready.emit(stop, result)
+            except RuntimeError:
+                pass  # closed
+
+        threading.Thread(target=work, daemon=True, name="verb-sentence").start()
+        QTimer.singleShot(90000, self, lambda: self._written(stop, "No new sentence in time."))
+
+    def _written(self, stop, result):
+        if stop is not self.request:
+            return
+        self._cancel_request()
+        if isinstance(result, str):
+            self.status.setText(result)
+            return
+        self.sentence = result
+        self.prompt.setText(result.gap.replace("___", self.q.form.stem + "___"))
+        self.meaning.setText(result.english)
+        self.status.setText("AI sentence" if result.checked else
+                            "AI sentence · no second model checked it")
+        self.answer.setFocus()
 
     def _ask(self):
         f = self.q.form
         self.open_question(f"{f.base} → {f.word}", ask.Chat(
-            f"{f.who}, {f.family}. {f.sentence} ({f.english})\n"
-            f"Task: {self.q.prompt}. Accepted forms: {', '.join(f.words)}.\n"
+            f"{f.who}, {f.family}. {self.full} ({self.meaning.text() or f.english})\n"
+            f"Task: {self.prompt.text()}. Accepted forms: {', '.join(f.words)}.\n"
             f"Learner answered: {self.given[:100]}. {self.note.text()}"))
 
     def finish(self):
@@ -476,6 +542,7 @@ class VerbWindow(QWidget):
                                  "No new forms eligible for your usual lessons.")
 
     def release(self):
+        self._cancel_request()
         self.clock.stop()
         self.audio.cancel()
 
