@@ -54,7 +54,8 @@ TEACHING = (
     "again. Tanulnál means you would learn. Kérnél means you would ask for.",
     "For a request to one friend, try tanulj (learn). Tanuljunk means let's learn. "
     "The j can sound and look like the letter before it. Olvass means read! "
-    "The longer form olvassál works too.",
+    "The longer form olvassál works too. For I, the form asks a question. "
+    "Tanuljak? means shall I learn?",
     "For can, put -hat or -het before the familiar ending. Tanulhatok means I can learn. "
     "With kell (must), the ending on the other word tells you who. Tanulnom kell means "
     "I must learn. Tanulnod kell means you must learn.",
@@ -144,7 +145,10 @@ def normalize(text: str) -> str:
 def _english(template: str, stage: int, p: int) -> str:
     who = ("I", "You", "She", "We", "You all", "They")[p]
     if stage == 15:
-        who = ("Let me", "", "Let her", "Let's", "All of you,", "Let them")[p]
+        # On its own, the I form asks (Tanuljak? Shall I learn?). "Let me" needs hadd.
+        who = ("Shall I", "", "Let her", "Let's", "All of you,", "Let them")[p]
+        if p == 0:
+            template = template.replace("!", "?")
     text = (template.replace("@", who).strip().replace("+", "s" if p == 2 else "")
             .replace("^", "es" if p == 2 else "").replace("HAVE", "has" if p == 2 else "have")
             .replace("FLY", "flies" if p == 2 else "fly")
@@ -164,7 +168,8 @@ def forms() -> tuple[Form, ...]:
         for p, choices in enumerate(endings.split()):
             stage = (1, 2, 2, 3, 3, 3)[p] if number == "1" else int(number)
             tails = tuple(t.removeprefix("-") for t in choices.split("/"))
-            result.append(Form(stage, base, gloss, stem, tails, p, hu, _english(en, stage, p)))
+            gap = hu.replace("!", "?") if stage == 15 and p == 0 else hu
+            result.append(Form(stage, base, gloss, stem, tails, p, gap, _english(en, stage, p)))
     return tuple(result)
 
 

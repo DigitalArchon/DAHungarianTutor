@@ -65,6 +65,13 @@ def test_feedback_and_variants():
     assert find("olvassa").accepts("sa")
     assert find("olvasom").english == "I read the book."
     assert find("tanuljunk").english == "Let's learn Hungarian!"
+    # On its own the I form asks: "Let me learn" would need hadd (Hadd tanuljak!).
+    shall = find("tanuljak")
+    assert (shall.sentence, shall.english) == ("Tanuljak magyarul?", "Shall I learn Hungarian?")
+    assert all(f.gap.endswith("?") and f.english.endswith("?") == (f.person == 0)
+               for f in forms() if f.stage == 15 and f.person == 0)
+    assert find("tanulj").sentence == "Tanulj magyarul!"
+    assert find("üljön").english == "Let her sit here!"
     assert find("ülnöm").english == "I must sit here."
     f = find("beszélünk")
     assert not f.accepts("unk")
