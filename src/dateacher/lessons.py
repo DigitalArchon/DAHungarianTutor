@@ -585,6 +585,12 @@ def form_note(conn: sqlite3.Connection, lesson: Lesson, typed: str) -> str:
     return note + (f" For {mine}: {lesson.answer_first}." if mine else "")
 
 
+def _has_table(conn: sqlite3.Connection, key: str) -> bool:
+    """The point's reminder in the syllabus has a table of endings, one line per form."""
+    row = conn.execute("SELECT reminder FROM grammar_points WHERE key=?", (key,)).fetchone()
+    return row is not None and any("endings" in line for line in _table(row[0])[1])
+
+
 def _drill_point(conn: sqlite3.Connection, item_id: int | None) -> str:
     row = conn.execute("SELECT f.grammar_key FROM items i JOIN forms f ON f.id=i.ref_id "
                        "WHERE i.id=? AND i.kind='form'", (item_id,)).fetchone()
@@ -1000,11 +1006,11 @@ def ending_note(lesson: Lesson, answer: str, conn: sqlite3.Connection | None = N
     if not sentence and stem and len(typed.split()) == 1 and not typed.casefold().startswith(
             stem[:2].casefold()):
         typed = stem + typed.removeprefix("-")         # just the ending was typed
-    if conn is not None and lesson.base_form and lesson.mode == "grammar":
-        key = lesson.point or _drill_point(conn, lesson.item_id)
-        if key in ("present_indefinite", "definite_indefinite", "past_tense", "imperative",
-                   "conditional", "possessive_sg", "possessive_pl_owner"):
-            return form_note(conn, lesson, typed)
+    # A point with a table of endings (verbs, owners): only the dictionary names the form.
+    # The nouns' case note would read számolnak's -nak as 'to, for'.
+    if (conn is not None and lesson.base_form and lesson.mode == "grammar"
+            and _has_table(conn, lesson.point or _drill_point(conn, lesson.item_id))):
+        return form_note(conn, lesson, typed)
     said = endings.feedback(typed, lesson.accepted[0])
     return said or ""
 

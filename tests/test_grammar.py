@@ -886,6 +886,17 @@ def test_feedback_checks_the_word_in_the_blank_and_both_present_tables(conn):
     assert "Here it's the present tense with 'the': Látom" in note("Látom", "látok")
 
 
+def test_only_points_with_a_table_of_endings_get_the_dictionary_note(conn, tmp_path):
+    """Which points name a wrong form from the dictionary comes from the syllabus (a
+    table of endings), not a list in the code: a copy of the syllabus without the table
+    gets the plain note on endings."""
+    seed(conn, tmp_path)
+    assert lessons._has_table(conn, "present_indefinite")
+    assert not lessons._has_table(conn, "case_inessive") and not lessons._has_table(conn, "")
+    conn.execute("UPDATE grammar_points SET reminder='[]' WHERE key='possessive_sg'")
+    assert not lessons._has_table(conn, "possessive_sg")
+
+
 def test_a_missing_dictionary_never_guesses_the_form(conn, tmp_path, monkeypatch):
     seed(conn, tmp_path)
     lesson = card(conn, "present_indefinite", present("tanulok", "tanul", "Én ___."))
