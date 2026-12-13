@@ -8,6 +8,8 @@ grammar_ratio of the time) or vocabulary to go first:
      point, else a point practised ahead of its time (unfinished questions first,
      at most early_grammar_per_day times a day each, and only a point with something
      to practise: NEEDS_PRACTICE); failing all three, as below.
+  Before either, a new word when new words have fallen behind their share of the day's
+  cards (new_word_share, new_word_owed).
   vocabulary first, in order:
      1. an overdue item: a word, else grammar (one of the most overdue, at random)
      2. something new: a word (fewer than new_words_per_day today), else a point
@@ -55,6 +57,9 @@ class Mix:
     words_per_point: int = 10
     # A point practised ahead of its time at most this often a day: more is drilling.
     early_grammar_per_day: int = 3
+    # At least this share of the cards answered in a day are new words (while the day's
+    # allowance lasts), however many reviews are waiting.
+    new_word_share: float = 0.15
 
 
 @dataclass
@@ -127,6 +132,23 @@ def introduced_today(conn: sqlite3.Connection, now: datetime) -> int:
     return conn.execute(
         "SELECT count(*) FROM reviews r JOIN items i ON i.id=r.item_id WHERE i.kind='vocab' "
         "AND r.result='introduced' AND r.answered_at >= ?", (_midnight(now),)).fetchone()[0]
+
+
+def answered_today(conn: sqlite3.Connection, now: datetime) -> int:
+    """Cards answered today, of every kind (a new word's first showing is one)."""
+    return conn.execute("SELECT count(*) FROM reviews WHERE answered_at >= ?",
+                        (_midnight(now),)).fetchone()[0]
+
+
+def new_word_owed(conn: sqlite3.Connection, now: datetime, mix: Mix) -> bool:
+    """The next card should be a new word, to keep new words' share of the day's cards
+    (Mix.new_word_share): reviews came first without limit, and a learner doing 35
+    cards a day met 10, 9, 6, 0, 3, 0 and 2 new words in their first week, every card
+    after the third day being a review."""
+    if mix.new_word_share <= 0:
+        return False
+    return int(mix.new_word_share * (answered_today(conn, now) + 1)) > introduced_today(
+        conn, now)
 
 
 def grammar_introduced_today(conn: sqlite3.Connection, now: datetime) -> int:
@@ -421,6 +443,8 @@ def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
         # about grammar_ratio whenever there is grammar to practise.
         plan = [(step, "grammar") for step in (overdue, new, early)] + [
             p for p in plan if p[1] != "grammar"]
+    if new_word_owed(conn, now, mix):
+        plan = [(new, "vocab"), *plan]       # (None once the day's allowance is used)
     # Nothing found: once more without the twin's wait and the daily limit on a point
     # ahead of its time (early() reads `relaxed`), so a lesson is never empty while
     # anything is left.

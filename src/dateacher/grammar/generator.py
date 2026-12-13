@@ -144,8 +144,9 @@ TYPE_TASKS = {
     ),
     "translation": (
         "Exercise type: translation. Write a short English sentence (prompt_en) whose Hungarian "
-        "translation needs this point. prompt_hu, base_form, base_gloss and task_en are "
-        "empty. "
+        "translation needs this point. prompt_en is that sentence alone: no \"Translate\" "
+        "before it and no quotation marks round it (the lesson says what to do). prompt_hu, "
+        "base_form, base_gloss and task_en are empty. "
         "accepted_answers are natural Hungarian translations, including word-order "
         "variants a teacher would accept; full_sentence_hu is the most natural one."
     ),
@@ -179,7 +180,7 @@ def _vocabulary(conn: sqlite3.Connection, known_days: float, limit: int,
     exercise takes only the known words (learning=False, top_up=False): it's built from
     words the learner knows, as Settings › Learning says."""
     rows = conn.execute(
-        """SELECT v.key, v.hu, v.en, v.hu_variants, v.known, v.intro_order,
+        """SELECT v.key, v.hu, v.en, v.hu_variants, v.known, v.intro_order, v.pos,
                   (SELECT max(json_extract(i.fsrs_state, '$.stability')) FROM items i
                    WHERE i.kind='vocab' AND i.ref_id=v.id AND i.fsrs_state IS NOT NULL)
                   AS stability
@@ -292,6 +293,8 @@ def generate(conn: sqlite3.Connection, point: Point, model: ModelRef | str,
             return Generated(kind, {}, str(model), [f"generator: {exc}"], error=exc)
         payload = dict(reply.data)
         payload.update(type=kind, grammar_id=point.key, person=person)
+        if kind == "translation":
+            payload["prompt_en"] = textnorm.sentence_asked(payload.get("prompt_en", ""))
         result = Generated(kind, payload, reply.model,
                            check(payload, allowed, h, known, prefixes_ok))
         strangers = [p for p in result.problems if p.startswith(UNKNOWN)]
@@ -370,6 +373,22 @@ def known_words(conn: sqlite3.Connection, known_days: float = 7) -> set[str]:
 def known_count(conn: sqlite3.Connection, known_days: float = 7) -> int:
     """How many words the learner knows (the free ones not counted)."""
     return len(_vocabulary(conn, known_days, 1_000_000, top_up=False, learning=False))
+
+
+def known_nouns_and_verbs(conn: sqlite3.Connection, known_days: float = 7) -> int:
+    """How many of the words the learner knows are words to build a sentence on: nouns
+    and verbs (a word with no part of speech counts, as some decks give none, unless
+    it's one of the first steps). With the first greetings marked Known and nothing
+    else, the writer wrote 19 sentences of 20 opening Igen, Nem, Bocsánat or Szia."""
+    from .. import frequency
+    steps = {textnorm.normalize_answer(s["hu"]) for s in frequency.first_steps()}
+    count = 0
+    for row in _vocabulary(conn, known_days, 1_000_000, top_up=False, learning=False):
+        kinds = set((row["pos"] or "").split("/"))
+        if kinds & {"noun", "verb"} or (
+                not row["pos"] and textnorm.normalize_answer(row["hu"]) not in steps):
+            count += 1
+    return count
 
 
 GAP_TYPES = ("cloze_suffix", "cloze_verb")

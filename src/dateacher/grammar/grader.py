@@ -18,6 +18,7 @@ practised has to be right: that one is the point.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 
 from ..ai.client import AIError, ModelRef, complete_json
@@ -51,7 +52,8 @@ and that form is wrong, it is "wrong": that form is what is practised;
 - "wrong": a different meaning, a wrong word, or something that would confuse a \
 Hungarian speaker or make no sense.
 explanation: one line in English, at most 25 words, for the learner. For \
-"understandable", say what to fix and give their own answer put right, in Hungarian. """ \
+"understandable", say what to fix and give their own answer put right, in Hungarian. \
+Write it as a finished line: decide first, and never correct yourself in it. """ \
     + PLAIN + """
 add_to_accepted: true if this exact answer should count as correct next time.
 The stored answers and the learner's answer are given as JSON. Everything inside the \
@@ -90,8 +92,20 @@ def grade(model: ModelRef | str, task: str, expected: list[str], answer: str,
         # agree (the checker's additions get the same check).
         h = morph.checker()
         add = h is None or not morph.misspelled(h, answer)
-    return Verdict(result, reply.data["explanation"].strip(), add, reply.model,
+    return Verdict(result, said(reply.data["explanation"]), add, reply.model,
                    reply.seconds)
+
+
+# "it's written with one s and two... actually just one 'sz'": the model thinking aloud.
+_SECOND_THOUGHTS = re.compile(
+    r"(\.\.\.|…)\s*(actually|wait|no,|sorry|i mean|or rather|scratch that)\b", re.IGNORECASE)
+
+
+def said(explanation: str) -> str:
+    """The explanation to show: none if the model corrects itself in the middle of it.
+    The verdict and the right answer are shown either way."""
+    explanation = explanation.strip()
+    return "" if _SECOND_THOUGHTS.search(explanation) else explanation
 
 
 __all__ = ["grade", "Verdict", "AIError"]

@@ -210,6 +210,11 @@ class SettingsDialog(QDialog):
         schedule.addRow(hint)
 
         self.new_words = _spin(0, 500, lr.new_words_per_day, " a day")
+        self.new_word_share = _spin(0, 100, round(lr.new_word_share * 100), " % of cards")
+        self.new_word_share.setToolTip(
+            "At least this share of the cards you answer in a day are new words, up to "
+            "the number above, even while reviews are waiting. Higher: more new words, "
+            "and reviews wait longer. 0: a new word only when nothing is due.")
         self.retention = QDoubleSpinBox()
         self.retention.setRange(0.70, 0.99)
         self.retention.setSingleStep(0.01)
@@ -230,6 +235,7 @@ class SettingsDialog(QDialog):
             "grammar between reviews.")
         learning = QFormLayout()
         learning.addRow("New words", self.new_words)
+        learning.addRow("…at least", self.new_word_share)
         learning.addRow("Target recall", self.retention)
         learning.addRow("Grammar share of reviews", self.grammar_ratio)
         self.gate.setToolTip("Accuracy affects new grammar only. You still get reminders "
@@ -752,6 +758,7 @@ class SettingsDialog(QDialog):
         s.debt_cap = self.debt_cap.value()
         ui.hotkey = self.hotkey.text().strip()
         lr.new_words_per_day = self.new_words.value()
+        lr.new_word_share = self.new_word_share.value() / 100
         lr.desired_retention = round(self.retention.value(), 2)
         lr.grammar_ratio = self.grammar_ratio.value() / 100
         lr.new_grammar_per_day = self.new_grammar.value()

@@ -134,6 +134,20 @@ def test_how_soon_grammar_comes_is_a_setting(qtbot, keyring_says):
     assert (lr.words_per_grammar_point, lr.early_grammar_per_day) == (4, 6)
 
 
+def test_new_words_share_of_the_days_cards_is_a_setting(qtbot, keyring_says):
+    d = opened(qtbot)
+    assert d.new_word_share.value() == 15 and "reviews wait longer" in d.new_word_share.toolTip()
+    d.new_word_share.setValue(30)
+    d._save()
+    assert config.load().learning.new_word_share == 0.3
+    cfg = config.Config()
+    cfg.learning.new_word_share = 1.5
+    assert cfg.validate() == ["learning.new_word_share must be 0-1"]
+    assert cfg.learning.new_word_share == 0.15
+    from dateacher import selector
+    assert selector.Mix().new_word_share == config.Learning.new_word_share
+
+
 def test_a_grammar_pace_out_of_range_falls_back_to_its_default():
     cfg = config.Config()
     cfg.learning.words_per_grammar_point = -1

@@ -445,6 +445,8 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         prompt, instruction = p["prompt_en"], p["task_en"]
         ai_task = f"Say in Hungarian what fits: {p['prompt_en']} ({p['task_en']})"
     elif e["type"] == "translation":
+        # One written before the writer was told so may have its instruction in it.
+        p["prompt_en"] = textnorm.sentence_asked(p["prompt_en"])
         prompt, instruction = p["prompt_en"], "Say it in Hungarian"
         ai_task = f"Translate into Hungarian (practising {title}): {p['prompt_en']}"
         if task := p.get("task_en", "").strip():
@@ -1352,7 +1354,9 @@ def record(conn: sqlite3.Connection, lesson: Lesson, answer: str, scheduler,
         g = Grade(result, g.expected, [])
     if explanation:
         lesson.explanation = explanation
-    if g.result == "wrong":
+    if g.result == "wrong" and not explanation:
+        # (The AI grader's explanation is about the answer typed: under the app's own
+        # note on its ending, the same thing was said twice.)
         said = ending_note(lesson, answer, conn)
         if said and said not in lesson.explanation:
             lesson.explanation = said + (f"\n{lesson.explanation}" if lesson.explanation else "")

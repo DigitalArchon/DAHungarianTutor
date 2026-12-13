@@ -62,6 +62,9 @@ class Learning:
     words_per_grammar_point: int = 10
     # A grammar point practised ahead of its time at most this often a day.
     early_grammar_per_day: int = 3
+    # At least this share of the cards answered in a day are new words, while the
+    # day's allowance (new_words_per_day) lasts, even with reviews waiting.
+    new_word_share: float = 0.15
     # Courses (stories, conversations): about this share of lessons once a text is
     # open, and at most this many of their sentences or questions new a day.
     course_ratio: float = 0.25
@@ -187,6 +190,9 @@ class Config:
         if not 0 <= lr.grammar_ratio <= 1:
             problems.append("learning.grammar_ratio must be 0-1")
             lr.grammar_ratio = Learning.grammar_ratio
+        if not 0 <= lr.new_word_share <= 1:
+            problems.append("learning.new_word_share must be 0-1")
+            lr.new_word_share = Learning.new_word_share
         if not 0 <= lr.new_grammar_per_day <= 30:
             problems.append("learning.new_grammar_per_day must be 0-30")
             lr.new_grammar_per_day = Learning.new_grammar_per_day

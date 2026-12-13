@@ -281,6 +281,11 @@ Everything works from the keyboard:
   how many), then goes on with new words and sentences, within the day's limits
   (Settings › Learning). The next lesson still pops up by itself at the usual gap
   after the last one.
+- **New words keep coming.** At least 15% of the cards you answer in a day are
+  new words, up to the day's number, even while reviews are waiting: about one
+  card in seven. Without that share, reviews took every card after the first
+  few days. Settings › Learning changes it; at 0 a new word comes only when
+  nothing is due.
 - **Seems wrong** (F) flags the card for you to look at later
   ([Flagged items](#flagged-items)).
 - **Mark Known** (K): you'll never forget this word, so it isn't asked again.
@@ -517,8 +522,10 @@ Before you ever see an exercise the AI wrote:
 1. **The writer** builds it from words you know, in any form, and the tenses and
    endings you've learned so far. A word you know is one marked Known, or one
    you've remembered as long as Settings › Learning says (7 days at first). It
-   starts once you know 5 words (the commonest, like *van*, *megy* and *jön*,
-   are always free).
+   starts once you know 5 nouns and verbs: greetings and set phrases don't
+   count, as sentences can't be built on them (the commonest words, like
+   *van*, *megy* and *jön*, are always free). Until then your grammar practice
+   is the lessons' own questions.
 2. **Automatic checks**: the blank filled with the answer must rebuild the
    sentence, and every word must be built on a word you know. Only a gap
    exercise may have a new word, and only the word in brackets, shown with its
@@ -837,7 +844,8 @@ is spoken once and kept, whichever engine says it.
   all day), how long a snooze lasts, how long to wait while you're away, when an
   unanswered notification becomes the window, and how many snoozed lessons to
   keep.
-- **Learning**: new words a day, the target recall (how sure you want to be of
+- **Learning**: new words a day and the share of each day's cards kept for
+  them, the target recall (how sure you want to be of
   remembering, which sets how often reviews come), grammar's share of reviews,
   when to suggest new grammar (accuracy and words met per point), extra
   grammar practice, stories' share and new sentences a day, when a word counts as

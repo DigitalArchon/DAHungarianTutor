@@ -70,6 +70,20 @@ What each version of DAHungarianTutor brought, newest first.
   instead of about 55 (on the machine they were timed on): the app's own
   recordings are no longer flushed to the disk one by one but together, and
   the step that matches words to their notes looks each one up directly.
+- New words now keep a share of each day's cards: at least 15%, up to the
+  day's number, even while reviews are waiting (Settings › Learning). Reviews
+  used to come first without limit, and after the first few days every card
+  was a review.
+- The AI writes extra grammar exercises once you know 5 nouns and verbs.
+  It used to start at any 5 known words: with only greetings known, nearly
+  every sentence it wrote opened with *Igen*, *Nem*, *Bocsánat* or *Szia*.
+- An exercise the AI writes as a translation no longer shows "Translate into
+  Hungarian:" as part of the sentence, above the lesson's own "Say it in
+  Hungarian".
+- When the AI grader explains a wrong answer, the app's own note on the
+  ending typed is no longer shown above it saying the same thing.
+- A grader's explanation in which the model corrects itself halfway is not
+  shown; the verdict and the right answer are.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - With an AI key, the AI now writes extra exercises only for grammar you've met

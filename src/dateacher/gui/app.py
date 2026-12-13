@@ -702,7 +702,7 @@ class Controller(QObject):
             mix = selector.Mix(lr.new_words_per_day, lr.grammar_ratio, lr.new_grammar_per_day,
                                lr.new_point_accuracy_gate, lr.course_ratio,
                                lr.new_sentences_per_day, lr.words_per_grammar_point,
-                               lr.early_grammar_per_day)
+                               lr.early_grammar_per_day, lr.new_word_share)
             card = self._lesson_card(mix)
             if card is not None:
                 return card

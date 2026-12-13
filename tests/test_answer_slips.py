@@ -183,3 +183,66 @@ def test_a_typing_slip_is_asked_again_once_and_the_answer_not_shown(greeted, mon
     c.window.answer.setText("Sziastok!")
     c.window._enter()
     assert c.window.answered and c.window.result.property("grade") == "wrong"
+
+
+# -- with the AI on ----------------------------------------------------------------------------
+
+def test_a_translations_question_is_the_sentence_alone():
+    """The AI wrote 'Translate into Hungarian: "Sorry, Anna isn't in."' as the sentence, and
+    the lesson says "Say it in Hungarian" under it."""
+    from dateacher.textnorm import sentence_asked
+    for written, sentence in [
+            ('Translate into Hungarian: "Sorry, Anna isn\'t in. Are you Péter?"',
+             "Sorry, Anna isn't in. Are you Péter?"),
+            ("Translate: Yes, you (all) are here, Péter isn't here.",
+             "Yes, you (all) are here, Péter isn't here."),
+            ("Translate into Hungarian: Yes, they say hello too.", "Yes, they say hello too."),
+            ("Please translate this to Hungarian - I'm in the shop.", "I'm in the shop."),
+            ("I'm in the shop.", "I'm in the shop."),
+            ('"Translate" is a verb.', '"Translate" is a verb.'),
+            ("'Yes,' she said.", "'Yes,' she said.")]:
+        assert sentence_asked(written) == sentence
+
+
+def test_an_exercise_written_with_its_instruction_is_asked_without_it(synced):
+    item = course.item_for(synced, "van_nincs")
+    payload = {"type": "translation", "grammar_id": "van_nincs", "prompt_hu": "",
+               "prompt_en": "Translate into Hungarian: Yes, they say hello too.",
+               "full_sentence_hu": "Igen, ők is köszönnek.", "base_form": "", "task_en": "",
+               "accepted_answers": ["Igen, ők is köszönnek."], "new_words": [],
+               "content_words": [], "hint": "", "explanation": ""}
+    eid = synced.execute(
+        "INSERT INTO exercises(item_id, type, payload, status, generator_model, created_at) "
+        "VALUES(?, 'translation', ?, 'ready', 'anthropic:x', 'x')",
+        (item, json.dumps(payload))).lastrowid
+    lesson = lessons.build(synced, item, exercise_id=eid)
+    assert lesson.prompt == "Yes, they say hello too." and lesson.en == lesson.prompt
+    assert lesson.instruction.endswith("Say it in Hungarian")
+    assert "Translate into Hungarian (practising" in lesson.ai_task
+    assert lesson.ai_task.endswith(": Yes, they say hello too.")
+
+
+def test_the_graders_explanation_isnt_said_twice(synced):
+    """The app's note on the ending typed, then the AI grader saying the same: "Autóba means
+    'into' (-ba/-be); for 'in', it's autóban" twice over."""
+    from dateacher import srs
+    lesson = _question(synced, "case_inessive", "szobában")
+    lesson.shown_at = None
+    said = "'Szobába' means into the room. For in the room: szobában."
+    lessons.record(synced, lesson, "szobába", srs.make_scheduler(fuzz=False), result="wrong",
+                   grader_model="anthropic:x", explanation=said)
+    assert lesson.explanation == said
+    again = _question(synced, "case_inessive", "szobában")
+    lessons.record(synced, again, "szobába", srs.make_scheduler(fuzz=False))    # no grader
+    assert again.explanation.startswith("Szobába means 'into'")
+
+
+def test_a_grader_thinking_aloud_isnt_shown():
+    from dateacher.grammar import grader
+    aloud = ("Small spelling slip: it's written with one s and two... actually just one "
+             "'sz': Viszlát!")
+    assert grader.said(aloud) == ""
+    assert grader.said("  Small typo: you dropped the 'a' after L.  ") == (
+        "Small typo: you dropped the 'a' after L.")
+    assert grader.said("Use -ban... and keep the accent.") == "Use -ban... and keep the accent."
+    assert "never correct yourself" in grader.SYSTEM

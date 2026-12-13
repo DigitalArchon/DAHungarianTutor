@@ -424,3 +424,42 @@ def test_a_lesson_already_open_when_the_built_in_deck_arrives(conn, tmp_path):
     assert lesson.vocab_id == card["id"]
     assert conn.execute("SELECT count(*) FROM reviews r JOIN items i ON i.id=r.item_id "
                         "WHERE i.ref_id=?", (card["id"],)).fetchone()[0] == 1
+
+
+def _reviewed(conn, item, n, when):
+    for _ in range(n):
+        conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, result) "
+                     "VALUES(?, ?, ?, 'correct')", (item, db.iso(when), db.iso(when)))
+
+
+def test_new_words_keep_a_share_of_the_days_cards(conn, tmp_path):
+    """Reviews came first without limit: a learner doing 35 cards a day met 10, 9, 6, 0,
+    3, 0 and 2 new words in their first week, every card after day three a review. Now at
+    least a share of the day's cards are new words, while the day's allowance lasts."""
+    words = [easy(n, f"szó{n}", f"word {n}") for n in range(1, 9)]
+    importer.import_notes(conn, words, NoMedia(), tmp_path / "m", now=NOW)
+    first = selector.next_item(conn, NOW, selector.Mix(new_word_share=0))
+    answer(conn, first, "szó1", NOW)
+    met = first.item_id
+    conn.execute("UPDATE items SET due_at=? WHERE fsrs_state IS NOT NULL", (db.iso(NOW),))
+    later = NOW + timedelta(days=1)
+
+    def pick(share, a_day=10):
+        mix = selector.Mix(new_words_per_day=a_day, grammar_ratio=0, new_word_share=share)
+        return selector.next_item(conn, later, mix, rng=random.Random(3))
+
+    assert not pick(0.25).new                       # nothing answered today: what's due
+    _reviewed(conn, met, 2, later)
+    assert not pick(0.25).new and not selector.new_word_owed(
+        conn, later, selector.Mix(new_word_share=0.25))          # 2 cards: not yet one in four
+    _reviewed(conn, met, 1, later)
+    assert selector.new_word_owed(conn, later, selector.Mix(new_word_share=0.25))
+    assert pick(0.25).new                           # the fourth card: a new word, due or not
+    assert not pick(0).new                          # no share kept: reviews first, as before
+    assert not pick(0.25, a_day=0).new              # and never past the day's allowance
+    new = pick(0.25)
+    answer(conn, new, "szó2", later)                # met: the share is kept for now
+    conn.execute("UPDATE items SET due_at=? WHERE fsrs_state IS NOT NULL", (db.iso(NOW),))
+    assert selector.introduced_today(conn, later) == 1 and not pick(0.25).new
+    _reviewed(conn, met, 3, later)                  # 8 cards today, 1 new: the next is new
+    assert pick(0.25).new

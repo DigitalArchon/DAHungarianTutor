@@ -61,6 +61,22 @@ def strip_accents(text: str) -> str:
     )
 
 
+_ASKED = re.compile(r"^\s*(?:please\s+)?translate(?:\s+(?:this|it|the sentence))?"
+                    r"(?:\s+(?:in)?to\s+hungarian)?\s*[:.–-]\s*", re.IGNORECASE)
+_QUOTED = re.compile(r"^([\"'“‘])(.+)([\"'”’])$", re.DOTALL)
+
+
+def sentence_asked(text: str) -> str:
+    """A translation exercise's English without an instruction in front of it or quotes
+    round it: the AI wrote 'Translate into Hungarian: "Sorry, Anna isn't in."' as the
+    sentence, and the lesson says "Say it in Hungarian" itself."""
+    bare = _ASKED.sub("", text, count=1).strip()
+    if bare == text.strip():
+        return bare
+    quoted = _QUOTED.match(bare)
+    return quoted.group(2).strip() if quoted else bare
+
+
 HUNGARIAN_LETTERS = set("áéíóöőúüűÁÉÍÓÖŐÚÜŰ")
 
 

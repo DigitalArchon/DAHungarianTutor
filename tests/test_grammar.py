@@ -854,7 +854,36 @@ def test_the_writer_waits_for_enough_known_words_and_says_so(conn, tmp_path, mon
     monkeypatch.setattr(factory, "generate", lambda *a, **k: wrote.append(1))
     f = factory.Factory(lambda: factory.Settings("anthropic:x", 5))
     assert f.step(conn) == factory.IDLE_WAIT and not wrote
-    assert "words you know: 0 so far" in f.status
+    assert "nouns and verbs you know: 0 so far, they start at 5" in f.status
+
+
+def test_greetings_known_dont_start_the_writer_nouns_and_verbs_do(conn, tmp_path, monkeypatch):
+    """With the first greetings marked Known and nothing else, the writer began: 19 of
+    its 20 sentences opened Igen, Nem, Bocsánat, Szia or Köszönöm ("Bocsánat, mi nem
+    vagyunk Anna és Péter")."""
+    from dateacher.grammar import factory
+    seed(conn, tmp_path)
+    in_trouble(conn)                                        # a point to write for
+    wrote = []
+    monkeypatch.setattr(factory, "generate", lambda conn_, point, model, **k: wrote.append(
+        1) or generator.Generated("cloze_suffix", cloze(grammar_id=point.key), model))
+    for n, (hu, pos) in enumerate([("Szia!", ""), ("Igen.", ""), ("Nem.", ""), ("Köszönöm.", ""),
+                                   ("Bocsánat!", ""), ("három", "numeral"), ("és", "conjunction"),
+                                   ("szép", "adjective")]):
+        conn.execute("INSERT INTO vocab(key, hu, en, pos, known, created_at, updated_at) "
+                     "VALUES(?, ?, 'x', ?, 1, 'x', 'x')", (f"k{n}", hu, pos))
+    assert generator.known_count(conn) == 8 and generator.known_nouns_and_verbs(conn) == 0
+    f = factory.Factory(lambda: factory.Settings("anthropic:x", 5))
+    assert f.step(conn) == factory.IDLE_WAIT and not wrote
+    assert "0 so far" in f.status
+    conn.execute("UPDATE vocab SET known=1 WHERE key IN ('ház', 'kert', 'lakik', 'orvos')")
+    conn.execute("UPDATE vocab SET pos='verb' WHERE key='lakik'")
+    assert generator.known_nouns_and_verbs(conn) == 4      # no part of speech: they count
+    f.step(conn)
+    assert not wrote and "4 so far" in f.status
+    conn.execute("UPDATE vocab SET known=1, pos='noun' WHERE key='kórház'")
+    f.step(conn)
+    assert wrote
 
 
 @needs_hunspell

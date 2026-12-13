@@ -57,8 +57,9 @@ MERGE_EVERY = 300.0        # how often the WAL is written back into the database
 READY_DUE = 2              # ready exercises wanted for each point in trouble
 READY_MET = 1              # and for each other point met
 TROUBLE_WINDOW = 5         # a point is in trouble while one of its last answers was a miss
-MIN_KNOWN_WORDS = 5        # known words before exercises are written from them (the
-                           # common ones, megy, jön, van..., are free: FUNCTION_WORDS)
+MIN_KNOWN_WORDS = 5        # known nouns and verbs before exercises are written from the
+                           # words known (greetings don't make sentences; the common
+                           # ones, megy, jön, van..., are free: FUNCTION_WORDS)
 FIRST_STEPS = "('respond', 'situation')"   # phrase cards: their own rule (payload "needs")
 # A question built on a word the learner doesn't know yet: kept, not asked (_recheck).
 WAITING = "json_type(e.payload, '$.waits_for') IS NOT NULL"
@@ -234,12 +235,14 @@ class Factory(threading.Thread):
             self._set_status(s.off_reason
                              or "extra grammar exercises are off (no model writes them)")
             return IDLE_WAIT
-        known = generator.known_count(conn, s.known_days)
+        known = generator.known_nouns_and_verbs(conn, s.known_days)
         if known < MIN_KNOWN_WORDS:
             # Exercises are built from known words only: with too few, each would fail
-            # the check (and be paid for). The syllabus's own examples still come.
-            self._set_status(f"extra grammar exercises are written from words you know: "
-                             f"{known} so far, they start at {MIN_KNOWN_WORDS}")
+            # the check (and be paid for), and with only greetings known every sentence
+            # is one. The grammar lessons' own questions still come.
+            self._set_status(f"extra grammar exercises are written from the nouns and "
+                             f"verbs you know: {known} so far, they start at "
+                             f"{MIN_KNOWN_WORDS}")
             return IDLE_WAIT
         if self.stopped_until is not None:
             if self.stopped():

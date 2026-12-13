@@ -760,6 +760,7 @@ def test_listening_always_leaves_a_chance_to_recall_the_rule(ctl):
     ctl.cfg.tts.listening_share = 1.0
     ctl.cfg.learning.grammar_ratio = 1.0
     ctl.cfg.learning.new_grammar_per_day = 0
+    ctl.cfg.learning.new_words_per_day = 0           # grammar only: no new word's turn
     item = course.item_for(ctl.conn, "vowel_harmony")
     ctl.conn.execute("UPDATE exercises SET audio_hash='voice.wav' WHERE item_id=?", (item,))
     first = lessons.build(ctl.conn, item)
