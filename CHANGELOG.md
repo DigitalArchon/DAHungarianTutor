@@ -4,7 +4,7 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## Not released yet
+## 1.0.0b5 (fifth public beta)
 
 - **Welcome** brings the AI key, offline voice and add-ons together on the
   first start. Try a lesson as soon as the cards are ready or finish setup
