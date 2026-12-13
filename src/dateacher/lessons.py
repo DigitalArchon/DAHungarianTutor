@@ -19,7 +19,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fsrs import Card
 
@@ -509,6 +509,18 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
             f"The answer: {reply}" + (f" = {p['reply_en']}" if p.get("reply_en") else ""),
             p.get("explanation", "")) if x),
         more=more, exercise_id=e["id"], exercise_type="respond", audio=audio)
+
+
+# A dictation shown without its recording (a preview) waits this long before it is chosen
+# again: unscored, it would otherwise stay overdue and come back at every lesson.
+PREVIEW_WAIT = timedelta(days=1)
+
+
+def postpone(conn: sqlite3.Connection, item_id: int, now: datetime | None = None,
+             wait: timedelta = PREVIEW_WAIT) -> None:
+    """Move only when the item is due: no review, and its learning state stays."""
+    conn.execute("UPDATE items SET due_at=? WHERE id=?",
+                 (db.iso((now or db.now()) + wait), item_id))
 
 
 def without_recording(conn: sqlite3.Connection, lesson: Lesson) -> Lesson:

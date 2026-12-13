@@ -1257,6 +1257,13 @@ class Controller(QObject):
                 lessons.record(self.conn, self.lesson, self.lesson.hu, self.scheduler)
             except sqlite3.OperationalError:
                 self._owe(self.lesson)              # busy (an import): it comes back
+        elif self.lesson is not None and self.lesson.mode == "preview":
+            # A dictation whose recording is missing: not scored, so it waits a day
+            # rather than come back at every lesson while the file is gone.
+            try:
+                lessons.postpone(self.conn, self.lesson.item_id)
+            except sqlite3.OperationalError:
+                pass                                # busy: it may come once more
 
     def _next(self) -> None:
         """Another lesson straight away: what's owed first (missed lessons, reviews due),

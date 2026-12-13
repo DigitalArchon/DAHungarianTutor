@@ -784,7 +784,66 @@ def test_a_missing_story_recording_never_grades_a_silent_dictation(ctl, tmp_path
     assert not ctl.conn.execute("SELECT 1 FROM reviews WHERE item_id=?", (item,)).fetchone()
 
 
-def test_settings_audio_tab(qapp, monkeypatch):
+@pytest.mark.parametrize("close", ["got_it", "next"])
+def test_a_dictation_without_its_recording_waits_a_day(ctl, tmp_path, close):
+    """Unscored, it was left due: the most overdue are chosen at random, so it came back
+    lesson after lesson while its file was missing. It now waits a day, its learning
+    state untouched, and is asked properly once the recording is back."""
+    from datetime import UTC, datetime
+
+    from dateacher import paths, selector
+    from dateacher.courses import store
+    from test_course_flow import course
+
+    with ctl.conn:
+        store.save(ctl.conn, course(tmp_path), paths.media_dir())
+    item = ctl.conn.execute("SELECT id FROM items WHERE kind='sentence' "
+                            "AND direction='listen' ORDER BY id LIMIT 1").fetchone()[0]
+    past = db.iso(datetime.now(UTC) - timedelta(days=3))
+    ctl.conn.execute("UPDATE items SET due_at=? WHERE id=?", (past, item))
+    state = ctl.conn.execute("SELECT fsrs_state FROM items WHERE id=?", (item,)).fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    assert ctl.lesson.mode == "preview"
+    ctl._finished() if close == "got_it" else ctl._next()
+    due, after = ctl.conn.execute("SELECT due_at, fsrs_state FROM items WHERE id=?",
+                                  (item,)).fetchone()
+    assert datetime.fromisoformat(due) > datetime.now(UTC) + timedelta(hours=23)
+    assert after == state
+    assert not ctl.conn.execute("SELECT 1 FROM reviews WHERE item_id=?", (item,)).fetchone()
+    import random
+    only_course = selector.Mix(new_words_per_day=0, grammar_ratio=0.0, course_ratio=1.0)
+    for seed in range(20):                          # not chosen again today
+        choice = selector.next_item(ctl.conn, datetime.now(UTC), only_course,
+                                    rng=random.Random(seed))
+        assert choice is None or choice.item_id != item
+
+
+def test_i_dont_know_explains_after_a_busy_save_is_retried(ctl, qtbot, monkeypatch):
+    """The miss could only be saved on the second try (an import held the word list):
+    the explanation came only from the first try's path, so it never came."""
+    import sqlite3
+
+    from dateacher import explain
+    asked = []
+    monkeypatch.setattr(explain, "ask", lambda model, prompt, timeout=0: (
+        asked.append(prompt) or (dict(EXPLAINED), "anthropic:test-model")))
+    record = lessons.record
+    busy = [True]
+
+    def first_busy(*a, **k):
+        if busy.pop() if busy else False:
+            raise sqlite3.OperationalError("database is locked")
+        return record(*a, **k)
+
+    w = ctl.window
+    _recall_lesson(ctl, qtbot)
+    monkeypatch.setattr(lessons, "record", first_busy)
+    w.dont_know_button.click()
+    assert w.waiting == "save" and not asked
+    qtbot.keyClick(w, Qt.Key.Key_Return)            # Enter: try saving again
+    assert w.answered
+    qtbot.waitUntil(lambda: "How it's built" in w.deep.text(), timeout=3000)
+    assert len(asked) == 1
     monkeypatch.setenv("DATEACHER_NANOGPT_API_KEY", "a key")     # NanoGPT's voices need it
     d = SettingsDialog(config.Config())
     d.engine.setCurrentIndex(d.engine.findData("off"))
