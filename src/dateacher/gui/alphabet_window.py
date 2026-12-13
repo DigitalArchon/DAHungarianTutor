@@ -2,20 +2,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Hungarian alphabet flashcards (tray menu), with bundled offline audio.
 
-Browse: choose any letter, reveal its sound, hear its name and an example word.
+Browse: choose any letter and its name is said (unless muted); reveal its sound, hear
+its name again and an example word.
 Test yourself: the letters shuffled, one at a time; say it, reveal it (its name is
 heard), then I knew it or Not yet. A letter not known yet comes back a few cards later,
 and the round ends with which ones to go over again. Nothing is saved: the letters stay
-out of the timed lessons and their schedule.
+out of the timed lessons and their schedule (only whether the names are muted is kept,
+by whoever opens the window).
 """
 
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -58,12 +62,15 @@ def letters() -> list[Letter]:
 
 
 class AlphabetWindow(QWidget):
-    def __init__(self):
+    def __init__(self, muted: bool = False, on_mute: Callable[[bool], None] | None = None):
+        """`muted`: letter names aren't said by themselves (as it was left last time);
+        `on_mute` is told when that changes, to keep it."""
         super().__init__()
         self.setWindowTitle("DAHungarianTutor: alphabet practice")
         self.resize(660, 460)
         self.cards = letters()
         self.audio = AudioPlayer(self)
+        self.on_mute = on_mute
         self.rng = random.Random()
         # The test: rows still to answer (the next first), rows answered Not yet at
         # least once, and how many were known the first time.
@@ -83,6 +90,13 @@ class AlphabetWindow(QWidget):
         self.example = QLabel(wordWrap=True)
         self.name_button = QPushButton("Hear letter name")
         self.name_button.clicked.connect(lambda: self.audio.play_file(self.card.name_audio))
+        # A letter's name is said as it's chosen, and in a test as its sound is shown:
+        # this stops that (Hear letter name still plays it).
+        self.mute_button = QPushButton()
+        self.mute_button.setCheckable(True)
+        self.mute_button.setChecked(muted)
+        self.mute_button.toggled.connect(self._muted)
+        self._mute_words(muted)
         self.example_button = QPushButton("Hear example")
         self.example_button.clicked.connect(lambda: self.audio.play_file(self.card.word_audio))
         self.reveal = QPushButton("&Show sound")
@@ -106,9 +120,22 @@ class AlphabetWindow(QWidget):
         card = QWidget()
         detail = QVBoxLayout(card)
         detail.setContentsMargins(0, 0, 0, 0)
-        for widget in (self.progress, self.title, self.reveal, self.guide,
-                       self.name_button, self.example, self.example_button):
-            detail.addWidget(widget)
+        # The letter and its name stay put at the top. Show sound opens one box under
+        # itself, with everything about the sound in it: the name's button used to sit
+        # in the middle of what it opened, part above it and part below.
+        names = QHBoxLayout()
+        names.addWidget(self.name_button, 1)
+        names.addWidget(self.mute_button)
+        self.sound = QFrame(objectName="soundBox")
+        self.sound.setFrameShape(QFrame.Shape.StyledPanel)
+        inside = QVBoxLayout(self.sound)
+        for widget in (self.guide, self.example, self.example_button):
+            inside.addWidget(widget)
+        detail.addWidget(self.progress)
+        detail.addWidget(self.title)
+        detail.addLayout(names)
+        detail.addWidget(self.reveal)
+        detail.addWidget(self.sound)
         answers = QHBoxLayout()
         answers.addWidget(self.not_yet)
         answers.addWidget(self.knew)
@@ -146,7 +173,7 @@ class AlphabetWindow(QWidget):
         layout = QHBoxLayout(self)
         layout.addWidget(self.list, 1)
         layout.addLayout(right, 4)
-        self.list.currentRowChanged.connect(self._select)
+        self.list.currentRowChanged.connect(self._chosen)
         self.list.setCurrentRow(0)
         self._browse_controls()
 
@@ -160,6 +187,34 @@ class AlphabetWindow(QWidget):
         for widget in (self.list, self.previous, self.next, self.test_button):
             widget.setVisible(not self.testing)
         self.stop_button.setVisible(self.testing)
+
+    def _chosen(self, row: int) -> None:
+        """A letter chosen (clicked, or reached with the arrows or the buttons): shown,
+        and its name said. Not in a test, where the name is the answer, nor before the
+        window is on show."""
+        self._select(row)
+        if row >= 0 and not self.testing and self.isVisible() and not self.muted:
+            self.audio.play_file(self.card.name_audio)
+
+    @property
+    def muted(self) -> bool:
+        return self.mute_button.isChecked()
+
+    def _mute_words(self, muted: bool) -> None:
+        self.mute_button.setText("Unmute letter names" if muted else "Mute letter names")
+        self.mute_button.setToolTip(
+            "Letter names are muted: a letter's name is only said when you press Hear "
+            "letter name. Press to hear it again whenever you choose a letter."
+            if muted else
+            "A letter's name is said when you choose the letter, and in a test when you "
+            "show its sound. Press to stop that; Hear letter name still plays it.")
+
+    def _muted(self, muted: bool) -> None:
+        self._mute_words(muted)
+        if muted:
+            self.audio.stop()
+        if self.on_mute is not None:
+            self.on_mute(muted)
 
     def _select(self, row: int) -> None:
         if row < 0:
@@ -188,19 +243,22 @@ class AlphabetWindow(QWidget):
     def _reveal(self, shown: bool) -> None:
         self._details(shown)
         if shown and self.testing:
-            self.audio.play_file(self.card.name_audio)     # was it what you said?
+            if not self.muted:
+                self.audio.play_file(self.card.name_audio)     # was it what you said?
             self.knew.setFocus()
 
     def _details(self, shown: bool) -> None:
         self.reveal.setText("Hide sound" if shown else "&Show sound")
         self.name_button.setText(f"Hear letter name ({self.card.name})" if shown
                                  else "Hear letter name")
-        for widget in (self.guide, self.example, self.example_button):
-            widget.setVisible(shown)
+        self.sound.setVisible(shown)
         for widget in (self.knew, self.not_yet):
             widget.setVisible(self.testing and shown)
-        # In a test the name would give the answer away before it's shown.
-        self.name_button.setVisible(shown or not self.testing)
+        # In a test the name would give the answer away before it's shown: the button
+        # keeps its place (nothing jumps as the sound is shown) but waits.
+        self.name_button.setEnabled(shown or not self.testing)
+        self.name_button.setToolTip("" if self.name_button.isEnabled() else
+                                    "The name is the answer: show the sound first")
 
     # -- the test ----------------------------------------------------------------------
 

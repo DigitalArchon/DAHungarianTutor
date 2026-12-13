@@ -72,10 +72,13 @@ def test_a_test_round_brings_back_the_letters_not_known_yet(qtbot):
     w.rng.seed(4)
     w.start_test([0, 1, 2, 3, 4])                     # a, á, b, c, cs
     assert w.testing and not w.list.isVisible() and w.stop_button.isVisible()
-    assert not w.knew.isVisible() and not w.name_button.isVisible()   # no answer yet
+    # No answer yet: the name's button keeps its place, but waits for the sound.
+    assert not w.knew.isVisible() and w.name_button.isVisible()
+    assert not w.name_button.isEnabled() and "show the sound first" in w.name_button.toolTip()
+    assert w.audio.player.source().isEmpty()          # and the name isn't said: it's the answer
     first = w.card.spelling
     w.reveal.click()
-    assert w.knew.isVisible() and w.guide.isVisible()
+    assert w.knew.isVisible() and w.guide.isVisible() and w.name_button.isEnabled()
     assert Path(w.audio.player.source().toLocalFile()) == w.card.name_audio  # heard
     w.not_yet.click()
     seen = []
@@ -107,3 +110,63 @@ def test_closing_in_the_middle_of_a_test_opens_on_the_letters(qtbot):
     w.close()
     w.show()
     assert not w.testing and w.list.isVisible() and w.stack.currentIndex() == 0
+
+
+def test_a_letters_name_is_said_when_it_is_chosen_unless_muted(qtbot):
+    """Only Hear letter name said it. Choosing a letter says it too; Mute letter names
+    stops that (and the name in a test), and the button still plays it."""
+    told, played = [], []
+    w = AlphabetWindow(on_mute=told.append)
+    qtbot.addWidget(w)
+    w.audio.play_file = lambda path, *a: played.append(path)
+    w.show()
+    assert not played and not w.muted                 # nothing said as the window opens
+    assert w.mute_button.text() == "Mute letter names"
+    w.list.setCurrentRow(7)                           # a click on Dzs
+    assert played == [w.cards[7].name_audio]
+    w.next.click()                                    # the buttons and arrows choose too
+    assert played[1:] == [w.cards[8].name_audio]
+    w.mute_button.click()
+    assert w.muted and told == [True] and w.mute_button.text() == "Unmute letter names"
+    assert "Hear letter name still plays it" not in w.mute_button.toolTip()
+    w.list.setCurrentRow(3)
+    assert len(played) == 2                           # muted: chosen in silence
+    w.name_button.click()                             # asked for: played
+    assert played[2:] == [w.cards[3].name_audio]
+    w.start_test([5])
+    w.reveal.click()
+    assert w.knew.isVisible() and len(played) == 3    # nor by itself in a test
+    w.end_test()
+    assert len(played) == 3                           # back at the letters: nothing said
+    w.mute_button.click()
+    assert told == [True, False] and "Hear letter name still plays it" in w.mute_button.toolTip()
+    w.list.setCurrentRow(4)
+    assert played[3:] == [w.cards[4].name_audio]
+    w.start_test([6])                                 # unmuted, a test: not as it's shown,
+    assert len(played) == 4
+    w.reveal.click()                                  # but as its sound is
+    assert played[4:] == [w.cards[6].name_audio]
+    again = AlphabetWindow(muted=True)                # as it was left
+    qtbot.addWidget(again)
+    assert again.muted and again.mute_button.text() == "Unmute letter names"
+
+
+def test_show_sound_opens_one_box_below_itself(qtbot):
+    """Its text came above Hear letter name and its example below: the name's button sat
+    in the middle of what Show sound opened."""
+    w = AlphabetWindow()
+    qtbot.addWidget(w)
+    w.show()
+    assert not w.sound.isVisible() and w.name_button.isVisible() and w.mute_button.isVisible()
+    name_at, reveal_at = w.name_button.geometry().top(), w.reveal.geometry().top()
+    w.reveal.click()
+    assert w.sound.isVisible()
+    for inside in (w.guide, w.example, w.example_button):
+        assert inside.parent() is w.sound and inside.isVisible()
+    # Nothing above the button moved, and all it opened is under it.
+    assert (w.name_button.geometry().top(), w.reveal.geometry().top()) == (name_at, reveal_at)
+    assert w.name_button.geometry().bottom() < w.reveal.geometry().top()
+    assert w.reveal.geometry().bottom() < w.sound.geometry().top()
+    assert w.name_button.text() == f"Hear letter name ({w.card.name})"
+    w.reveal.click()
+    assert not w.sound.isVisible() and w.name_button.geometry().top() == name_at

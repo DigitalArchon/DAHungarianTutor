@@ -575,9 +575,13 @@ becomes a drill of its own.
 each sounds, its name and an example word, all spoken (offline: no download, no
 AI).
 
-- **Browse**: choose a letter on the left, then **Show sound** for how to say it,
-  **Hear letter name** and **Hear example**. Alt+Left and Alt+Right go to the
+- **Browse**: choose a letter on the left and its name is said. **Hear letter
+  name** says it again; **Show sound** opens a box with how to say the letter,
+  an example word and **Hear example**. Alt+Left and Alt+Right go to the
   previous and next letter.
+- **Mute letter names** stops the name being said by itself, when you choose a
+  letter and in a test; **Hear letter name** still plays it. The choice is
+  remembered.
 - **Test yourself**: the letters come one at a time, shuffled. Say the letter,
   then **Show sound** (its name plays, so you can check), then **I knew it** or
   **Not yet**. A letter you didn't know yet comes back three cards later. The

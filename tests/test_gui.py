@@ -2208,3 +2208,18 @@ def test_a_lot_of_reviews_waiting_is_said_once_a_day_with_what_to_do(ctl, tmp_pa
     ctl.window.answer.setText(ctl.lesson.answer_first)
     ctl.window._enter()
     assert ctl.window.catch_up.isVisible()
+
+
+def test_muting_the_letter_names_is_remembered(ctl):
+    ctl.show_alphabet()
+    w = ctl.alphabet_window
+    assert not w.muted
+    w.mute_button.click()
+    assert db.get_state(ctl.conn, "alphabet_muted") == "1"
+    w.close()
+    ctl.alphabet_window = None                        # as on the next start
+    ctl.show_alphabet()
+    assert ctl.alphabet_window.muted
+    ctl.alphabet_window.mute_button.click()
+    assert db.get_state(ctl.conn, "alphabet_muted") == "0"
+    ctl.alphabet_window.close()

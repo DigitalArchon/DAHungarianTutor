@@ -70,6 +70,11 @@ What each version of DAHungarianTutor brought, newest first.
   instead of about 55 (on the machine they were timed on): the app's own
   recordings are no longer flushed to the disk one by one but together, and
   the step that matches words to their notes looks each one up directly.
+- Alphabet practice says a letter's name when you choose the letter, not
+  only when you press **Hear letter name**. **Mute letter names** stops that,
+  and is remembered. **Show sound** now opens one box under itself with how
+  the letter sounds and its example; the name's button used to sit in the
+  middle of what it opened.
 - The card for the next grammar lesson also comes once the grammar you've
   begun has gone right for a week, whatever the number of words met. Paced by
   words alone, a learner whose new words had slowed waited 17 days for the

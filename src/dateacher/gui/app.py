@@ -93,6 +93,7 @@ STUDY_IDLE_SECONDS = 10 * 60         # a study window left alone this long stops
 GRAMMAR_SHARE = "grammar_share_b4"   # state: the move to the new default was looked at
 OLD_GRAMMAR_SHARE = 0.7              # learning.grammar_ratio's default until 1.0.0b4
 REVIEWS_WAITING_DAY = "reviews_waiting_day"   # state: the day the catch-up line was shown
+ALPHABET_MUTED = "alphabet_muted"    # state: "1" when letter names aren't said by themselves
 
 
 Pause = datetime | Literal["indefinitely"]
@@ -1415,7 +1416,9 @@ class Controller(QObject):
     def show_alphabet(self) -> None:
         from .alphabet_window import AlphabetWindow
         if self.alphabet_window is None:
-            self.alphabet_window = AlphabetWindow()
+            self.alphabet_window = AlphabetWindow(
+                muted=self._state(ALPHABET_MUTED) == "1",
+                on_mute=lambda muted: self._remember(ALPHABET_MUTED, "1" if muted else "0"))
             self.alphabet_window.installEventFilter(self)
         self.alphabet_window.show()
         self.alphabet_window.raise_()

@@ -337,3 +337,13 @@ QLabel#addonStatus { color: @text_dim; }
 QLabel#addonStatus[kind="in"] { color: @success; font-weight: bold; }
 QLabel#addonStatus[kind="found"] { color: @accent; font-weight: bold; }
 QLabel#addonStatus[kind="partial"] { color: @warning; }
+
+/* --- alphabet practice ------------------------------------------------------------- */
+
+/* What Show sound opens: how to say the letter and its example, in one box. */
+QFrame#soundBox {
+  background: @panel;
+  border: 1px solid @border;
+  border-radius: 6px;
+}
+QFrame#soundBox QLabel { background: transparent; }
