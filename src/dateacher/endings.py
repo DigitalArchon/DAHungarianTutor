@@ -34,7 +34,13 @@ _ON_PLACES = {name.casefold().translate(_LONG): name for name in (
     "Budapest", "Szeged", "Pécs", "Miskolc", "Kecskemét", "Szolnok", "Székesfehérvár",
     "Nyíregyháza", "Szombathely", "Békéscsaba", "Kaposvár", "Zalaegerszeg", "Tatabánya",
     "Szekszárd", "Siófok")} | {"Magyarország".casefold().translate(_LONG): "Hungary"}
-_AT_A_PLACE = {"on": "in", "onto": "to", "off, about": "from"}
+_AT_A_PLACE = {"on": "in", "onto": "to", "off, about": "from or about"}
+_TALK = {"beszélek", "beszélsz", "beszél", "beszélünk", "beszéltek", "beszélnek",
+         "beszélgetek", "beszélgetsz", "beszélget", "beszélgetünk", "beszélgettek",
+         "beszélgetnek"}
+_TRAVEL = {"jövök", "jössz", "jön", "jövünk", "jöttök", "jönnek",
+           "jöttem", "jöttél", "jött", "jöttünk", "jöttetek", "jöttek",
+           "indulok", "indulsz", "indul", "indulunk", "indultok", "indulnak"}
 
 
 def _split(word: str) -> tuple[str, str, tuple[str, ...], str] | None:
@@ -54,11 +60,23 @@ def ending(word: str) -> str | None:
     return parts[2][0] if parts else None
 
 
-def _says(parts: tuple[str, str, tuple[str, ...], str]) -> str:
+def _says(parts: tuple[str, str, tuple[str, ...], str], sentence: str) -> str:
     """What the word's ending says: "onto", or for one of _ON_PLACES "to Budapest"."""
     stem, _, _, meaning = parts
     place = _ON_PLACES.get(stem.translate(_LONG))
-    return f"{_AT_A_PLACE[meaning]} {place}" if place and meaning in _AT_A_PLACE else meaning
+    if not place or meaning not in _AT_A_PLACE:
+        return meaning
+    gloss = _AT_A_PLACE[meaning]
+    if meaning == "off, about":
+        # A place and one familiar verb, in either order. In a longer sentence
+        # we can't reliably tell which verb goes with the place, so give both.
+        words = re.findall(r"\w+", sentence.casefold())
+        if len(words) == 2:
+            if _TALK.intersection(words):
+                gloss = "about"
+            elif _TRAVEL.intersection(words):
+                gloss = "from"
+    return f"{gloss} {place}"
 
 
 def _same_stem(a: str, b: str) -> bool:
@@ -98,7 +116,7 @@ def mismatch(answer: str, expected: str) -> tuple[str, str] | None:
     return None
 
 
-def feedback(answer: str, expected: str) -> str:
+def feedback(answer: str, expected: str, *, sentence: str = "") -> str:
     """One line on the ending: "Házba means 'into' (-ba/-be); for 'in', it's házban
     (-ban/-ben).", for the first word of the answer whose ending differs from the right
     answer's on the same word; "" if there's none. It reads every ending as a noun's:
@@ -109,5 +127,6 @@ def feedback(answer: str, expected: str) -> str:
         return ""
     g, r = pair
     mine, theirs = _split(g), _split(r)
-    return (f"{g[:1].upper() + g[1:]} means '{_says(mine)}' (-{'/-'.join(mine[2])}); "
-            f"for '{_says(theirs)}', it's {r} (-{'/-'.join(theirs[2])}).")
+    given, wanted = _says(mine, sentence or answer), _says(theirs, sentence or expected)
+    return (f"{g[:1].upper() + g[1:]} means '{given}' (-{'/-'.join(mine[2])}); "
+            f"for '{wanted}', it's {r} (-{'/-'.join(theirs[2])}).")

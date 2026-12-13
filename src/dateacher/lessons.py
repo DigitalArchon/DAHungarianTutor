@@ -1136,7 +1136,7 @@ def ending_note(lesson: Lesson, answer: str, conn: sqlite3.Connection | None = N
         said = form_note(conn, lesson, typed)
     if said or verb:
         return said
-    return endings.feedback(typed, lesson.accepted[0])
+    return endings.feedback(typed, lesson.accepted[0], sentence=lesson.hu)
 
 
 def _sentence_note(conn: sqlite3.Connection | None, lesson: Lesson, typed: str) -> str:
@@ -1186,7 +1186,7 @@ def _sentence_note(conn: sqlite3.Connection | None, lesson: Lesson, typed: str) 
     had = {base for base, e in feedback.cases(given) if e == endings.ending(mine)}
     has = {base for base, e in feedback.cases(wanted) if e == endings.ending(theirs)}
     if any(reads_as(base, feedback.case(endings.ending(theirs))) for base in had & has):
-        return endings.feedback(mine, theirs)
+        return endings.feedback(mine, theirs, sentence=expected)
     return ""
 
 

@@ -38,7 +38,7 @@ def test_a_towns_endings_say_in_to_and_from():
         "Budapestre means 'to Budapest' (-ra/-re); for 'in Budapest', it's Budapesten "
         "(-on/-en/-ön/-n).")
     assert endings.feedback("Magyarországon", "Magyarországról") == (
-        "Magyarországon means 'in Hungary' (-on/-en/-ön/-n); for 'from Hungary', it's "
+        "Magyarországon means 'in Hungary' (-on/-en/-ön/-n); for 'from or about Hungary', it's "
         "Magyarországról (-ról/-ről).")
     assert "for 'in Nyíregyháza', it's Nyíregyházán" in endings.feedback(
         "Nyíregyházában", "Nyíregyházán")
@@ -52,6 +52,22 @@ def test_nothing_to_say_when_the_ending_isnt_the_mistake():
     assert endings.feedback("ház", "házban") == ""                # no ending typed
     assert endings.feedback("kutyában", "házban") == ""           # another word
     assert endings.feedback("házben", "házban") == ""             # the same 'in', other vowel
+
+
+def test_from_and_about_depend_on_what_the_sentence_says():
+    assert "for 'about Budapest'" in endings.feedback(
+        "Budapestre beszélünk.", "Budapestről beszélünk.")
+    assert "for 'from Hungary'" in endings.feedback(
+        "Jövök Magyarországra.", "Jövök Magyarországról.")
+    assert "means 'from or about Budapest'" in endings.feedback("Budapestről", "Budapesten")
+    assert "for 'from or about Budapest'" in endings.feedback(
+        "Budapesten jövök, és útközben beszélünk.", "Budapestről jövök, és útközben beszélünk.")
+
+
+def test_a_gap_keeps_the_sentence_when_explaining_a_place():
+    gap = lessons.Lesson(1, None, "grammar", "___ beszélünk.", "", "", ["Budapestről"],
+                         False, "Budapestről beszélünk.", "", "", base_form="Budapest")
+    assert "for 'about Budapest'" in lessons.ending_note(gap, "re")
 
 
 def test_a_miss_in_a_lesson_says_it(conn, tmp_path):

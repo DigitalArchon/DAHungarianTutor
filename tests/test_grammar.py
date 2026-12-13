@@ -1156,6 +1156,12 @@ def test_a_word_that_only_ends_like_a_nouns_ending_gets_no_note(conn, tmp_path):
     ("Budapesten lakom.", "Budapestre lakom.",
      "Budapestre means 'to Budapest' (-ra/-re); for 'in Budapest', it's Budapesten "
      "(-on/-en/-ön/-n)."),
+    ("Budapestről beszélünk.", "Budapestre beszélünk.",
+     "Budapestre means 'to Budapest' (-ra/-re); for 'about Budapest', it's Budapestről "
+     "(-ról/-ről)."),
+    ("Budapestről jövök.", "Budapestre jövök.",
+     "Budapestre means 'to Budapest' (-ra/-re); for 'from Budapest', it's Budapestről "
+     "(-ról/-ről)."),
     ("Évának adom.", "Évánál adom.",
      "Évánál means 'at (someone's)' (-nál/-nél); for 'to, for (someone)', it's Évának "
      "(-nak/-nek)."),
