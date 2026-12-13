@@ -48,6 +48,14 @@ What each version of DAHungarianTutor brought, newest first.
   is a miss.
 - The two-choice questions no longer end in "??", and a reply card's
   explanation no longer mentions a choice that wasn't offered.
+- In a grammar lesson, a question you miss or answer with help comes back at
+  the end of the same round: after a miss with its endings shown, then once
+  more without. A lesson used to end "You answered 3 of 3 right. You have 3
+  of 15 questions left" and needed two more rounds.
+- After you've read a lesson, its summary no longer tells you to start the
+  lesson.
+- **Grammar lessons** in the tray menu opens the next lesson when the one
+  you were on is done, not the finished one.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - With an AI key, the AI now writes extra exercises only for grammar you've met

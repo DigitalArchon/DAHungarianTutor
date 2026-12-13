@@ -51,12 +51,18 @@ HOW_IT_WORKS = (
     "next one.")
 
 
+# A question missed, or answered with help, comes back at the end of the same round: at
+# most this often (missed: once with the reminder, then once without).
+RETURNS = 2
+
+
 @dataclass
 class Score:
-    right: int = 0
-    asked: int = 0
+    right: int = 0              # of `asked`, at the first asking
+    asked: int = 0              # questions, each counted once
     hints: int = 0
     reminders: int = 0
+    returned: int = 0           # questions that came back at the end
 
 
 def page_html(page: course.Page) -> str:
@@ -132,6 +138,14 @@ class GrammarWindow(QWidget):
             pass                                # busy (an import): next time
         return course.passed(self.conn, self.lessons)
 
+    def reopened(self) -> None:
+        """Opened again from the menu: if it was left on a lesson that is done, the next
+        one to take is shown. It stayed on the finished lesson ("Read it again"), the
+        next one a click away in the list."""
+        if (self.lesson is not None and self.stack.currentIndex() in (OVERVIEW, SUMMARY)
+                and self.lesson.key in self._passed()):
+            self.show_next()
+
     def show_next(self) -> None:
         """The next lesson to take, chosen in the list (the lesson card's button)."""
         if self.pending is not None or self.current is not None:
@@ -204,8 +218,8 @@ class GrammarWindow(QWidget):
         self.start_button.clicked.connect(self._start)
         self.practise_button = QPushButton("Just the questions")
         self.practise_button.setToolTip(
-            "Skip the reading. A question you missed comes back with a reminder. "
-            "Answer it again without help for it to count.")
+            "Skip the reading. A question you miss comes back at the end with a "
+            "reminder, and then once more without: answered alone, it counts.")
         self.practise_button.clicked.connect(self._practise)
         buttons = QHBoxLayout()
         buttons.addWidget(self.start_button)
@@ -462,6 +476,9 @@ class GrammarWindow(QWidget):
         self.questions_only = questions_only
         self.question = 0
         self.score = Score()
+        # This round: the questions asked so far, and how often each has come back.
+        self.asked: set[tuple[int, int]] = set()
+        self.returns: dict[tuple[int, int], int] = {}
         self.current, self.pending = None, None
         lessons.question_open(self, None)
         self.stops = {}
@@ -606,10 +623,23 @@ class GrammarWindow(QWidget):
                                  "Next again in a moment.")
             self.explain.show()
             return False
-        self.score.asked += 1
-        self.score.right += result in course.RIGHT
+        question = self.questions[self.question]
+        if question not in self.asked:
+            self.asked.add(question)
+            self.score.asked += 1
+            self.score.right += result in course.RIGHT
         self.score.hints += bool(self.current.hints)
         self.score.reminders += bool(self.current.reminder)
+        # Not answered right alone: it comes back at the end of this round. A miss
+        # returns with its reminder (which is help), and then once more without, so
+        # the lesson can be finished at one sitting. It used to end "You answered 3
+        # of 3 right. You have 3 of 15 questions left", for another round to be asked.
+        if ((result not in course.RIGHT or self.current.assisted)
+                and self.returns.get(question, 0) < RETURNS):
+            if question not in self.returns:
+                self.score.returned += 1
+            self.returns[question] = self.returns.get(question, 0) + 1
+            self.questions.append(question)
         return True
 
     def _next_question(self) -> None:
@@ -686,7 +716,12 @@ class GrammarWindow(QWidget):
         nxt = self._update_labels(passed)
         score = self.score
         lines = []
-        if score.asked:
+        if score.asked and score.returned:
+            which = ("The one you missed or had help with" if score.returned == 1
+                     else f"The {score.returned} you missed or had help with")
+            lines.append(f"You answered {score.right} of {score.asked} right the first "
+                         f"time. {which} came back at the end.")
+        elif score.asked:
             lines.append(f"You answered {score.right} of {score.asked} right.")
         if score.hints:
             unit = "question" if score.hints == 1 else "questions"
@@ -701,9 +736,15 @@ class GrammarWindow(QWidget):
                              + " Answers with a hint or reminder count as practice. Choose "
                              "Remaining questions to try again now. Answers you give on your "
                              "own in your usual lessons count too.")
-            lines.append("If any of this is new to you, start the lesson. Its pages explain "
-                         "each point before the questions. If you already know a point, "
-                         "you can mark it Known on the lesson's first page.")
+            if self.questions_only:
+                lines.append("If any of this is new to you, start the lesson. Its pages "
+                             "explain each point before the questions. If you already "
+                             "know a point, you can mark it Known on the lesson's first "
+                             "page.")
+            else:
+                # The pages have just been read: no "start the lesson" here.
+                lines.append("To read a page again, go back to Lessons and start the "
+                             "lesson: only the questions left are counted.")
             self.summary_title.setText(f"Lesson {lesson.number}: not done yet")
             self.summary_text.setText("\n\n".join(lines))
             self.next_button.hide()

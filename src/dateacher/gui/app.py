@@ -1408,7 +1408,10 @@ class Controller(QObject):
                                                 lambda: self.scheduler)
             self.grammar_window.installEventFilter(self)
             self.grammar_window.changed.connect(self._update_tooltip)
+        was_open = self.grammar_window.isVisible()
         self.grammar_window.refresh()
+        if not was_open:
+            self.grammar_window.reopened()
         self.grammar_window.show()
         self.grammar_window.raise_()
         self.grammar_window.activateWindow()

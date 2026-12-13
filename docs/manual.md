@@ -426,9 +426,14 @@ fresh; the remaining questions follow the last page. The lessons work offline.
   Known brings back any questions on that point you still need to answer
   independently. An answer with a hint, or with the
   endings or a later page shown beside the question, is practice and doesn't
-  count. Choose **Remaining questions** to try again now. When a point next
+  count. A question you miss, or answer with help, comes back at the end of
+  the same round: after a miss first with its endings shown, then once more
+  without, so a lesson can be finished at one sitting. One still not right is
+  left: choose **Remaining questions** to try again. When a point next
   comes up in your usual lessons, the tutor asks its remaining questions in
   writing first. A right answer on your own there counts too.
+- **Grammar lessons** in the tray menu opens the next lesson to take when the
+  one you were on is done.
 - When it's time for the next lesson, a card among your usual lessons says so,
   with a button that opens it. It comes once a day at most, when you've met
   ten words or phrases for each point begun and the next one (so the first

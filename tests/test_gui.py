@@ -2141,3 +2141,23 @@ def test_shared_words_notice_is_shown_once(ctl):
     db.set_state(ctl.conn, shared.NOTICE, "1")
     ctl._shared_note()
     assert "1 repeated entry now shares a card" in ctl.last_notice
+
+
+def test_grammar_lessons_from_the_menu_opens_the_next_lesson_not_the_one_done(ctl):
+    """It reopened on the lesson last looked at: the finished one, "Read it again"."""
+    from dateacher.grammar import course
+    _ready_for_grammar(ctl)
+    ctl.show_grammar()
+    g = ctl.grammar_window
+    assert g.list.currentRow() == 0
+    first = course.load()[0]
+    for item, eid in course.practice(ctl.conn, first):
+        lesson = lessons.build(ctl.conn, item, exercise_id=eid)
+        lesson.shown_at, lesson.rule_rest, lesson.reminder = db.now(), "", ""
+        lessons.record(ctl.conn, lesson, lesson.accepted[0], ctl.scheduler)
+    ctl.show_grammar()                               # still open: it stays put
+    assert g.list.currentRow() == 0
+    g.close()
+    ctl.show_grammar()
+    assert g.isVisible() and g.list.currentRow() == 1 and g.lesson.number == 2
+    g.close()
