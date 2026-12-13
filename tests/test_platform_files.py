@@ -60,14 +60,38 @@ def test_local_profile(tmp_path, monkeypatch):
     assert paths.config_dir() != paths.data_dir()
 
 
-def test_only_shipped_media_can_skip_individual_windows_flushes(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-
+def test_only_shipped_media_skips_the_flush_for_each_file(tmp_path, monkeypatch):
+    """The app's own 15,689 recordings and pictures, each flushed to the disk, took 24
+    of a first start's 39 seconds on Linux (Windows already skipped it). They can be made
+    again from the app's files; what the learner imports is still flushed."""
     from dateacher.anki import importer
 
     writes = []
-    monkeypatch.setattr(importer, "os", SimpleNamespace(name="nt"))
     monkeypatch.setattr(paths, "atomic_write", lambda *a, **kw: writes.append(kw["sync"]))
     importer.store_media(tmp_path, b"example", ".png", bundled=True)
     importer.store_media(tmp_path, b"import", ".png")
     assert writes == [False, True]
+
+
+def test_a_shipped_copy_cut_short_is_made_again(tmp_path):
+    """Written without a flush, a copy can be cut short by a crash: the install that
+    follows makes it whole. An imported file is never written over."""
+    from dateacher.anki import importer
+
+    name = importer.store_media(tmp_path, b"a whole recording", ".mp3", bundled=True)
+    (tmp_path / name).write_bytes(b"")
+    assert importer._store_media(tmp_path, b"a whole recording", ".mp3", bundled=True) == (
+        name, True)
+    assert (tmp_path / name).read_bytes() == b"a whole recording"
+    assert importer._store_media(tmp_path, b"a whole recording", ".mp3", bundled=True) == (
+        name, False)
+    (tmp_path / name).write_bytes(b"theirs")
+    assert importer._store_media(tmp_path, b"a whole recording", ".mp3") == (name, False)
+    assert (tmp_path / name).read_bytes() == b"theirs"
+
+
+def test_flushing_a_folder_never_raises(tmp_path):
+    import sys
+
+    assert paths.flush_folder(tmp_path) is sys.platform.startswith("linux")
+    assert paths.flush_folder(tmp_path / "missing") is False

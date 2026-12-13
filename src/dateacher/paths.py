@@ -234,6 +234,27 @@ def make_private(path: Path, mode: int = 0o700) -> None:
         pass
 
 
+def flush_folder(path: Path) -> bool:
+    """Everything written under `path` so far reaches the disk in one go, where the
+    system has a call for that (Linux: syncfs, the folder's filesystem). False where it
+    hasn't, or it failed: for copies that can be made again, written without a flush
+    each (the app's own 15,689 recordings and pictures took 24 of a first start's 39
+    seconds that way). On a worker, like the writes: a share that stopped answering
+    holds this as it would have held them."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            return libc.syncfs(fd) == 0
+        finally:
+            os.close(fd)
+    except (OSError, AttributeError, ImportError):
+        return False
+
+
 def atomic_write(path: Path, data: bytes, mode: int = 0o600, sync: bool = True, *,
                  deadline: float | None = None) -> None:
     """Write `data` to `path` so that readers see the old file or the new one.

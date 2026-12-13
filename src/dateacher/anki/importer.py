@@ -27,7 +27,6 @@ import http.client
 import ipaddress
 import itertools
 import json
-import os
 import socket
 import sqlite3
 import threading
@@ -123,10 +122,18 @@ def _store_media(media_dir: Path, data: bytes, suffix: str, *,
                  bundled: bool = False) -> tuple[str, bool]:
     name = hashlib.sha1(data).hexdigest() + suffix
     target = media_dir / name
-    if not target.exists():
-        # Flushing thousands of individual files on Windows makes first use very
-        # slow. Only copies supplied with the app can be made again from its files.
-        paths.atomic_write(target, data, mode=0o600, sync=not (bundled and os.name == "nt"))
+    try:
+        # A copy supplied with the app must be whole: one cut short by a crash before
+        # it reached the disk is made again.
+        there = target.stat().st_size == len(data) if bundled else target.exists()
+    except OSError:
+        there = False
+    if not there:
+        # Flushing thousands of individual files makes first use very slow (24 of 39
+        # seconds on Linux, longer on Windows). Only copies supplied with the app skip
+        # it: they can be made again from its files, and whoever installs them flushes
+        # the folder once before recording that they're in (paths.flush_folder).
+        paths.atomic_write(target, data, mode=0o600, sync=not bundled)
         return name, True
     return name, False
 
@@ -465,16 +472,21 @@ def _rekey(conn: sqlite3.Connection, w: Merged, keys: set[str], deck: str) -> No
     own = [c for c in w.sources if not c.audio_only]
     if not own:
         return
-    ids = [x for c in own for x in (origin(c.note), c.note.note_id)]
-    old = conn.execute(
-        f"SELECT v.id, v.key FROM vocab v JOIN vocab_sources s ON s.vocab_id=v.id "
-        f"WHERE v.deck=? AND (s.origin, s.anki_note_id) IN "
-        f"(VALUES {','.join(['(?, ?)'] * len(own))}) "
-        "GROUP BY v.id ORDER BY count(*) DESC, v.id", [deck, *ids]).fetchall()
-    old = [row for row in old if row["key"] not in keys]
+    # The rows these notes are on, the one with most of them first. Each note is looked
+    # up by its own index entry: one query over all of them walked every word of the
+    # deck each time (13 of a first start's 23 seconds).
+    found: dict[int, list] = {}
+    for pair in dict.fromkeys((origin(c.note), c.note.note_id) for c in own):
+        row = conn.execute(
+            "SELECT v.id, v.key FROM vocab_sources s JOIN vocab v ON v.id=s.vocab_id "
+            "WHERE s.origin=? AND s.anki_note_id=? AND v.deck=?", (*pair, deck)).fetchone()
+        if row is not None:
+            found.setdefault(row["id"], [row["key"], 0])[1] += 1
+    old = [(vid, key) for vid, (key, _n) in sorted(
+        found.items(), key=lambda kv: (-kv[1][1], kv[0])) if key not in keys]
     if not old:
         return
-    vocab_id, old_key = old[0]["id"], old[0]["key"]
+    vocab_id, old_key = old[0]
     conn.execute("UPDATE vocab SET key=? WHERE id=?", (w.key, vocab_id))
     if not conn.execute("SELECT 1 FROM vocab_overrides WHERE deck=? AND key=?",
                         (deck, w.key)).fetchone():

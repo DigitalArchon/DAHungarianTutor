@@ -630,7 +630,8 @@ class Controller(QObject):
             self._present(lesson)
         else:
             self.notice("Nothing to study right now. (On the very first start, DAHungarianTutor's "
-                        "cards take a few seconds to add.)", 6)
+                        "cards and recordings take about ten seconds to add, longer on a "
+                        "slow disk.)", 8)
         self._update_tooltip()
 
     def show_lesson(self) -> bool:

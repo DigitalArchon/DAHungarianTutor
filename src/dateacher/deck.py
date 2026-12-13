@@ -255,6 +255,10 @@ def install(conn: sqlite3.Connection) -> int:
     for card in cards:
         _with_recordings(card.get("examples") or [], stored)
     unsure = _unsure_names(cards)
+    # The copies were written without a flush each: on the disk now, before the deck is
+    # recorded as in. (Cut short before this, the next start installs again, and a
+    # copy that isn't whole is made again.)
+    paths.flush_folder(paths.media_dir())
     with db.transaction(conn):
         suspend_retired(conn, retired)
         conn.execute("DELETE FROM deck_cards WHERE card NOT LIKE 'fsi-%'")   # FSI's: fsi.py

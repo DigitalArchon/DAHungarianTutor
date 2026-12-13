@@ -66,6 +66,10 @@ What each version of DAHungarianTutor brought, newest first.
   phrase follows its words, and it was placed there for *hét*; among the
   first steps, only a phrase that uses its words as their cards have them
   goes in.
+- The very first start adds the cards and recordings in about 10 seconds
+  instead of about 55 (on the machine they were timed on): the app's own
+  recordings are no longer flushed to the disk one by one but together, and
+  the step that matches words to their notes looks each one up directly.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - With an AI key, the AI now writes extra exercises only for grammar you've met

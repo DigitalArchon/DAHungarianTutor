@@ -151,6 +151,7 @@ def install(conn: sqlite3.Connection) -> int:
                          [(key, r["joins"]["target"], r["joins"]["hu"])
                           for r, key in _keys(rows) if r.get("joins")])
     importer.import_notes(conn, batch, _Media(), paths.media_dir(), builtin=True)
+    paths.flush_folder(paths.media_dir())      # its recordings, before it's recorded as in
     with db.transaction(conn):
         deck.suspend_retired(conn, retired)
         # Its items' corrected content ("card"), kept and laid over now as every later

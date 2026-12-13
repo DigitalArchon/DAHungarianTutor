@@ -192,6 +192,19 @@ def test_the_decks_recordings_come_with_its_words(conn, tmp_path, shipped, monke
     assert json.loads(word(conn, "macska")["audio"]) == []          # never outside its folder
 
 
+def test_the_decks_copies_reach_the_disk_before_it_is_recorded_as_in(conn, tmp_path, shipped,
+                                                                    monkeypatch):
+    """Its recordings are written without a flush each, and flushed together: before the
+    deck's version is recorded, so a crash in between means installing again."""
+    from dateacher import paths
+    seen = []
+    monkeypatch.setattr(paths, "flush_folder", lambda folder: seen.append(
+        (folder, db.get_state(conn, "deck_version"))))
+    deck.install(conn)
+    assert [(folder, bool(version)) for folder, version in seen] == [(paths.media_dir(), False)]
+    assert db.get_state(conn, "deck_version")
+
+
 def test_the_decks_pictures_come_with_its_words(conn, tmp_path, shipped, monkeypatch):
     pictures = tmp_path / "deck_pictures"
     pictures.mkdir()
