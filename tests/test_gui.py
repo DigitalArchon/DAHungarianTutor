@@ -968,18 +968,19 @@ def test_stats_window(ctl, qtbot):
     assert sw.labels["streak"].text() == "0" and len(sw.forecast.days) == 7
 
 
-@pytest.mark.parametrize("choice, starts", [("Download", True), ("Not now", False)])
-def test_speech_is_offered_once_never_downloaded_unasked(ctl, qtbot, monkeypatch, choice,
-                                                          starts):
+@pytest.mark.parametrize("download", [False, True])
+def test_speech_is_offered_once_never_downloaded_unasked(ctl, qtbot, monkeypatch, download):
     started = []
-    monkeypatch.setattr(ctl.speech_setup, "start", lambda voices: started.append(voices))
-    ctl.offer_speech()
-    box = ctl.speech_box
-    qtbot.waitExposed(box)
-    assert not started                                  # nothing before the answer
-    next(b for b in box.buttons() if b.text() == choice).click()
-    qtbot.waitUntil(lambda: db.get_state(ctl.conn, "speech_offered") == "1")
-    assert bool(started) == starts
+    monkeypatch.setattr(ctl.speech_setup, "start", started.append)
+    ctl.show_welcome()
+    w = ctl.welcome
+    qtbot.waitExposed(w)
+    assert not started
+    if download:
+        w.voice.click()
+    w.done_button.click()
+    assert db.get_state(ctl.conn, "welcome_seen") == "1"
+    assert bool(started) == download
 
 
 def test_grader_only_for_translations_when_asked(ctl, monkeypatch):
@@ -2091,18 +2092,33 @@ def test_a_long_import_result_is_in_sight(qapp, qtbot):
     assert d.height() <= d.screen().availableGeometry().height()
 
 
-def test_the_first_ai_offer_says_what_works_without_a_key(ctl, monkeypatch):
-    """No key: the offer names what needs none (the grammar lessons and the café
-    conversation among them) apart from what needs one."""
-    from dateacher.gui import app as app_module
-    monkeypatch.setattr(app_module.ai_keys, "peek", lambda name: "")
-    ctl.offer_ai()
-    text = ctl.ai_box.text()
-    offline, paid = text.split("\n\n", 1)
-    assert "need no AI" in offline
+def test_welcome_says_what_works_without_a_key(ctl):
+    from PySide6.QtWidgets import QLabel
+    ctl.show_welcome()
+    w = ctl.welcome
+    offline = w.overview.text()
+    assert "without AI" in offline
     assert "grammar lessons" in offline and "café conversation" in offline
-    assert "API key" in paid and "café" not in paid
-    ctl.ai_box.done(0)
+    assert any("API key" in label.text() and "charges" in label.text()
+               for label in w.findChildren(QLabel))
+    w.close()
+
+
+def test_welcome_on_a_narrow_screen_without_a_tray(ctl, qtbot):
+    ctl.show_main_window()
+    ctl.show_welcome()
+    w = ctl.welcome
+    w.resize(450, 435)
+    qtbot.waitExposed(w)
+    assert "main window" in w.overview.text()
+    area = w.pages.currentWidget()
+    qtbot.waitUntil(lambda: w.key.width() >= w.key.fontMetrics().horizontalAdvance(
+        w.key.placeholderText()) + 24)
+    assert area.horizontalScrollBar().maximum() == 0
+    assert area.verticalScrollBar().maximum() > 0
+    assert w.done_button.isVisible() and w.lesson.isVisible()
+    w.close()
+    ctl.main_window.hide()
 
 
 def test_sound_underlining_skips_letters_that_belong_to_another_sound(ctl):

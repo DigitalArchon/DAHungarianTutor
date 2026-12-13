@@ -246,6 +246,14 @@ QLabel#dim, QLabel#hint { color: @text_dim; }
 QLabel#error { color: @error; }
 QLabel#heading { color: @text_heading; font-size: 16px; font-weight: 600; }
 
+QLabel#welcomeTitle { font-size: 23px; color: @text_bright; font-weight: 600; }
+QFrame#welcomeSection {
+  background: @panel;
+  border: 1px solid @border;
+  border-radius: 10px;
+}
+QFrame#welcomeSection QLabel { background: transparent; }
+
 /* --- the lesson window ------------------------------------------------- */
 
 #lesson {

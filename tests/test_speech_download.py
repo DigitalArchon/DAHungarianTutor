@@ -82,7 +82,7 @@ def test_a_download_shows_how_far_it_is_and_says_when_it_is_done(qapp, qtbot, be
     assert any(t.startswith("Downloading voice Berta") for t in seen) and 100 in percents
     assert not setup.running and piper.voice_file("hu_HU-berta-medium").exists()
     assert window.text.text() == "Hungarian speech is ready."
-    assert window.close_button.text() == "Close" and not window.cancel_button.isVisible()
+    assert not window.bar.isVisible() and not window.cancel_button.isVisible()
 
 
 def test_cancel_gives_control_back_at_once_and_nothing_is_left(qapp, qtbot, berta):
@@ -99,7 +99,8 @@ def test_cancel_gives_control_back_at_once_and_nothing_is_left(qapp, qtbot, bert
     window.cancel_button.click()                # the worker is stuck in a read
     assert time.monotonic() - started < 0.5
     assert ends == [(False, "Download cancelled.")] and not setup.running
-    assert not window.isVisible()
+    assert window.text.text() == "Download cancelled."
+    assert not window.bar.isVisible() and not window.cancel_button.isVisible()
     berta.stuck.set()                           # the read comes back, late
     qtbot.waitUntil(_worker_done, timeout=5000)
     qapp.processEvents()

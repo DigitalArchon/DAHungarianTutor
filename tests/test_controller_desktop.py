@@ -155,16 +155,14 @@ def test_do_not_disturb_while_an_import_holds_the_database(ctl):
     assert not c.window.isVisible() and debt.count(c.conn) == 0
 
 
-def test_the_first_start_answer_is_kept_while_an_import_runs(ctl, locked_db, monkeypatch):
+def test_the_first_start_answer_is_kept_while_an_import_runs(ctl, locked_db):
     c, _fake = ctl
     _impatient(c)
-    monkeypatch.setattr(c, "offer_addons", lambda: None)
-    c.offer_speech()
-    later = next(b for b in c.speech_box.buttons() if b.text() == "Not now")
-    later.click()                                    # no error
+    c.show_welcome()
+    c.welcome.done_button.click()
     locked_db.execute("ROLLBACK")
     c._save_state()
-    assert db.get_state(c.conn, "speech_offered") == "1"
+    assert db.get_state(c.conn, app_module.WELCOME) == "1"
 
 
 # -- the schedule across restarts ---------------------------------------------------
@@ -354,33 +352,157 @@ def test_the_default_shortcut_and_a_chosen_one(tmp_path):
     assert config.load(path).ui.hotkey == "Ctrl+Alt+H"
 
 
-# -- the first-start question and the speech download ------------------------------
+# -- first start ------------------------------------------------------------------
 
-def test_the_speech_question_downloads_nothing_on_a_stray_enter(ctl, monkeypatch):
-    c, _fake = ctl
+def test_nothing_downloads_on_a_stray_enter(ctl, monkeypatch, qtbot):
+    from PySide6.QtCore import Qt
+    c, _ = ctl
     started = []
-    monkeypatch.setattr(c.speech_setup, "start", lambda voices: started.append(voices))
-    monkeypatch.setattr(c, "offer_addons", lambda: None)
-    c.offer_speech()
-    box = c.speech_box
-    assert box.defaultButton().text() == "Not now"
-    box.defaultButton().click()
-    assert not started and db.get_state(c.conn, "speech_offered") == "1"
+    monkeypatch.setattr(c.speech_setup, "start", started.append)
+    c.show_welcome()
+    w = c.welcome
+    qtbot.keyClick(w, Qt.Key.Key_Return)
+    assert not started
+    w.close()
+    assert db.get_state(c.conn, app_module.WELCOME) == "1"
+    c.show_welcome()
+    assert c.welcome is None
 
 
-def test_download_from_the_question_shows_progress_and_the_end(ctl, monkeypatch):
-    c, _fake = ctl
+def test_download_from_welcome_shows_progress_and_the_end(ctl, monkeypatch):
+    c, _ = ctl
     started, said = [], []
-    monkeypatch.setattr(c.speech_setup, "start",
-                        lambda voices: (started.append(voices),
-                                        setattr(c.speech_setup, "running", True)))
+
+    def start(voices):
+        started.append(voices)
+        c.speech_setup.running = True
+        c.speech_setup.cancelled = False
+        c.speech_setup.progress.emit("Downloading Imre")
+        c.speech_setup.percent.emit(45)
+
+    monkeypatch.setattr(c.speech_setup, "start", start)
     monkeypatch.setattr(c.tray, "showMessage", lambda *a: said.append(a[1]))
-    monkeypatch.setattr(c, "offer_addons", lambda: None)
-    c.offer_speech()
-    download = next(b for b in c.speech_box.buttons() if b.text() == "Download")
-    download.click()
-    assert started == [["hu_HU-imre-medium"]] and c.speech_window.isVisible()
-    c.speech_window.hide()                           # closed: the tray says how it ended
+    c.show_welcome()
+    w = c.welcome
+    w.voice.click()
+    assert started == [["hu_HU-imre-medium"]] and w.progress.isVisible()
+    assert w.progress.bar.value() == 45 and w.progress.cancel_button.isVisible()
+    w.progress.cancel_button.click()
+    assert w.voice.isVisible() and not c.speech_setup.running and not said
+    w.voice.click()
+    w.close()
+    assert c.speech_setup.running
     c.speech_setup.running = False
     c.speech_setup.finished.emit(False, "Not installed: download of x failed")
     assert said and "wasn't installed" in said[0]
+
+
+def test_fresh_profile_opens_one_welcome_and_can_start_a_lesson(qapp, qtbot, monkeypatch):
+    monkeypatch.setattr(app_module.grammar_factory.Factory, "start", lambda self: None)
+    monkeypatch.setattr(app_module.ai_keys, "peek", lambda _: False)
+    c = Controller(qapp, config.Config(), db.connect(), desktop=FakeDesktop())
+    try:
+        qtbot.waitUntil(lambda: c.welcome is not None)
+        w = c.welcome
+        assert w.isVisible() and c._occupied() and not w.lesson.isEnabled()
+        assert w.voice.isVisible() and w.key.isVisible() and w.addons.isVisible()
+        assert not c.speech_setup.running and not c.addon_import.running
+        assert not c.settings_dialog
+        c.show_welcome()
+        assert c.welcome is w
+        db.set_state(c.conn, "deck_version", "test")
+        c._factory_changed("putting new words in order")
+        calls = []
+        monkeypatch.setattr(c, "lesson_now", lambda: calls.append(1))
+        w.lesson.click()
+        assert calls == [1] and c.welcome is None and not c._occupied()
+        assert db.get_state(c.conn, app_module.WELCOME) == "1"
+    finally:
+        if c.welcome:
+            c.welcome.close()
+        _close(c)
+
+
+@pytest.mark.parametrize("old", ["speech_offered", "addons_offered", "ai_offered",
+                                 "deck_version", app_module.WELCOME])
+def test_returning_learners_skip_welcome(ctl, old):
+    c, _ = ctl
+    db.set_state(c.conn, old, "1")
+    assert not c._needs_welcome()
+
+
+def test_first_key_save_is_masked_off_thread_and_retries_safely(ctl, qtbot, monkeypatch):
+    import threading
+
+    from PySide6.QtWidgets import QLineEdit
+
+    from dateacher.ai import keys
+
+    calls = []
+    release = threading.Event()
+
+    def store(provider, value):
+        calls.append((provider, value, threading.current_thread() is threading.main_thread()))
+        if len(calls) == 1:
+            raise keys.KeyringUnavailable(value)
+        assert release.wait(5)
+
+    c, _ = ctl
+    monkeypatch.setattr(keys, "peek", lambda _: False)
+    monkeypatch.setattr(keys, "set", store)
+    c.factory = app_module.grammar_factory.Factory(c._factory_settings)
+    c.show_welcome()
+    w = c.welcome
+    assert w.provider.currentData() == "nanogpt"
+    assert w.key.echoMode() == QLineEdit.EchoMode.Password
+    w.provider.setCurrentIndex(w.provider.findData("openrouter"))
+    w.key.setText("  fake test value  ")
+    w.done_button.click()
+    assert c.welcome is w and not calls
+    w.save.click()
+    qtbot.waitUntil(lambda: w.save.isEnabled())
+    assert "try again" in w.key_status.text() and "fake" not in w.key_status.text()
+    w.save.click()
+    assert not w.save.isEnabled() and not w.provider.isEnabled()
+    release.set()
+    qtbot.waitUntil(lambda: not w.saving)
+    assert calls == [("openrouter", "fake test value", False)] * 2
+    assert not w.key.text() and "saved" in w.key_status.text() and c.factory.wake.is_set()
+    assert not paths.config_file().exists()
+    w.close()
+
+
+def test_existing_key_and_voice_are_left_in_place(ctl, monkeypatch, qtbot):
+    from dateacher.tts import piper
+    c, _ = ctl
+    monkeypatch.setattr(app_module.ai_keys, "peek", lambda name: name == "nanogpt")
+    monkeypatch.setattr(piper, "ready", lambda: True)
+    c.show_welcome()
+    w = c.welcome
+    assert not w.key.isEnabled() and not w.save.isEnabled()
+    qtbot.waitUntil(lambda: not w.voice.isEnabled())
+    assert not c.speech_setup.running
+    w.close()
+
+
+def test_addons_share_the_importer_and_settings_remain_available(ctl, monkeypatch, tmp_path):
+    c, _ = ctl
+    started = []
+    monkeypatch.setattr(c.addon_import, "start", started.append)
+    c.show_welcome()
+    w = c.welcome
+    w.addons.click()
+    assert w.panel.isVisible() and w.back.isVisible() and not c.settings_dialog
+    w.panel.folder.setText(str(tmp_path))
+    w.panel.start.click()
+    assert started == [str(tmp_path)]
+    w.back.click()
+    assert w.key.isVisible() and not w.panel.isVisible()
+    c.addon_import.finished.emit("Imported one add-on.", "correct")
+    assert w.import_status.text() == "Imported one add-on."
+    w.close()
+    c.show_settings(tab="Add-ons")
+    d = c.settings_dialog
+    assert d.addons_panel.runner is c.addon_import and d.speech is c.speech_setup
+    assert d.addons_panel.isVisible()
+    d.close_unasked()

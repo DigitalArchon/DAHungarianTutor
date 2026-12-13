@@ -61,7 +61,6 @@ from ..grammar import factory as grammar_factory
 from ..grammar import grader as ai_grader
 from ..grammar import review, syllabus
 from ..tts import cache as tts_cache
-from ..tts import piper
 from . import plain_text, profile_transfer, size, stall_guard, theme, tray_icon
 from .about import AboutWindow
 from .addons_panel import AddonImport, AddonsPanel
@@ -72,8 +71,9 @@ from .main_window import MainWindow
 from .media import AudioPlayer, PictureFetcher
 from .review_window import ReviewWindow
 from .settings_dialog import SettingsDialog
-from .speech import SpeechProgress, SpeechSetup
+from .speech import SpeechSetup
 from .stats_window import StatsWindow
+from .welcome import Welcome
 from .word_list import WordListWindow
 
 log = logging.getLogger(__name__)
@@ -93,6 +93,7 @@ STUDY_IDLE_SECONDS = 10 * 60         # a study window left alone this long stops
 GRAMMAR_SHARE = "grammar_share_b4"   # state: the move to the new default was looked at
 OLD_GRAMMAR_SHARE = 0.7              # learning.grammar_ratio's default until 1.0.0b4
 REVIEWS_WAITING_DAY = "reviews_waiting_day"   # state: the day the catch-up line was shown
+WELCOME = "welcome_seen"
 ALPHABET_MUTED = "alphabet_muted"    # state: "1" when letter names aren't said by themselves
 
 
@@ -117,6 +118,7 @@ def _late_emit(signal, *args) -> None:
 
 class Controller(QObject):
     factory_changed = Signal(str)
+    key_saved = Signal(str, bool)
     graded = Signal(int, object)        # serial, Verdict or the AIError
     explained = Signal(int, object)     # serial, (key, explanation, model) or the AIError
     voice_made = Signal(int, object)    # serial, the media name or the error
@@ -143,7 +145,8 @@ class Controller(QObject):
         self.conversation_window = None
         self.speech_setup = SpeechSetup()
         self.speech_setup.finished.connect(self._speech_finished)
-        self.speech_window: SpeechProgress | None = None
+        self.welcome: Welcome | None = None
+        self.key_saved.connect(self._key_saved)
         self.lesson: lessons.Lesson | None = None
         # The lesson whose answer was a typing slip, asked again once (lessons.typing_slip).
         self.slip_for: lessons.Lesson | None = None
@@ -185,7 +188,6 @@ class Controller(QObject):
         self.addon_import.changed.connect(self._addons_changed)
         self.addon_import.finished.connect(self._addons_finished)
         self.addon_import.ask.connect(self._ask_addon_fixes)
-        self.addons_box: QMessageBox | None = None
         self.restart_box: QMessageBox | None = None
         self.restart_after = False               # set by offer_restart, read by run
         self.settings_dialog: SettingsDialog | None = None
@@ -197,14 +199,9 @@ class Controller(QObject):
         if start_factory:
             self.factory = grammar_factory.Factory(
                 self._factory_settings, on_change=self.factory_changed.emit)
+            if self._needs_welcome():
+                QTimer.singleShot(0, self, self.show_welcome)
             self.factory.start()
-            if (self.cfg.tts.engine == "piper" and not piper.ready()
-                    and not self._state("speech_offered")):
-                QTimer.singleShot(2000, self, self.offer_speech)
-            elif not self._state("addons_offered"):
-                QTimer.singleShot(2000, self, self.offer_addons)
-            elif not self._state("ai_offered"):
-                QTimer.singleShot(4000, self, self.offer_ai)
         from .. import shared
         if self._state(shared.NOTICE):
             QTimer.singleShot(3000, self, self._shared_note)
@@ -503,7 +500,7 @@ class Controller(QObject):
         window counts while it's focused, recording or playing, and for a while after
         the learner switches away from it; one left open and forgotten (minimised, on
         another workspace) lets lessons come again."""
-        if self.window.isVisible():
+        if self.window.isVisible() or self.welcome is not None:
             return True
         return any(w is not None and w.isVisible() and self._studying(w) for w in (
             self.conversation_window, self.course_window, self.alphabet_window,
@@ -1516,62 +1513,66 @@ class Controller(QObject):
     def _addons_finished(self, text: str, _mark: str = "") -> None:
         self.notice(f"Add-ons: {text}")
 
-    def offer_addons(self) -> None:
-        """Once: say that add-ons exist, and where they're listed."""
-        box = QMessageBox(
-            QMessageBox.Icon.Information, "DAHungarianTutor: add-ons",
-            "DAHungarianTutor is ready to teach with its own 4,100-word deck and the FSI course's "
-            "words and sentences.\n\n"
-            "Optional add-ons make it better: recordings by native speakers, more words, "
-            "stories and dialogues. One is a free download; the others come with courses "
-            "you buy. "
-            "Settings › Add-ons lists them all, with where to get each: put the "
-            "ones you have in one folder and import it there.")
-        show = box.addButton("Show add-ons", QMessageBox.ButtonRole.AcceptRole)
-        box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
+    def _needs_welcome(self) -> bool:
+        # Check before the factory installs the built-in deck. Existing learners
+        # may have dismissed just one of the old questions, or already studied.
+        try:
+            return not self.conn.execute(
+                "SELECT 1 FROM state WHERE key IN (?, 'speech_offered', 'addons_offered', "
+                "'ai_offered', 'deck_version', 'next_lesson_at') AND value != '' "
+                "UNION ALL SELECT 1 FROM reviews LIMIT 1", (WELCOME,)).fetchone()
+        except sqlite3.OperationalError:
+            return False
 
-        def answered() -> None:
-            self._remember("addons_offered")
-            if box.clickedButton() is show:
-                QTimer.singleShot(0, self.show_addons)
+    def show_welcome(self) -> None:
+        if self.welcome is not None or self._state(WELCOME) or getattr(self, "quitting", False):
+            return
+        w = self.welcome = Welcome(self.conn, self.addon_import, self.speech_setup,
+                                   tray=self.main_window is None)
+        w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        w.download.connect(self._welcome_download)
+        w.save_key.connect(self._save_key)
+        w.finished.connect(self._welcomed)
+        if self._state("deck_version"):
+            w.deck_ready()
+        w.show()
+        w.raise_()
+        w.activateWindow()
+        self._update_tooltip()
+
+    def _welcome_download(self) -> None:
+        self.speech_setup.start(list(self.cfg.tts.voices))
+
+    def _welcomed(self, result: int) -> None:
+        self.welcome = None
+        self._remember(WELCOME)
+        if getattr(self, "quitting", False):
+            return
+        self._update_tooltip()
+        if result == Welcome.DialogCode.Accepted:
+            self.lesson_now()
+
+    def _save_key(self, provider: str, secret: str) -> None:
+        # A keyring may ask for an unlock. Never wait here or display its errors,
+        # which may contain the value we're trying to store.
+        def work():
+            try:
+                ai_keys.set(provider, secret)
+            except ai_keys.KeyringUnavailable:
+                _late_emit(self.key_saved, provider, False)
             else:
-                QTimer.singleShot(500, self, self.offer_ai)
+                _late_emit(self.key_saved, provider, True)
+        threading.Thread(target=work, daemon=True, name="welcome-key").start()
 
-        box.finished.connect(answered)
-        box.open()
-        self.addons_box = box
-
-    def offer_ai(self, tries: int = 5) -> None:
-        """Once, when no AI key is found: what needs one, and where it goes."""
-        found = [ai_keys.peek(name) for name in ("anthropic", "nanogpt", "openrouter")]
-        if any(found):
-            db.set_state(self.conn, "ai_offered", "1")
-            return
-        if None in found:
-            # The keyring hasn't said yet (peek asks it): look again soon, or next start.
-            if tries > 1:
-                QTimer.singleShot(2000, self, lambda: self.offer_ai(tries - 1))
-            return
-        box = QMessageBox(
-            QMessageBox.Icon.Information, "DAHungarianTutor: AI",
-            "Words, listening, stories, the FSI course, the grammar lessons with their "
-            "questions and the café conversation need no AI.\n\n"
-            "More grammar exercises in your lessons, checking answers you word "
-            "differently, explanations and conversations with a character use an AI "
-            "model, which needs an API key (paid by use: each call costs a little). A "
-            "NanoGPT key covers all of them; an Anthropic or OpenRouter key covers most. "
-            "Settings › AI says what each needs.")
-        show = box.addButton("Open Settings › AI", QMessageBox.ButtonRole.AcceptRole)
-        box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
-
-        def answered() -> None:
-            db.set_state(self.conn, "ai_offered", "1")
-            if box.clickedButton() is show:
-                QTimer.singleShot(0, lambda: self.show_settings(tab="AI"))
-
-        box.finished.connect(answered)
-        box.open()
-        self.ai_box = box
+    def _key_saved(self, provider: str, ok: bool) -> None:
+        if ok:
+            if self.factory:
+                self.factory.resume()
+            self._update_tooltip()
+        if self.welcome:
+            self.welcome.key_result(provider, ok)
+        elif not ok:
+            self.notice("Couldn’t save your key. Unlock the keyring and try Settings › AI.")
 
     def offer_restart(self) -> None:
         """A new size is used from the next start (Qt reads it only then): offer to
@@ -1753,7 +1754,8 @@ class Controller(QObject):
     def _ask_addon_fixes(self, recognised: list) -> None:
         """The add-ons a folder import found have fixes: use them? (fixes_question)"""
         from . import fixes_question
-        self.addon_import.answer(fixes_question.ask(recognised, self.settings_dialog))
+        parent = self.settings_dialog or self.welcome
+        self.addon_import.answer(fixes_question.ask(recognised, parent))
 
     def _fresh_note(self) -> None:
         """Once, after the update that keeps each deck apart: the old word list was saved
@@ -1820,45 +1822,12 @@ class Controller(QObject):
             speech=self.speech_engine(),
             known_days=self.cfg.learning.known_vocab_stability_days, off_reason=off)
 
-    def offer_speech(self) -> None:
-        """Ask once, on first start, before downloading anything. "Not now" leaves the
-        download button in Settings › Audio."""
-        box = QMessageBox(QMessageBox.Icon.Question, "DAHungarianTutor: speech",
-                          "DAHungarianTutor can speak Hungarian words and sentences with Piper, a "
-                          "voice that runs on this computer. It needs a one-time download of "
-                          "about 90 MB (Piper and its Hungarian voice).\n\nDownload it now? "
-                          "You can also do it later in Settings › Audio.")
-        download = box.addButton("Download", QMessageBox.ButtonRole.AcceptRole)
-        later = box.addButton("Not now", QMessageBox.ButtonRole.RejectRole)
-        # The box opens by itself: a stray Enter must not start a 90 MB download.
-        box.setDefaultButton(later)
-
-        def answered() -> None:
-            if box.clickedButton() is download:
-                self.download_speech()
-            self._remember("speech_offered")
-            if not self._state("addons_offered"):
-                QTimer.singleShot(500, self, self.offer_addons)
-
-        box.finished.connect(answered)
-        box.open()              # not exec(): lessons and the tray carry on meanwhile
-        self.speech_box = box
-
-    def download_speech(self) -> None:
-        """Start the download, in a window that shows how far it is and can cancel it."""
-        self.speech_setup.start(list(self.cfg.tts.voices))
-        if self.speech_window is None:
-            self.speech_window = SpeechProgress(self.speech_setup)
-        self.speech_window.restart()
-        self.speech_window.show()
-        self.speech_window.raise_()
-
     def _speech_finished(self, ok: bool, text: str) -> None:
         if ok and self.factory:
             self.factory.poke()              # sentences can be spoken now
         if self.speech_setup.cancelled:
             return                           # the user's own Cancel: nothing to announce
-        if self.speech_window is not None and self.speech_window.isVisible():
+        if self.welcome and self.welcome.pages.currentIndex() == 0:
             return                           # it says so itself
         if ok:
             message = "Hungarian speech is ready: lessons can now be heard."
@@ -1876,6 +1845,8 @@ class Controller(QObject):
 
     def _factory_changed(self, status: str) -> None:
         self.factory_status = status
+        if self.welcome and not self.welcome.lesson.isEnabled() and self._state("deck_version"):
+            self.welcome.deck_ready()
         if status == grammar_factory.RETIRING:
             QTimer.singleShot(0, self, self._retired_note)
 
@@ -1910,13 +1881,13 @@ class Controller(QObject):
             self.verb_window.release()
         if self.notified:
             self._owe(self._take_notified())     # it comes back first next time
+        if self.welcome:
+            self.welcome.close()
         if self.unsaved_state:
             self._save_state()                   # a last try (a second at most)
         if self.factory:
             self.factory.stop()
         self.speech_setup.cancel()
-        if self.speech_window is not None:
-            self.speech_window.hide()
         self.desktop.quit()
         self.tray.hide()
         if self.settings_dialog is not None:

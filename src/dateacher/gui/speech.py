@@ -7,8 +7,8 @@ from __future__ import annotations
 import logging
 import threading
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
 from ..tts import piper
 
@@ -100,68 +100,43 @@ class SpeechSetup(QObject):
         self.finished.emit(False, self.state)
 
 
-class SpeechProgress(QDialog):
-    """The download started from the first-start question: how far it is, and Cancel.
-    Closing the window doesn't stop it; the end is announced either way."""
+class SpeechProgress(QWidget):
+    """Inline progress on the welcome page. The controller owns the download."""
 
-    def __init__(self, setup: SpeechSetup, parent=None):
-        super().__init__(parent)
-        self.setup = setup
-        self.setWindowTitle("DAHungarianTutor: speech")
-        self.setMinimumWidth(420)
-        self.text = QLabel(setup.state or "Starting the download…")
-        self.text.setWordWrap(True)
-        self.bar = QProgressBar()
-        self.bar.setRange(0, 0)
-        self.bar.setTextVisible(False)
-        self.hint = QLabel("You can close this window: the download carries on, and "
-                           "Settings › Audio shows how far it is.", objectName="dim")
-        self.hint.setWordWrap(True)
+    def __init__(self, setup: SpeechSetup):
+        super().__init__()
+        self.text = QLabel(wordWrap=True, objectName="dim")
+        self.bar = QProgressBar(textVisible=False)
         self.cancel_button = QPushButton("Cancel download")
-        self.cancel_button.setAutoDefault(False)
         self.cancel_button.clicked.connect(setup.cancel)
-        self.close_button = QPushButton("Hide")
-        self.close_button.clicked.connect(self.hide)
         buttons = QHBoxLayout()
-        buttons.addStretch(1)
+        buttons.addWidget(self.bar, 1)
         buttons.addWidget(self.cancel_button)
-        buttons.addWidget(self.close_button)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.text)
-        lay.addWidget(self.bar)
-        lay.addWidget(self.hint)
         lay.addLayout(buttons)
         setup.progress.connect(self._progress)
         setup.percent.connect(self._percent)
         setup.finished.connect(self._finished)
-        self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
-
-    def restart(self) -> None:
-        """Shown again for a new download."""
-        self.text.setText(self.setup.state)
-        self.bar.setRange(0, 0)
-        self.hint.show()
-        self.cancel_button.show()
-        self.close_button.setText("Hide")
+        self.hide()
+        self._percent(-1)
 
     def _progress(self, text: str) -> None:
         self.text.setText(text)
+        self.cancel_button.show()
+        self.bar.show()
+        self.show()
 
     def _percent(self, value: int) -> None:
         if value < 0:
-            self.bar.setRange(0, 0)          # moving, size unknown
+            self.bar.setRange(0, 0)
         else:
             self.bar.setRange(0, 100)
             self.bar.setValue(value)
 
     def _finished(self, ok: bool, text: str) -> None:
-        if self.setup.cancelled:
-            self.hide()
-            return
-        self.text.setText("Hungarian speech is ready." if ok else
-                          f"{text}\n\nYou can try again in Settings › Audio.")
-        self.bar.setRange(0, 100)
-        self.bar.setValue(100 if ok else 0)
-        self.hint.hide()
+        self.text.setText("Hungarian speech is ready." if ok else text)
+        self.bar.hide()
         self.cancel_button.hide()
-        self.close_button.setText("Close")
+        self.show()
