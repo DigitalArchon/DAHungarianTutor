@@ -404,10 +404,12 @@ fresh; the remaining questions follow the last page. The lessons work offline.
   your usual lessons, which then practise them. Words keep coming as before, and
   more often than grammar: grammar's share is 30% unless you change it
   (Settings › Learning).
-- A lesson is **done** when you've answered every one of its questions right, or
-  marked its grammar Known. A question you miss can be tried again at once
-  (**Try the missed questions**), or left: it comes up in your usual lessons, and
-  a right answer there counts too.
+- A lesson is **done** when you've answered every one of its questions right
+  without help, or marked its grammar Known. An answer with a hint, or with the
+  endings or a later page shown beside the question, is practice and doesn't
+  count. A question still to answer can be tried again at once (**Try the missed
+  questions**), or left: it comes up in your usual lessons, and a right answer
+  there counts too.
 - When it's time for the next lesson, a card among your usual lessons says so,
   with a button that opens it. It comes once a day at most, when you've met
   enough words for more grammar and have recalled what the lesson builds on. If

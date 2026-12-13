@@ -897,14 +897,14 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
 def build_lesson_card(number: int, title: str, left: int = 0, total: int = 0,
                       first: bool = False) -> Lesson:
     """The card that sends the learner to a grammar lesson (selector.lesson_due): nothing
-    to answer. `left` of its `total` questions are still to answer right (total 0: it
+    to answer. `left` of its `total` questions are still to answer right unaided (total 0: it
     hasn't been taken); `first`: no grammar lesson has been taken at all."""
     if total:
         instruction = "A grammar lesson to finish"
-        said = (f"{left} of its {total} questions are still to answer right. They'll come "
-                "up here too, and count" if left != 1 else
-                f"1 of its {total} questions is still to answer right. It'll come up here "
-                "too, and counts") + ("; or try them now. " if left != 1 else
+        said = (f"{left} of its {total} questions are still to answer right without help. "
+                "They'll come up here too, and count" if left != 1 else
+                f"1 of its {total} questions is still to answer right without help. It'll "
+                "come up here too, and counts") + ("; or try them now. " if left != 1 else
                                       "; or try it now. ")
         said += "The next lesson's grammar waits until this one is done."
     elif first:

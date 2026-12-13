@@ -35,6 +35,15 @@ def _answer(conn, item, eid, text=None, hints=0):
                    srs.make_scheduler(fuzz=False))
 
 
+def _unaided(conn, item, eid, text=None):
+    """Answered as in the grammar lesson, after its pages: nothing shown beside the
+    question (a later page, or the endings after a miss, would make it practice)."""
+    lesson = lessons.build(conn, item, exercise_id=eid)
+    lesson.shown_at, lesson.rule_rest, lesson.reminder = db.now(), "", ""
+    lessons.record(conn, lesson, lesson.accepted[0] if text is None else text,
+                   srs.make_scheduler(fuzz=False))
+
+
 def _words(conn, n=60):
     for i in range(n):
         conn.execute("INSERT INTO vocab(key, hu, en, pos, known, created_at, updated_at) "
@@ -96,11 +105,13 @@ def test_a_lesson_is_done_when_every_question_has_been_answered_right(synced):
     mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0, new_grammar_per_day=9)
     _words(synced)
     for item, eid in questions[:-1]:
-        _answer(synced, item, eid)
+        _unaided(synced, item, eid)
     slow = questions[-1]
-    _answer(synced, *slow, text="tanárnőhoz")                         # the last one missed
+    _unaided(synced, *slow, text="tanárnőhoz")                        # the last one missed
     asked, right = course.progress(synced, first)
     assert asked == questions and len(right) == len(questions) - 1
+    assert course.missed(synced, first) == [slow]
+    _answer(synced, *slow, hints=1)                # right with a hint: practice, not proof
     assert course.missed(synced, first) == [slow]
     assert course.update_done(synced, lessons_) == [] and not course.done(synced)
     assert course.next_lesson(synced, lessons_) == first
@@ -280,9 +291,17 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
                 w.on_button.click()
     assert w.stack.currentIndex() == 3
     assert f"{asked} of {asked} right (1 with a hint)" in w.summary_text.text()
-    assert "Lesson 2" in w.next_button.text()
+    # The one answered with a hint was practice: it's asked once more, without.
+    assert not course.done(synced) and w.summary_title.text() == "Lesson 1: not done yet"
+    assert "1 question is still to answer right without help" in w.summary_text.text()
+    w.missed_button.click()
+    assert len(w.questions) == 1 and not w.rule_area.isVisible()
+    w.answer.setText(w.current.accepted[0])
+    w._enter()
+    w._enter()
+    assert w.summary_title.text() == "Lesson 1 done" and "Lesson 2" in w.next_button.text()
     assert course.done(synced) == ["endings_and_vowels"]
-    assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == asked
+    assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == asked + 1
     assert synced.execute("SELECT fsrs_state IS NOT NULL FROM items WHERE id=?", (
         course.item_for(synced, "vowel_harmony"),)).fetchone()[0]
     w.next_button.click()
@@ -292,35 +311,36 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
 
 def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(window, synced):
     """Reading a lesson and answering its questions, right or wrong, used to finish it.
-    It's done when every question has been answered right: the missed ones can be tried
-    again at once, and nothing else is asked again."""
+    It's done when every question has been answered right without help: the missed ones
+    can be tried again at once, and nothing else is asked again."""
     w = window
-    w.practise_button.click()
-    asked = len(w.questions)
-    slow = w.questions[3]
-    while w.current:
-        missed = w.questions[w.question] == slow
-        w.answer.setText("nem tudom" if missed else w.current.answer_first)
-        w._enter()
-        w._enter()
-    assert w.stack.currentIndex() == 3 and not course.done(synced)
-    assert w.summary_title.text() == "Lesson 1: not done yet"
-    assert f"You answered {asked - 1} of {asked} right" in w.summary_text.text()
-    assert "1 question is still to answer right before the lesson is done" in \
-        w.summary_text.text()
-    assert "mark it Known" in w.summary_text.text()
-    assert w.missed_button.isVisible() and not w.next_button.isVisible()
-    w.refresh()                                              # back to the lessons
+    questions = course.practice(synced, w.lesson)
+    asked, slow = len(questions), questions[3]
+    for pair in questions:
+        _unaided(synced, *pair, text="nem tudom" if pair == slow else None)
+    w.refresh()                                              # back at the lessons
+    assert not course.done(synced)
     assert "(next)" in w.list.item(0).text() and "(done)" not in w.list.item(0).text()
-    assert f"1 of its {asked} questions is still to answer right" in w.status.text()
-    # From the lesson's first page too: its questions are now the missed ones.
+    assert f"1 of its {asked} questions is still to answer right without help" in \
+        w.status.text()
+    # Its questions are now the missed ones.
     assert w.practise_button.text() == "The missed questions"
     w.practise_button.click()
     assert w.questions == [slow] and w.stack.currentIndex() == 2
-    w._leave_practice()
-    w._summary()
+    # After a miss the endings are shown again: answered right with them is practice.
+    assert w.rule_area.isVisible() and w.current.assisted
+    w.answer.setText(w.current.answer_first)
+    w._enter()
+    w._enter()
+    assert w.stack.currentIndex() == 3 and not course.done(synced)
+    assert w.summary_title.text() == "Lesson 1: not done yet"
+    assert "You answered 1 of 1 right (1 with a hint)." in w.summary_text.text()
+    assert "1 question is still to answer right without help before the lesson is done" in \
+        w.summary_text.text()
+    assert "mark it Known" in w.summary_text.text()
+    assert w.missed_button.isVisible() and not w.next_button.isVisible()
     w.missed_button.click()
-    assert w.questions == [slow] and w.stack.currentIndex() == 2
+    assert w.questions == [slow] and not w.rule_area.isVisible() and not w.current.assisted
     w.answer.setText(w.current.answer_first)
     w._enter()
     w._enter()
@@ -450,7 +470,10 @@ def test_completion_can_be_saved_again_without_repeating_the_questions(window, s
         assert not course.done(synced) and w.retry_button.isVisible()
         assert "not saved" in w.summary_title.text() and not w.next_button.isVisible()
     w.retry_button.click()
-    assert course.done(synced) == [w.lesson.key] and w.next_button.isVisible()
+    # Saved now. (Two of these questions came with a later page beside them, which is
+    # help: the lesson isn't done by them yet.)
+    assert not w.retry_button.isVisible() and "not saved" not in w.summary_title.text()
+    assert w.missed_button.isVisible() and len(course.missed(synced, w.lesson)) < 11
     assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == len(w.questions)
 
 

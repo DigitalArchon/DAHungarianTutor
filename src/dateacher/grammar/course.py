@@ -7,8 +7,8 @@ exercises.
 
 The course leads: a point is met in its lesson, and the questions that pop up practise
 the points met. No point of the course opens by itself. A lesson is done once every one
-of its questions has been answered right, here or as they pop up, or its points are
-marked Known. When the next lesson's turn comes (selector.lesson_due), a card among the
+of its questions has been answered right without help, here or as they pop up, or its
+points are marked Known. When the next lesson's turn comes (selector.lesson_due), a card among the
 usual lessons says so. Points made of first steps (polite or informal, the reply cards)
 aren't in the course and keep opening by themselves.
 
@@ -168,7 +168,9 @@ def finish(conn: sqlite3.Connection, key: str) -> None:
 
 def progress(conn: sqlite3.Connection, lesson: Lesson) -> tuple[list[tuple[int, int]],
                                                                set[int]]:
-    """(the lesson's questions, those of them answered right at least once). An answer
+    """(the lesson's questions, those of them answered right without help at least
+    once). Help is a hint, the endings shown again after a miss, or a later page shown
+    with the question (Lesson.assisted): such an answer is practice, not proof. An answer
     in the usual lessons counts as one here does; a dictation or a reply doesn't, which
     is about hearing the sentence, not making the form."""
     asked = practice(conn, lesson)
@@ -178,7 +180,7 @@ def progress(conn: sqlite3.Connection, lesson: Lesson) -> tuple[list[tuple[int, 
     marks = ",".join("?" * len(ids))
     right = {r[0] for r in conn.execute(
         f"SELECT DISTINCT exercise_id FROM reviews WHERE exercise_id IN ({marks}) "
-        "AND result IN (?, ?) AND mode NOT IN ('listen', 'respond', 'reply')",
+        "AND result IN (?, ?) AND hint_used=0 AND mode NOT IN ('listen', 'respond', 'reply')",
         (*ids, *RIGHT))}
     return asked, right
 
@@ -190,7 +192,7 @@ def missed(conn: sqlite3.Connection, lesson: Lesson) -> list[tuple[int, int]]:
 
 
 def update_done(conn: sqlite3.Connection, lessons: list[Lesson]) -> list[str]:
-    """Lessons whose every question has now been answered right join the lessons done,
+    """Lessons whose every question has now been answered right without help join the lessons done,
     and stay there (a question added to one later doesn't undo it). Returns their keys."""
     keys = done(conn)
     new = []
@@ -206,7 +208,7 @@ def update_done(conn: sqlite3.Connection, lessons: list[Lesson]) -> list[str]:
 
 
 def passed(conn: sqlite3.Connection, lessons: list[Lesson]) -> set[str]:
-    """The lessons done: every question answered right (update_done keeps those), or
+    """The lessons done: every question answered right without help (update_done), or
     every point marked Known, for as long as it is."""
     known = {r[0] for r in conn.execute("SELECT key FROM grammar_points WHERE known=1")}
     return set(done(conn)) | {lesson.key for lesson in lessons

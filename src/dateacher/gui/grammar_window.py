@@ -46,8 +46,9 @@ HOW_IT_WORKS = (
     "Read about a point, then try a couple of questions on it while it's fresh. "
     "Afterwards the grammar comes up in your usual lessons, among your words. New "
     "grammar starts only here. A lesson is done when you've answered every question "
-    "right, here or in your usual lessons, or marked its grammar Known. A card in your "
-    "usual lessons tells you when it's time for the next one.")
+    "right without help (no hint, no reminder), here or in your usual lessons, or marked "
+    "its grammar Known. A card in your usual lessons tells you when it's time for the "
+    "next one.")
 
 
 def page_html(page: course.Page) -> str:
@@ -231,11 +232,11 @@ class GrammarWindow(QWidget):
                       if nxt is not None else "")
         if not done and asked and left < len(asked):
             # Taken, and not done yet: what's left of it.
-            status += (f" {left} of its {len(asked)} questions are still to answer right: "
-                       "the lesson is done when none is."
+            status += (f" {left} of its {len(asked)} questions are still to answer right "
+                       "without help: the lesson is done when none is."
                        if left != 1 else
-                       f" 1 of its {len(asked)} questions is still to answer right: the "
-                       "lesson is done when it is.")
+                       f" 1 of its {len(asked)} questions is still to answer right without "
+                       "help: the lesson is done when it is.")
         self.status.setText(status.strip())
         # A lesson taken and not done: its questions are the ones still to answer right.
         self.missed_only = not done and bool(asked) and 0 < left < len(asked)
@@ -674,13 +675,15 @@ class GrammarWindow(QWidget):
                          + (f" ({hinted} with a hint)." if hinted else "."))
         self.missed_button.setVisible(not done and bool(left))
         if not done:
-            # Every question answered right, or the grammar marked Known: not yet.
+            # Every question answered right unaided, or the grammar marked Known: not yet.
             lines.append(
-                (f"{len(left)} questions are still to answer right" if len(left) != 1
-                 else "1 question is still to answer right")
-                + " before the lesson is done. Try again now, or leave it: its grammar comes "
-                "up in your usual lessons, a question at a time, and a right answer there "
-                "counts too.")
+                (f"{len(left)} questions are still to answer right without help"
+                 if len(left) != 1 else
+                 "1 question is still to answer right without help")
+                + " before the lesson is done: an answer with a hint, or with the endings or "
+                "a page shown beside the question, is practice and doesn't count. Try again "
+                "now, or leave it: its grammar comes up in your usual lessons, a question at "
+                "a time, and a right answer there counts too.")
             lines.append("If you know this grammar already, mark it Known on the lesson's "
                          "first page instead.")
             self.summary_title.setText(f"Lesson {lesson.number}: not done yet")

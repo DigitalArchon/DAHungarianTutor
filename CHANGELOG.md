@@ -15,10 +15,12 @@ What each version of DAHungarianTutor brought, newest first.
   met enough words and recalled what the lesson builds on. It replaces the
   one-time message.
 - A grammar lesson is done when you've answered every one of its questions
-  right, or marked its grammar Known. Before, reading it and answering, right
-  or wrong, finished it. Missed questions can be tried again at once, or left
-  to come up in your usual lessons, where a right answer counts too. Lessons
-  you had already finished stay done.
+  right without help, or marked its grammar Known. Before, reading it and
+  answering, right or wrong, finished it. An answer with a hint, or with the
+  endings or a later page shown beside the question, is practice and doesn't
+  count. Questions still to answer can be tried again at once, or left to come
+  up in your usual lessons, where a right answer counts too. Lessons you had
+  already finished stay done.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - Words now come more often than grammar: grammar's share of your lessons is
