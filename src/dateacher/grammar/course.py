@@ -185,7 +185,7 @@ def point_state(conn: sqlite3.Connection, point: str, how: str = "both",
             stability = float(json.loads(row[1]).get("stability") or 0)
         except (ValueError, TypeError, AttributeError):
             stability = 0.0
-        if stability >= days:
+        if stability >= days and point in selector.recalled_points(conn):
             return "learned"
     return "learning"
 

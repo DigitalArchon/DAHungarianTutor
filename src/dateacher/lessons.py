@@ -100,6 +100,11 @@ class Lesson:
             return self.prompt.replace(BLANK_MARK, word, 1)
         return self.hu
 
+    @property
+    def assisted(self) -> bool:
+        """A reminder gives help just as surely as asking for it with Tab."""
+        return self.hints > 0 or bool(self.reminder)
+
     def hint(self) -> str:
         """The exercise's hint first (if any), then one more letter of the answer each time."""
         self.hints += 1
@@ -360,7 +365,7 @@ def build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | Non
     # before the answer, as on its first card. Not a dictation, nor which-would-you-say.
     if (not lesson.new_point and lesson.mode == "grammar"
             and lesson.exercise_type not in ("situation", "respond")
-            and (_missed_last(conn, item_id) or _misses(conn, lesson.exercise_id) > 0)):
+            and (_missed_last(conn, item_id) or _missed_last(conn, item_id, lesson.exercise_id))):
         lesson.reminder = reminder(g, lesson.base_form, lesson.answer_first)
     return lesson
 
@@ -474,12 +479,14 @@ def _introduction(g: sqlite3.Row) -> tuple[str, str]:
 MISSED = ("wrong", "accent", "understood")
 
 
-def _missed_last(conn: sqlite3.Connection, item_id: int) -> bool:
+def _missed_last(conn: sqlite3.Connection, item_id: int,
+                 exercise_id: int | None = None) -> bool:
     """The item's last answer was a miss (not counting dictations and replies, which are
     about hearing and understanding, not the form)."""
-    row = conn.execute("SELECT result FROM reviews WHERE item_id=? AND mode NOT IN "
+    row = conn.execute("SELECT result FROM reviews WHERE item_id=? "
+                       "AND (? IS NULL OR exercise_id=?) AND mode NOT IN "
                        "('listen', 'respond', 'reply') ORDER BY answered_at DESC, id DESC "
-                       "LIMIT 1", (item_id,)).fetchone()
+                       "LIMIT 1", (item_id, exercise_id, exercise_id)).fetchone()
     return row is not None and row[0] in MISSED
 
 
@@ -1029,7 +1036,7 @@ def record(conn: sqlite3.Connection, lesson: Lesson, answer: str, scheduler,
                 sounds.mark(conn, lesson.hu)
             logged = "introduced"
         else:
-            rating = srs.rating_for(g.result, lesson.hints > 0, latency,
+            rating = srs.rating_for(g.result, lesson.assisted, latency,
                                     len(lesson.answer_first or answer))
             outcome = srs.review(scheduler, state, rating, now)
             _save(conn, lesson.item_id, outcome.card, now, introduce=state is None)
@@ -1046,7 +1053,7 @@ def record(conn: sqlite3.Connection, lesson: Lesson, answer: str, scheduler,
             "result, rating, latency_ms, grader_model, hint_used, mode, replays) "
             "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (lesson.item_id, lesson.exercise_id, db.iso(lesson.shown_at or now), db.iso(now),
-             answer, logged, int(rating), latency, grader_model, int(lesson.hints > 0),
+             answer, logged, int(rating), latency, grader_model, int(lesson.assisted),
              lesson.mode, lesson.replays))
         if (lesson.exercise_id is not None and logged in ("wrong", "accent")
                 and lesson.mode not in ("listen", "respond", "reply")):

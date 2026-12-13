@@ -830,3 +830,21 @@ def test_an_exercise_answered_wrong_comes_back_then_retires(conn, tmp_path):
     second = selector.ready_exercise(conn, item)
     assert second != first and answer("kórházban") == second
     assert status(second) == "used"                                     # right: retired
+
+
+def test_a_successful_retry_retires_help_but_does_not_count_as_recall(conn, tmp_path):
+    seed(conn, tmp_path)
+    sched = srs.make_scheduler(fuzz=False)
+    item = add_ready(conn, "vowel_harmony")
+    first = lessons.build(conn, item)
+    lessons.record(conn, first, "rossz", sched, NOW)
+    retry = lessons.build(conn, item)
+    assert retry.reminder and retry.assisted
+    lessons.record(conn, retry, retry.answer_first, sched, NOW)
+    assert conn.execute("SELECT hint_used FROM reviews ORDER BY id DESC").fetchone()[0]
+    assert "vowel_harmony" not in selector.recalled_points(conn)
+    # A later return to this exact sentence is now a test of recall.
+    later = lessons.build(conn, item, exercise_id=first.exercise_id)
+    assert not later.assisted
+    lessons.record(conn, later, later.answer_first, sched, NOW)
+    assert "vowel_harmony" in selector.recalled_points(conn)

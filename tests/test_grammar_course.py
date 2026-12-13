@@ -130,6 +130,12 @@ def test_learned_by_answers_counts_unless_only_known_counts(synced):
     item = course.item_for(synced, "vowel_harmony")
     synced.execute("UPDATE items SET fsrs_state=? WHERE id=?",
                    (json.dumps({"stability": 30.0}), item))
+    assert course.point_state(synced, "vowel_harmony", "both", 7) == "learning"
+    synced.execute("UPDATE items SET fsrs_state=NULL WHERE id=?", (item,))
+    for pair in course.practice(synced, first)[:2]:
+        _answer(synced, *pair)
+    synced.execute("UPDATE items SET fsrs_state=? WHERE id=?",
+                   (json.dumps({"stability": 30.0}), item))
     assert course.point_state(synced, "vowel_harmony", "both", 7) == "learned"
     assert course.all_learned(synced, course.load(), "both", 7)
     assert course.point_state(synced, "vowel_harmony", "button", 7) == "learning"

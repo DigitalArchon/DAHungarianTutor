@@ -514,7 +514,7 @@ class GrammarWindow(QWidget):
             return False
         self.score[1] += 1
         self.score[0] += result in ("correct", "variant")
-        self.score[2] += self.current.hints > 0
+        self.score[2] += self.current.assisted
         return True
 
     def _next_question(self) -> None:
