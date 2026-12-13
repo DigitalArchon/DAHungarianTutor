@@ -99,9 +99,11 @@ def test_with_a_recording_it_is_heard_not_read(conn):
     assert lesson.prompt == "Listen" and lesson.audio == ["koszonom.mp3"]
     assert lesson.mode == "respond" and lesson.tag == "listen and answer"
     assert "Ctrl+Space" in lesson.instruction
+    assert "What would you answer? Press Ctrl+Space" in lesson.instruction
     read = lessons.without_recording(conn, lesson)
     assert read.mode == "reply" and read.prompt == "Köszönöm."
     assert "Ctrl+Space" not in read.instruction and _choices(read) == _choices(lesson)
+    assert "What would you answer?" in read.instruction
 
 
 def test_the_other_reply_changes_among_those_met(conn):

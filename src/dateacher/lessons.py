@@ -481,7 +481,7 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
     if not audio and e["audio_hash"]:
         audio = [e["audio_hash"]]
     listen = bool(audio)
-    context = p.get("situation") or "Someone says this to you."
+    context = (p.get("situation") or "Someone says this to you.") + " What would you answer?"
     if listen:
         context += REPLAY_REPLY
     said = heard + (f" ({p['prompt_en']})" if p.get("prompt_en") else "")
