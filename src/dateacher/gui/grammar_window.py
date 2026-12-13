@@ -193,6 +193,10 @@ class GrammarWindow(QWidget):
         self.start_button.setDefault(True)
         self.start_button.clicked.connect(self._start)
         self.practise_button = QPushButton("Just the questions")
+        self.practise_button.setToolTip(
+            "The questions with no reading, and nothing shown beside them. If you know "
+            "this grammar already, answer them all right without help and the lesson is "
+            "done.")
         self.practise_button.clicked.connect(self._practise)
         buttons = QHBoxLayout()
         buttons.addWidget(self.start_button)
@@ -482,10 +486,13 @@ class GrammarWindow(QWidget):
         if not self.questions_only and lesson.new_point and "\n" in lesson.instruction:
             # Only the guided route has already shown the point's pages.
             lesson.instruction = lesson.instruction.split("\n", 1)[1]
-        # A point's pages, already read on the guided route; the endings again after a miss.
-        if not self.questions_only:
-            lesson.rule_rest = ""
-        rule = lesson.rule_rest or lesson.reminder
+        # No page beside a question here. On the guided route the pages have been read.
+        # Just the questions is the lesson as a test: whoever knows its grammar answers
+        # without them, and it counts; whoever doesn't starts the lesson. A page beside
+        # the question would be an open book, and an answer with help doesn't count.
+        # Only the endings after a miss are shown (that is help, and is counted as such).
+        lesson.rule_rest = ""
+        rule = lesson.reminder
         self.rule.setText(rule)
         self.rule_area.verticalScrollBar().setValue(0)
         self.rule_area.setVisible(bool(rule))
@@ -684,8 +691,9 @@ class GrammarWindow(QWidget):
                 "a page shown beside the question, is practice and doesn't count. Try again "
                 "now, or leave it: its grammar comes up in your usual lessons, a question at "
                 "a time, and a right answer there counts too.")
-            lines.append("If you know this grammar already, mark it Known on the lesson's "
-                         "first page instead.")
+            lines.append("If any of it is new to you, start the lesson: its pages explain "
+                         "each point before the questions. If you know this grammar "
+                         "already, you can mark it Known on the lesson's first page instead.")
             self.summary_title.setText(f"Lesson {lesson.number}: not done yet")
             self.summary_text.setText("\n\n".join(lines))
             self.next_button.hide()

@@ -53,9 +53,9 @@ What each version of DAHungarianTutor brought, newest first.
   *Budapesten* "in Budapest".
 - Outside the course, grammar points now open in the course's order: "whose",
   "next to" and "bigger" no longer wait until after "would".
-- Pop-up lessons and questions-only practice show the relevant lesson pages
-  before you answer, including the later pages on mixed vowels and polite
-  requests.
+- **Just the questions** in a grammar lesson is the lesson as a test: no
+  reading, and nothing shown beside the questions. If you know its grammar
+  already, answer them all right without help and the lesson is done.
 - Each built-in grammar exercise has a hint and an explanation. When you
   can type just the ending, further hints reveal that ending letter by letter.
 - After a miss, the endings appear again until you get the question right.

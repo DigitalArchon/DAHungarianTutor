@@ -388,21 +388,24 @@ def test_a_lesson_can_be_marked_known_whole(window, synced):
     assert "(done)" not in w.list.item(1).text() and w.all_known_button.text() == "Mark all Known"
 
 
-def test_just_the_questions_teaches_each_new_point_before_asking(window):
+def test_just_the_questions_is_the_lesson_as_a_test_with_nothing_beside_them(window, synced):
+    """Just the questions on a lesson not read showed its pages beside the first question
+    of each point, and a later page beside the first question to need it. An answer with
+    a page beside it is helped, so the lesson couldn't be finished in one go by someone
+    who knew it all. Nothing is shown now: it's the way to show you know the grammar."""
     w = window
     w.list.setCurrentRow(1)
+    assert "nothing shown beside them" in w.practise_button.toolTip()
     w.practise_button.click()
     assert w.instruction.text().startswith("New: Present tense: the plain verb forms.\n")
-    # The course's own pages for the point, the endings named, before the first answer.
-    assert w.rule_area.isVisible() and w.rule.text().startswith("The ending says who")
-    assert "-nak/-nek" in w.rule.text() and "tanulnak" in w.rule.text()
-    assert "Some you-forms, and verbs in -ik" in w.rule.text()
-    while w.current.point == "present_indefinite":
+    asked = len(w.questions)
+    while w.current:
+        assert not w.rule_area.isVisible() and not w.current.assisted
         w.answer.setText(w.current.answer_first)
         w._enter()
         w._enter()
-        assert w.rule_area.isVisible() == w.current.new_point
-    assert w.current.point == "van_nincs" and "nincs" in w.rule.text()
+    assert w.summary_title.text() == "Lesson 2 done" and w.lesson.key in course.done(synced)
+    assert f"You answered {asked} of {asked} right." in w.summary_text.text()
 
 
 def test_an_open_question_keeps_the_dictionary_in_the_grammar_window(window):
@@ -486,10 +489,7 @@ def test_completion_can_be_saved_again_without_repeating_the_questions(window, s
         assert not course.done(synced) and w.retry_button.isVisible()
         assert "not saved" in w.summary_title.text() and not w.next_button.isVisible()
     w.retry_button.click()
-    # Saved now. (Two of these questions came with a later page beside them, which is
-    # help: the lesson isn't done by them yet.)
-    assert not w.retry_button.isVisible() and "not saved" not in w.summary_title.text()
-    assert w.missed_button.isVisible() and len(course.missed(synced, w.lesson)) < 11
+    assert course.done(synced) == [w.lesson.key] and w.next_button.isVisible()
     assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == len(w.questions)
 
 
@@ -654,21 +654,28 @@ def test_opening_questions_apply_the_examples_to_new_words(synced):
     (0, "buszhoz", "Mixed words, and endings with three forms"),
     (10, "Kérem, üljön le!", "Your, and polite requests"),
 ])
-def test_questions_only_teaches_the_later_page_once(window, row, answer, title):
+def test_just_the_questions_shows_no_later_page_and_a_miss_points_to_the_lesson(
+        window, synced, row, answer, title):
     w = window
     w.list.setCurrentRow(row)
     w.practise_button.click()
     while w.current.answer_first != answer:
-        assert title not in w.rule.text()
         w.answer.setText(w.current.answer_first)
         w._enter()
         w._enter()
-    assert w.rule_area.isVisible() and title in w.rule.text()
-    assert answer not in w.rule.text() and w.current.assisted
-    w.answer.setText(answer)
+    # The first question to need the later page: the page isn't put beside it.
+    assert not w.rule_area.isVisible() and not w.current.assisted
+    w.answer.setText("nem tudom")                            # and this learner needed it
     w._enter()
     w._enter()
-    assert not w.rule_area.isVisible()
+    while w.current:
+        w.answer.setText(w.current.answer_first)
+        w._enter()
+        w._enter()
+    assert "not done yet" in w.summary_title.text() and not course.done(synced)
+    assert "start the lesson: its pages explain each point" in w.summary_text.text()
+    # The guided route teaches it: the page is read before its questions.
+    assert any(page.title == title for page in w.lesson.pages)
 
 
 def test_beginner_progression_and_person_coverage(synced):

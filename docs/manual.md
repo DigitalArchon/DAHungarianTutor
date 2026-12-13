@@ -438,10 +438,15 @@ and reviewed point by point by two other models
 a Hungarian speaker yet. To change it, copy it to `~/.config/dateacher/`.
 
 The 14 lessons include 197 exercises you can do offline. Each point starts
-with two questions that apply what you've read to fresh examples. If you skip
-the reading, the first question shows the pages you need. A later rule appears
-when you first need it. For example, you practise *-ban* and *-ben* (in)
-before learning to choose between *-hoz*, *-hez* and *-höz* (up to).
+with two questions that apply what you've read to fresh examples, and a later
+rule is taught just before the questions that need it. For example, you practise
+*-ban* and *-ben* (in) before learning to choose between *-hoz*, *-hez* and
+*-höz* (up to).
+
+**Just the questions** asks a lesson's questions with no reading and nothing
+shown beside them. It's the lesson as a test: if you know its grammar already,
+answer them all right without help and the lesson is done. If some of it is new,
+start the lesson instead.
 
 For a blank, you can type the word or the whole sentence. When the question
 offers it, you can type just the letters you add to the word given. **Tab** gives a clue
