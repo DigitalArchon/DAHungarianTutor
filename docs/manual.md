@@ -286,6 +286,11 @@ Everything works from the keyboard:
   card in seven. Without that share, reviews took every card after the first
   few days. Settings › Learning changes it; at 0 a new word comes only when
   nothing is due.
+- **When you fall behind**, the share gives way: with more than a day's worth
+  of reviews waiting (as many cards as you usually answer in a day, 20 at
+  least), new words slow down until you've caught up. Once a day a line under
+  the lesson says how many are waiting and that **Next** (N), pressed a few
+  times, catches you up.
 - **Seems wrong** (F) flags the card for you to look at later
   ([Flagged items](#flagged-items)).
 - **Mark Known** (K): you'll never forget this word, so it isn't asked again.

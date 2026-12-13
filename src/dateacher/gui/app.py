@@ -92,6 +92,7 @@ WAIT_RECHECK = timedelta(minutes=1)  # locked or away: how often to look again
 STUDY_IDLE_SECONDS = 10 * 60         # a study window left alone this long stops holding back
 GRAMMAR_SHARE = "grammar_share_b4"   # state: the move to the new default was looked at
 OLD_GRAMMAR_SHARE = 0.7              # learning.grammar_ratio's default until 1.0.0b4
+REVIEWS_WAITING_DAY = "reviews_waiting_day"   # state: the day the catch-up line was shown
 
 
 Pause = datetime | Literal["indefinitely"]
@@ -781,7 +782,8 @@ class Controller(QObject):
             if row is not None and row[0]:
                 self.window.show_known(True)
         if lesson.display_only:
-            self.window.set_next(self._owed())          # nothing to answer: Next at once
+            # Nothing to answer: Next at once.
+            self.window.set_next(self._owed(), self._catch_up())
         # Heard as it's shown: a card you answer by ear, and anything new (a word or a
         # sentence met for the first time is heard before it's typed).
         if lesson.mode in ("listen", "respond", "phrase", "read", "new"):
@@ -805,6 +807,23 @@ class Controller(QObject):
                     + selector.due_now(self.conn, db.now()))
         except sqlite3.OperationalError:
             return 0
+
+    def _catch_up(self) -> str:
+        """Once a day, when more than a day's worth of reviews is waiting: a line under
+        the lesson that says so, and that Next catches up. (New words give way until
+        then: selector.new_word_owed.)"""
+        try:
+            day = phrase.today(now_local())
+            if self._state(REVIEWS_WAITING_DAY) == day:
+                return ""
+            waiting = selector.reviews_waiting(self.conn, db.now())
+        except sqlite3.OperationalError:
+            return ""
+        if not waiting:
+            return ""
+        self._remember(REVIEWS_WAITING_DAY, day)
+        return (f"You have {waiting} reviews waiting, more than a day's worth. Press Next "
+                "(N) a few times to catch up. New words slow down until you have.")
 
     def _notify(self, lesson: lessons.Lesson) -> None:
         if lesson.mode == lessons.LESSON_CARD:
@@ -1171,7 +1190,7 @@ class Controller(QObject):
             return
         lessons.question_open(self, None)       # answered and explained
         self.window.show_result(answered, self.lesson.mode, gave_up=model == "dont_know")
-        self.window.set_next(self._owed())
+        self.window.set_next(self._owed(), self._catch_up())
         if self.cfg.ui.autoplay_audio:
             self.audio.replay()                 # the speaker heard before the answer
         self._update_tooltip()

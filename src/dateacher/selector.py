@@ -34,7 +34,7 @@ import json
 import random
 import sqlite3
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from . import db, textnorm
 
@@ -140,12 +140,36 @@ def answered_today(conn: sqlite3.Connection, now: datetime) -> int:
                         (_midnight(now),)).fetchone()[0]
 
 
+DAYS_COUNTED = 7        # a day's cards: the average of the days answered in the last seven
+A_DAY_AT_LEAST = 20     # ...and never taken for fewer (nor for someone just starting)
+
+
+def a_days_cards(conn: sqlite3.Connection, now: datetime) -> int:
+    """How many cards the learner answers in a day, going by the days with any among
+    the last DAYS_COUNTED before today."""
+    since = _midnight(now - timedelta(days=DAYS_COUNTED))
+    days = [n for (n,) in conn.execute(
+        "SELECT count(*) FROM reviews WHERE answered_at >= ? AND answered_at < ? "
+        "GROUP BY substr(answered_at, 1, 10)", (since, _midnight(now)))]
+    return max(A_DAY_AT_LEAST, round(sum(days) / len(days)) if days else 0)
+
+
+def reviews_waiting(conn: sqlite3.Connection, now: datetime) -> int:
+    """How many reviews are due, when that is more than a day's worth of cards (0 when
+    it isn't): the learner is behind, and has more to gain from catching up than from
+    new words."""
+    due = due_now(conn, now)
+    return due if due > a_days_cards(conn, now) else 0
+
+
 def new_word_owed(conn: sqlite3.Connection, now: datetime, mix: Mix) -> bool:
     """The next card should be a new word, to keep new words' share of the day's cards
     (Mix.new_word_share): reviews came first without limit, and a learner doing 35
     cards a day met 10, 9, 6, 0, 3, 0 and 2 new words in their first week, every card
-    after the third day being a review."""
-    if mix.new_word_share <= 0:
+    after the third day being a review. The share gives way while more than a day's
+    worth of reviews is waiting: kept regardless, 59 were waiting after two weeks and
+    fewer words were remembered."""
+    if mix.new_word_share <= 0 or reviews_waiting(conn, now):
         return False
     return int(mix.new_word_share * (answered_today(conn, now) + 1)) > introduced_today(
         conn, now)

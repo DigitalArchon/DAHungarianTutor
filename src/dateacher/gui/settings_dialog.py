@@ -214,7 +214,8 @@ class SettingsDialog(QDialog):
         self.new_word_share.setToolTip(
             "At least this share of the cards you answer in a day are new words, up to "
             "the number above, even while reviews are waiting. Higher: more new words, "
-            "and reviews wait longer. 0: a new word only when nothing is due.")
+            "and reviews wait longer. 0: a new word only when nothing is due. With more "
+            "than a day's worth of reviews waiting, new words wait until you've caught up.")
         self.retention = QDoubleSpinBox()
         self.retention.setRange(0.70, 0.99)
         self.retention.setSingleStep(0.01)

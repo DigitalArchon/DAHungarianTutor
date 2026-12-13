@@ -330,6 +330,10 @@ class LessonWindow(QWidget):
 
         self.keys = _KeyLine(objectName="lessonKeys")
         self.keys.setWordWrap(True)        # a long line of keys never widens the window
+        # Said once a day when more than a day's worth of reviews is waiting (set_next).
+        self.catch_up = QLabel(objectName="lessonExplain")
+        self.catch_up.setWordWrap(True)
+        self.catch_up.hide()
 
         body = QVBoxLayout()
         body.addLayout(top)
@@ -354,6 +358,7 @@ class LessonWindow(QWidget):
         whole.addWidget(self.deep_area)
         whole.addWidget(self.marks)
         whole.addWidget(self.buttons)
+        whole.addWidget(self.catch_up)
         whole.addWidget(self.note)
         whole.addWidget(self.keys)
         frame.setFixedWidth(520)
@@ -414,7 +419,7 @@ class LessonWindow(QWidget):
         self.answer.setPlaceholderText(
             "Type the Hungarian…" if not lesson.english_answer else "Type the English…")
         for w in (self.result, self.explain, self.more_area, self.buttons, self.marks,
-                  self.deep_area):
+                  self.deep_area, self.catch_up):
             w.hide()
         self.more_area.verticalScrollBar().setValue(0)
         self.deep.clear()
@@ -609,10 +614,16 @@ class LessonWindow(QWidget):
         self.layout().activate()
         self._place()
 
-    def set_next(self, owed: int) -> None:
+    def set_next(self, owed: int, catch_up: str = "") -> None:
         """How many lessons are due now (snoozed ones, reviews whose time has come, the
-        phrase of the day): Next gives those first."""
+        phrase of the day): Next gives those first. `catch_up`: a line to say so, when
+        there are a lot of them."""
         self.owed = owed
+        self.catch_up.setText(catch_up)
+        self.catch_up.setVisible(bool(catch_up))
+        if catch_up:
+            self.layout().activate()   # size now, so placing in the corner is exact
+            self._place()
         self.next_button.setToolTip(
             "Another lesson now (N). "
             + (f"First the {owed} due (snoozed, or due for review), then new words and "

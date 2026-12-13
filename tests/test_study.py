@@ -463,3 +463,39 @@ def test_new_words_keep_a_share_of_the_days_cards(conn, tmp_path):
     assert selector.introduced_today(conn, later) == 1 and not pick(0.25).new
     _reviewed(conn, met, 3, later)                  # 8 cards today, 1 new: the next is new
     assert pick(0.25).new
+
+
+def test_the_share_gives_way_to_more_than_a_days_worth_of_reviews(conn, tmp_path):
+    """Kept regardless, the share left 59 reviews waiting after two weeks at 35 cards a
+    day, and fewer words were remembered. With more than a day's worth waiting, new words
+    wait for the learner to catch up."""
+    words = [easy(n, f"szó{n}", f"word {n}") for n in range(1, 41)]
+    importer.import_notes(conn, words, NoMedia(), tmp_path / "m", now=NOW)
+    mix = selector.Mix(new_words_per_day=10, grammar_ratio=0, new_word_share=0.25)
+    today = NOW + timedelta(days=3)
+    items = [r[0] for r in conn.execute("SELECT id FROM items WHERE direction='hu_en' ORDER BY id")]
+    state = srs.introduce(NOW).to_json()
+
+    def due(n):
+        conn.execute("UPDATE items SET fsrs_state=NULL, due_at=NULL")
+        conn.executemany("UPDATE items SET fsrs_state=?, due_at=? WHERE id=?",
+                         [(state, db.iso(NOW), i) for i in items[:n]])
+
+    # Nobody's history yet: a day's worth is taken for 20 cards.
+    assert selector.a_days_cards(conn, today) == 20
+    _reviewed(conn, items[0], 3, today)                 # three cards today: a new word is owed
+    due(20)
+    assert selector.reviews_waiting(conn, today) == 0 and selector.new_word_owed(conn, today, mix)
+    assert selector.next_item(conn, today, mix, rng=random.Random(1)).new
+    due(21)
+    assert selector.reviews_waiting(conn, today) == 21
+    assert not selector.new_word_owed(conn, today, mix)
+    assert not selector.next_item(conn, today, mix, rng=random.Random(1)).new
+    # Someone who answers 30 a day (on the days they study) is behind only past 30.
+    for back in (1, 2):
+        _reviewed(conn, items[0], 30, today - timedelta(days=back))
+    assert selector.a_days_cards(conn, today) == 30
+    due(30)
+    assert selector.reviews_waiting(conn, today) == 0 and selector.new_word_owed(conn, today, mix)
+    due(31)
+    assert selector.reviews_waiting(conn, today) == 31

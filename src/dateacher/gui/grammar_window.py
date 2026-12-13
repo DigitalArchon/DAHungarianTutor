@@ -476,7 +476,9 @@ class GrammarWindow(QWidget):
         self.questions_only = questions_only
         self.question = 0
         self.score = Score()
-        # This round: the questions asked so far, and how often each has come back.
+        # This round: its questions before any came back (set when the first is asked),
+        # the questions asked so far, and how often each has come back.
+        self.round = 0
         self.asked: set[tuple[int, int]] = set()
         self.returns: dict[tuple[int, int], int] = {}
         self.current, self.pending = None, None
@@ -521,8 +523,16 @@ class GrammarWindow(QWidget):
         lesson.shown_at = db.now()
         self.current, self.pending = lesson, None
         lessons.question_open(self, lesson)     # the dictionary stays while it's open
-        self.progress.setText(f"Lesson {self.lesson.number} · question {self.question + 1} "
-                              f"of {len(self.questions)}")
+        if not self.round:
+            self.round = len(self.questions)        # before any has come back
+        if self.question < self.round:
+            where = f"question {self.question + 1} of {self.round}"
+        else:
+            # One that came back: counted apart, so the lesson's own count stays put
+            # ("question 3 of 16" in a lesson of 15 read as a miscount).
+            where = (f"trying again: question {self.question - self.round + 1} of "
+                     f"{len(self.questions) - self.round}")
+        self.progress.setText(f"Lesson {self.lesson.number} · {where}")
         self.prompt.setText(lesson.prompt)
         self.instruction.setText(lesson.instruction)
         self.answer.clear()

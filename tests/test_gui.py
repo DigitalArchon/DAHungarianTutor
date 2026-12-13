@@ -2162,3 +2162,49 @@ def test_grammar_lessons_from_the_menu_opens_the_next_lesson_not_the_one_done(ct
     ctl.show_grammar()
     assert g.isVisible() and g.list.currentRow() == 1 and g.lesson.number == 2
     g.close()
+
+
+def test_a_lot_of_reviews_waiting_is_said_once_a_day_with_what_to_do(ctl, tmp_path):
+    """More than a day's worth of reviews due: a line under the lesson says so, and that
+    Next catches up. Once a day, and not at all while the learner keeps up."""
+    notes = [easy(100 + n, f"szó{n}", f"word {n}") for n in range(30)]
+    importer.import_notes(ctl.conn, notes, NoMedia(), tmp_path / "data" / "dateacher" / "media")
+    ctl.cfg.learning.phrase_of_the_day = False
+    ctl.cfg.learning.grammar_ratio = 0.0                 # words only: no grammar lesson's card
+    state = srs.introduce(db.now()).to_json()
+    items = [r[0] for r in ctl.conn.execute(
+        "SELECT id FROM items WHERE kind='vocab' AND direction='hu_en' ORDER BY id")]
+
+    def due(n):
+        ctl.conn.execute("UPDATE items SET fsrs_state=NULL, due_at=NULL")
+        ctl.conn.executemany("UPDATE items SET fsrs_state=?, due_at=? WHERE id=?",
+                             [(state, "2020-01-01T00:00:00+00:00", i) for i in items[:n]])
+
+    def answer_one():
+        assert ctl.show_lesson()
+        ctl.window.answer.setText(ctl.lesson.answer_first)
+        ctl.window._enter()
+        assert ctl.window.answered
+
+    due(10)
+    answer_one()
+    assert not ctl.window.catch_up.isVisible() and ctl.window.catch_up.text() == ""
+    ctl._close_lesson()
+    due(25)
+    answer_one()
+    said = ctl.window.catch_up.text()
+    assert ctl.window.catch_up.isVisible() and ctl.window.catch_up.wordWrap()
+    waiting = selector.reviews_waiting(ctl.conn, db.now())
+    assert waiting > 20
+    assert said.startswith(f"You have {waiting} reviews waiting, more than a day's worth.")
+    assert "Press Next (N) a few times to catch up" in said and "New words slow down" in said
+    ctl.window._next()                                   # said for today: the next card is plain
+    assert ctl.window.isVisible() and not ctl.window.catch_up.isVisible()
+    ctl.window.answer.setText(ctl.lesson.answer_first)
+    ctl.window._enter()
+    assert not ctl.window.catch_up.isVisible()
+    ctl.conn.execute("DELETE FROM state WHERE key='reviews_waiting_day'")     # another day
+    ctl.window._next()
+    ctl.window.answer.setText(ctl.lesson.answer_first)
+    ctl.window._enter()
+    assert ctl.window.catch_up.isVisible()

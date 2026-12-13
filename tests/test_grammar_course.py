@@ -421,7 +421,8 @@ def test_a_lesson_read_and_practised_is_done(window, synced, qtbot):
                 w.on_button.click()
     # The one answered with a hint was practice: it comes back at the end, without.
     assert w.stack.currentIndex() == 2 and not course.done(synced)
-    assert w.progress.text().endswith(f"question {asked + 1} of {asked + 1}")
+    # Counted apart: "question 12 of 12" in a lesson of 11 read as a miscount.
+    assert w.progress.text() == "Lesson 1 · trying again: question 1 of 1"
     assert w.current.exercise_id == w.questions[0][1] and not w.rule_area.isVisible()
     w.answer.setText(w.current.accepted[0])
     w._enter()
@@ -458,12 +459,14 @@ def test_a_missed_question_comes_back_at_the_end_with_help_and_then_without(wind
     assert course.missed(synced, w.lesson) == questions[:1]
     # Back at the end: first with the endings (help), then on its own.
     assert w.stack.currentIndex() == 2 and w.questions[-1] == questions[0]
+    assert w.progress.text() == "Lesson 1 · trying again: question 1 of 1"
     assert w.rule_area.isVisible() and w.current.assisted
     w.answer.setText(w.current.answer_first)
     w._enter()
     w._enter()
     assert course.missed(synced, w.lesson) == questions[:1]          # practice: not yet
     assert w.stack.currentIndex() == 2 and len(w.questions) == len(questions) + 2
+    assert w.progress.text() == "Lesson 1 · trying again: question 2 of 2"
     assert not w.rule_area.isVisible() and not w.current.assisted
     w.answer.setText(w.current.answer_first)
     w._enter()
@@ -516,7 +519,8 @@ def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(wind
     w._enter()
     w._enter()
     assert w.stack.currentIndex() == 2 and not course.done(synced)
-    assert w.questions == [slow, slow] and "question 2 of 2" in w.progress.text()
+    assert w.questions == [slow, slow]
+    assert w.progress.text() == "Lesson 1 · trying again: question 1 of 1"
     assert not w.rule_area.isVisible() and not w.current.assisted
     w.answer.setText(w.current.answer_first)
     w._enter()

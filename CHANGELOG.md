@@ -73,7 +73,11 @@ What each version of DAHungarianTutor brought, newest first.
 - New words now keep a share of each day's cards: at least 15%, up to the
   day's number, even while reviews are waiting (Settings › Learning). Reviews
   used to come first without limit, and after the first few days every card
-  was a review.
+  was a review. With more than a day's worth of reviews waiting, the share
+  gives way until you've caught up, and once a day a line under the lesson
+  says how many are waiting and that **Next** catches you up.
+- In a grammar lesson, a question that comes back is counted apart ("trying
+  again: question 1 of 2"), so the lesson's own count stays the same.
 - The AI writes extra grammar exercises once you know 5 nouns and verbs.
   It used to start at any 5 known words: with only greetings known, nearly
   every sentence it wrote opened with *Igen*, *Nem*, *Bocsánat* or *Szia*.
