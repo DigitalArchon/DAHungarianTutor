@@ -152,6 +152,16 @@ def _draw(pool: list[Form], n: int, rng: random.Random) -> list[Form]:
     return out
 
 
+def _apart(targets: list[Form]) -> None:
+    """Move a form asked twice running, where a different one can come between."""
+    for i in range(1, len(targets)):
+        if targets[i] == targets[i - 1]:
+            later = next((k for k in range(i + 1, len(targets)) if targets[k] != targets[i]),
+                         None)
+            if later is not None:
+                targets[i], targets[later] = targets[later], targets[i]
+
+
 def _quick(progress: Progress, n: int, day: int, rng: random.Random) -> list[Form]:
     met = progress.met()
     weak = progress.weak()
@@ -255,6 +265,8 @@ class Session:
                     targets[::2] = _draw(trouble, n // 2, rng)
         if not targets:
             raise ValueError("No matching forms. Choose a different person or verb.")
+        if not (o.mode in ("learn", "stage") and o.stage == 10):    # its pairs stay together
+            _apart(targets)
         self.pool = pool
         for i, f in enumerate(targets):
             style = o.style
@@ -319,7 +331,7 @@ def add_reviews(conn: sqlite3.Connection, missed: Counter[Form]) -> int:
             if f.point not in opened or course.is_known(conn, f.point):
                 continue
             prompt = f"{f.gap} ({f.base})"
-            english = f"{f.english} — {f.who}, {f.family}"
+            english = f"{f.english} — {f.who}, {f.time}"    # not a stage's title
             if schedule(conn, f.point, f.base, prompt, english, list(f.words)) is not None:
                 added += 1
     return added

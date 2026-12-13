@@ -959,6 +959,8 @@ def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
     payload = json.loads(source[0]) if source else {}
     accepted = list(dict.fromkeys(json.loads(f["accepted"]) + payload.get("accepted_answers", [])))
     full = prompt.replace(BLANK_MARK, f["form"], 1)
+    if prompt.startswith(BLANK_MARK):       # the form opens the sentence: Olvass egy könyvet!
+        full = full[:1].upper() + full[1:]
     # A drill is a form missed twice: its endings come with it until it's answered right.
     remind = g is not None and (_missed_last(conn, item_id) or not conn.execute(
         "SELECT 1 FROM reviews WHERE item_id=? LIMIT 1", (item_id,)).fetchone())

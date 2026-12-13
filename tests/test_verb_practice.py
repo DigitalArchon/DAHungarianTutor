@@ -5,10 +5,11 @@ from collections import Counter
 
 import pytest
 
+from conftest import lessons_done
 from dateacher import db, lessons
 from dateacher.grammar import course, syllabus
 from dateacher.grammar.verb_practice import STATE, STYLES, Options, Progress, Session, add_reviews
-from dateacher.grammar.verbs import PEOPLE, stage_forms
+from dateacher.grammar.verbs import PEOPLE, forms, stage_forms
 
 
 def play(s):
@@ -110,6 +111,34 @@ def test_opt_in_only_for_reviewable_grammar(conn):
     item = conn.execute("SELECT id FROM items WHERE kind='form'").fetchone()[0]
     drill = lessons.build_form(conn, item)
     assert f.word in drill.accepted and f.english in drill.instruction
+    assert drill.instruction.endswith("I (én), Present")       # the time, not a stage's title
+
+
+def test_a_review_card_says_the_time_and_opens_with_a_capital(conn):
+    syllabus.sync(conn, syllabus.load())
+    lessons_done(conn)
+    read, command, must = (next(f for f in forms() if f.word == w)
+                           for w in ("olvasol", "olvass", "tanulnom"))
+    assert read.family == "You after s, sz or z"
+    assert add_reviews(conn, Counter([read, command, must])) == 3
+    drills = {d.accepted[0]: d for d in (
+        lessons.build_form(conn, row[0])
+        for row in conn.execute("SELECT id FROM items WHERE kind='form'"))}
+    assert drills["olvasol"].instruction.endswith("You read a book. — you (one) (te), Present")
+    assert drills["olvasol"].hu == "Egy könyvet olvasol."
+    assert drills["olvass"].hu == "Olvass egy könyvet!"        # was: olvass egy könyvet!
+    assert drills["olvass"].accepted == ["olvass", "olvassál"]
+    assert drills["tanulnom"].hu == "Tanulnom kell."
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_a_form_isnt_asked_twice_running(seed):
+    """A round on the seven I ... you forms opened kérlek, kérlek."""
+    for options in (Options("learn", 11), Options("stage", 11, style="type"),
+                    Options("verb", verb="megy", style="type", size=20)):
+        s = Session(Progress(done=list(range(1, 11))), options, random.Random(seed))
+        asked = [q.form for q in s.pending]
+        assert all(a != b for a, b in zip(asked, asked[1:], strict=False)), options
 
 
 def test_contrasts_mix_articles_and_other_clues_for_one_person():
