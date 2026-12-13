@@ -446,8 +446,11 @@ You need a correct answer on your own to unlock the next point automatically.
 A wrong ending on a noun is told what it means: "*Házba* means 'into'; for
 'in', it's *házban*". When the Hungarian dictionary can identify a mistaken
 verb or owner's form, you get a note about it too. For example, *számoltak*
-means they counted. For they count, use *számolnak*. If the form has several
-possible meanings, the tutor sticks to explaining the expected answer.
+means they counted. For they count, use *számolnak*. The same note comes when
+you type the sentence from hearing it. A verb's ending is never explained as a
+noun's: *számolnak* isn't "for someone". If the form has several possible
+meanings, or the dictionary can't tell what the word is, the tutor shows the
+right answer and leaves the note out.
 
 With an AI key, you can get extra exercises on the same points. These include
 translations and changes of tense or changes from informal to polite speech.

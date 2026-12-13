@@ -247,6 +247,32 @@ def _study_item(conn: sqlite3.Connection, item_id: int) -> sqlite3.Row:
 def build(conn: sqlite3.Connection, item_id: int, new: bool = False,
           exercise_id: int | None = None, listen: bool = False) -> Lesson:
     """`listen`: if there's a recording, give it as listening (hear it, type it)."""
+    lesson = _build(conn, item_id, new, exercise_id, listen)
+    if explains_endings(lesson):
+        feedback.start()            # loaded by the time there's an answer to explain
+    return lesson
+
+
+def explains_endings(lesson: Lesson) -> bool:
+    """A wrong answer here may be explained with the dictionary's help (ending_note). The
+    window showing it keeps the dictionary loaded while the question is open
+    (feedback.hold), so an answer after a long pause is still explained."""
+    return (bool(lesson.accepted) and not lesson.english_answer and not lesson.display_only
+            and lesson.mode not in ("respond", "reply"))
+
+
+def question_open(owner: object, lesson: Lesson | None) -> None:
+    """`owner` (a window, or its controller) now shows `lesson` unanswered; None: its
+    question is answered, or gone. The dictionary stays loaded for as long as a question
+    it may explain is open, and its idle time counts from the last one closing."""
+    if lesson is not None and explains_endings(lesson):
+        feedback.hold(owner)
+    else:
+        feedback.drop(owner)
+
+
+def _build(conn: sqlite3.Connection, item_id: int, new: bool, exercise_id: int | None,
+           listen: bool) -> Lesson:
     item = _study_item(conn, item_id)
     item_id = item["id"]
     if item["kind"] == "grammar":
@@ -366,8 +392,6 @@ def build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | Non
     g = conn.execute("SELECT g.* FROM items i JOIN grammar_points g ON g.id=i.ref_id "
                      "WHERE i.id=?", (item_id,)).fetchone()
     lesson.point = g["key"]
-    if lesson.base_form and _table(g["reminder"])[1]:
-        feedback.start()
     # Missed last time (this sentence, or the point's last question): its endings again
     # before the answer, as on its first card. Not a dictation, nor which-would-you-say.
     if (not lesson.new_point and lesson.mode == "grammar"
@@ -541,37 +565,40 @@ def _label(line: dict) -> str:
 
 
 def form_note(conn: sqlite3.Connection, lesson: Lesson, typed: str) -> str:
-    """Explain a verified form, using the target word to choose the right table.
-    One point can practise both látok and látom."""
+    """A gap's wrong word, named from the dictionary: which form was typed, and which the
+    answer is ("Számolnál: -nál is for you (te) in the 'would' forms. Here it's the
+    present tense, for they (ők): számolnak."). The words come from the points' tables
+    of endings, whichever point the gap belongs to: one point can practise both látok
+    and látom, and a point with no table (the future's fognak) is still a verb. "" when
+    the dictionary can't say which forms they are, or a form has no table."""
     key = lesson.point or _drill_point(conn, lesson.item_id)
     if not key or not lesson.base_form or not lesson.accepted:
         return ""
-    tables = {}
-    for row in conn.execute("SELECT key, reminder, exercise_types FROM grammar_points "
-                            "WHERE in_syllabus=1"):
-        name, lines = _table(row["reminder"])
-        forms = [line for line in lines if "endings" in line]
-        if forms:
-            tables[row["key"]] = (name, forms, "cloze_verb" in json.loads(row["exercise_types"]))
-    if key not in tables:
-        return ""
-    checked = feedback.check(lesson.base_form, typed, lesson.answer_first, tables[key][2])
+    verb = _point_kind(conn, key) == "verb" or lesson.exercise_type == "cloze_verb"
+    checked = feedback.check(lesson.base_form, typed, lesson.answer_first, verb)
     if not checked:
         return ""
+    return _say_form(conn, lesson.base_form, typed, lesson.answer_first, checked)
+
+
+def _say_form(conn: sqlite3.Connection, base: str, word: str, answer: str,
+              checked: tuple[feedback.Form, feedback.Form]) -> str:
+    """The note for `word` typed where `answer` was right, both forms of `base` that the
+    dictionary has identified (feedback.identify): each form's line in the tables."""
+    tables = _tables(conn)
     (where, given), (target, wanted) = checked
     if where not in tables or target not in tables or where == target and given == wanted:
         return ""
-    other, lines, _ = tables[where]
-    name, forms, _ = tables[target]
+    other, lines = tables[where]
+    name, forms = tables[target]
     if given >= len(lines) or wanted >= len(forms):
         return ""
-    word = typed
     line = lines[given]
-    ending = _ending_of(lesson.base_form, word)
+    ending = _ending_of(base, word)
     e = _match(line, ending) if ending is not None else None
     if e is None or (not e and word.casefold().endswith("ik")):
         return ""
-    expected = _lines_for(forms, _ending_of(lesson.base_form, lesson.answer_first))
+    expected = _lines_for(forms, _ending_of(base, answer))
     note = (f"{word[:1].upper()}{word[1:]}"
             + (f": -{e} is for {_label(line)}" if e else f", with no ending, is for "
                f"{_label(line)}")
@@ -581,14 +608,30 @@ def form_note(conn: sqlite3.Connection, lesson: Lesson, typed: str) -> str:
     if other and other != name and name:
         return note + (f" Here it's {name}"
                        + (f", for {mine}" if mine and mine != _label(line) else "")
-                       + f": {lesson.answer_first}.")
-    return note + (f" For {mine}: {lesson.answer_first}." if mine else "")
+                       + f": {answer}.")
+    return note + (f" For {mine}: {answer}." if mine else "")
 
 
-def _has_table(conn: sqlite3.Connection, key: str) -> bool:
-    """The point's reminder in the syllabus has a table of endings, one line per form."""
-    row = conn.execute("SELECT reminder FROM grammar_points WHERE key=?", (key,)).fetchone()
-    return row is not None and any("endings" in line for line in _table(row[0])[1])
+def _tables(conn: sqlite3.Connection) -> dict[str, tuple[str, list[dict]]]:
+    """Every point's table of endings (its reminder in the syllabus): {the point's key:
+    (what its forms are, a line for each form)}."""
+    tables = {}
+    for row in conn.execute("SELECT key, reminder FROM grammar_points WHERE in_syllabus=1"):
+        name, lines = _table(row["reminder"])
+        forms = [line for line in lines if "endings" in line]
+        if forms:
+            tables[row["key"]] = (name, forms)
+    return tables
+
+
+def _point_kind(conn: sqlite3.Connection, key: str) -> str:
+    """"verb" for a point whose gaps are verbs (the present tense, the future), "noun"
+    for one whose gaps are nouns and the like (-ban/-ben, my and your), "" for a point
+    with no gaps, or none."""
+    row = conn.execute("SELECT exercise_types FROM grammar_points WHERE key=?",
+                       (key,)).fetchone()
+    types = json.loads(row[0]) if row else []
+    return "verb" if "cloze_verb" in types else "noun" if "cloze_suffix" in types else ""
 
 
 def _drill_point(conn: sqlite3.Connection, item_id: int | None) -> str:
@@ -827,8 +870,6 @@ def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
     payload = json.loads(source[0]) if source else {}
     accepted = list(dict.fromkeys(json.loads(f["accepted"]) + payload.get("accepted_answers", [])))
     full = prompt.replace(BLANK_MARK, f["form"], 1)
-    if g is not None and _table(g["reminder"])[1]:
-        feedback.start()
     # A drill is a form missed twice: its endings come with it until it's answered right.
     remind = g is not None and (_missed_last(conn, item_id) or not conn.execute(
         "SELECT 1 FROM reviews WHERE item_id=? LIMIT 1", (item_id,)).fetchone())
@@ -991,13 +1032,21 @@ class Answered:
 
 def ending_note(lesson: Lesson, answer: str, conn: sqlite3.Connection | None = None) -> str:
     """For a wrong Hungarian answer: what the ending typed says, and what the right one
-    does (offline: endings.py for a noun's case, the point's table of endings for a
-    verb's person and tense, given `conn`); "" if it isn't an ending's mistake."""
+    does; "" if it isn't an ending's mistake, or it can't be told.
+
+    A verb's ending is never read as a noun's (számolnak's -nak isn't 'for someone').
+    A gap-fill or a drill knows what its word is from its grammar point: a verb's form
+    comes from the dictionary and the tables of endings (form_note), or nothing is
+    said; a noun's case from endings.py, which needs no dictionary. Any other answer (a
+    dictation, a translation, a word) is a sentence to compare: _sentence_note. `conn`
+    gives the points and their tables; without it only a noun's gap is explained."""
     if lesson.english_answer or not lesson.accepted or lesson.mode in ("respond", "reply"):
         return ""
     from . import endings
     typed = answer.strip()
-    sentence = lesson.base_form and BLANK_MARK in lesson.prompt and len(typed.split()) > 1
+    if lesson.mode != "grammar" or not lesson.base_form:
+        return _sentence_note(conn, lesson, typed)
+    sentence = BLANK_MARK in lesson.prompt and len(typed.split()) > 1
     if sentence:
         typed = _in_blank(lesson.prompt, typed)
         if not typed:
@@ -1006,13 +1055,57 @@ def ending_note(lesson: Lesson, answer: str, conn: sqlite3.Connection | None = N
     if not sentence and stem and len(typed.split()) == 1 and not typed.casefold().startswith(
             stem[:2].casefold()):
         typed = stem + typed.removeprefix("-")         # just the ending was typed
-    # A point with a table of endings (verbs, owners): only the dictionary names the form.
-    # The nouns' case note would read számolnak's -nak as 'to, for'.
-    if (conn is not None and lesson.base_form and lesson.mode == "grammar"
-            and _has_table(conn, lesson.point or _drill_point(conn, lesson.item_id))):
-        return form_note(conn, lesson, typed)
-    said = endings.feedback(typed, lesson.accepted[0])
-    return said or ""
+    verb = lesson.exercise_type == "cloze_verb"
+    said = ""
+    if conn is not None:
+        key = lesson.point or _drill_point(conn, lesson.item_id)
+        verb = verb or (bool(key) and _point_kind(conn, key) == "verb")
+        said = form_note(conn, lesson, typed)
+    if said or verb:
+        return said
+    return endings.feedback(typed, lesson.accepted[0])
+
+
+def _sentence_note(conn: sqlite3.Connection | None, lesson: Lesson, typed: str) -> str:
+    """A whole answer against the right one: the one word that differs, or the first
+    whose ending does, taken as the dictionary reads it. A verb is told its form from
+    the tables of endings, as in the written exercise; anything else what its ending
+    says. A word that can be either (várnak: they wait, for the castle) goes by the
+    lesson's grammar point. Nothing is said when the dictionary can't be asked: the
+    ending alone doesn't tell a verb from a noun."""
+    from . import endings
+    expected = lesson.accepted[0]
+    pair = _odd_word(typed, expected) or endings.mismatch(typed, expected)
+    if pair is None:
+        return ""
+    mine, theirs = pair
+    looked = feedback.lookup(mine, theirs)
+    if looked is None:
+        return ""
+    given, wanted = looked
+    verb, other = feedback.has_verb(wanted), feedback.has_other(wanted)
+    if verb and other:
+        kind = _point_kind(conn, lesson.point) if conn is not None and lesson.point else ""
+        verb, other = kind == "verb", kind == "noun"
+    if not verb:
+        return endings.feedback(mine, theirs) if other else ""
+    if conn is None:
+        return ""
+    for base in sorted(feedback.verb_stems(wanted) & feedback.verb_stems(given)):
+        forms = feedback.identify(given, base, True), feedback.identify(wanted, base, True)
+        if forms[0] and forms[1]:
+            return _say_form(conn, base, mine, theirs, forms)
+    return ""
+
+
+def _odd_word(typed: str, expected: str) -> tuple[str, str] | None:
+    """(the word typed, the word expected) when the two answers are the same word for
+    word but for one."""
+    mine, theirs = _LETTERS.findall(typed), _LETTERS.findall(expected)
+    if len(mine) != len(theirs):
+        return None
+    odd = [(m, t) for m, t in zip(mine, theirs, strict=True) if m.casefold() != t.casefold()]
+    return odd[0] if len(odd) == 1 else None
 
 
 def record(conn: sqlite3.Connection, lesson: Lesson, answer: str, scheduler,

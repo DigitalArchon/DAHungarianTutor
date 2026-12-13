@@ -105,6 +105,31 @@ def test_snoozed_grammar_checks_the_words_and_known_mark_again(ctl):
     assert ctl._next_lesson().mode == "new"
 
 
+def test_an_open_question_keeps_the_dictionary_until_it_is_answered(ctl):
+    """The dictionary a wrong answer is explained from stays loaded while a question it
+    may explain is open, however long that is, and is let go once it's answered or
+    closed. A card answered in English has no ending to explain."""
+    from dateacher.grammar import feedback
+    items = dict(ctl.conn.execute(
+        "SELECT direction, id FROM items WHERE kind='vocab' AND ref_id=(SELECT id FROM "
+        "vocab WHERE key='kutya')"))
+
+    def held():
+        return id(ctl) in feedback._server._holders
+
+    ctl._present(lessons.build(ctl.conn, items["en_hu"]))
+    assert ctl.lesson.mode == "en_hu" and held()
+    ctl.window.answer.setText("kutya")
+    ctl.window._enter()
+    assert ctl.window.answered and not held()
+    ctl._present(lessons.build(ctl.conn, items["en_hu"]))
+    assert held()
+    ctl._close_lesson()
+    assert not held()
+    ctl._present(lessons.build(ctl.conn, items["hu_en"]))
+    assert ctl.lesson.english_answer and not held()
+
+
 def test_a_grammar_card_missed_shows_its_endings_when_it_comes_back(ctl, qtbot):
     """First the point's pages from the grammar course; missed, the same sentence comes
     back with the line of endings for its form, before the answer."""

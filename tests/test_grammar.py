@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
 import random
-import time
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -356,8 +356,7 @@ needs_hunspell = pytest.mark.skipif(
 
 @pytest.fixture
 def form_dictionary():
-    _, ready = lessons.feedback.start()
-    assert ready.wait(10)
+    assert lessons.feedback.start().wait(10)
 
 
 @needs_hunspell
@@ -887,39 +886,151 @@ def test_feedback_checks_the_word_in_the_blank_and_both_present_tables(conn):
     assert "Here it's the present tense with 'the': Látom" in note("Látom", "látok")
 
 
-@needs_hunspell
-def test_the_form_dictionary_goes_when_idle_and_comes_back(monkeypatch):
-    """Held only while lessons need it: idle, its memory goes back; the next lesson's
-    question loads it again."""
+def a_dictionary(idle=300.0):
+    """A dictionary server of the test's own, and a way to move its clock on: no test
+    waits out an idle time. Its answers are waited for as long as they take (the app's
+    50 ms is for the GUI thread)."""
     from dateacher.grammar import feedback
+    now = [1000.0]
+    server = feedback.Server(idle=idle, limit=10, clock=lambda: now[0])
+
+    def later(seconds):
+        now[0] += seconds
+        with server._cv:                    # as its wait running out would
+            server._cv.notify_all()
+
+    return server, later
+
+
+@needs_hunspell
+def test_the_form_dictionary_goes_one_idle_time_after_its_last_use(monkeypatch):
+    """Loaded only around lessons: one idle time after its last use (not two) its memory
+    goes back, and the next question that needs it loads it again."""
     released = []
     real = morph.release
     monkeypatch.setattr(morph, "release", lambda: (released.append(1), real()))
-    server = feedback.Server(idle=0.05)
-    _, ready = server.start()
-    assert ready.wait(10)
-    deadline = time.monotonic() + 10
-    while (ready.is_set() or not released) and time.monotonic() < deadline:
-        time.sleep(0.01)
-    assert not ready.is_set() and released
-    assert server.check(("számolnak",)) is None          # gone: asks for it again
-    assert ready.wait(10)
-    analyses = None
-    while analyses is None and time.monotonic() < deadline + 10:
-        server.start()
-        analyses = server.check(("számolnak",))
-    assert analyses and "PRES_INDIC_INDEF_PL_3" in analyses[0][0]
+    server, later = a_dictionary(idle=300)
+    assert server.released.is_set() and not server.ready.is_set()      # not before a lesson
+    assert server.start().wait(10)
+    assert "PRES_INDIC_INDEF_PL_3" in server.check(("számolnak",))[0][0]
+    later(299)
+    assert server.check(("számolnak",)) and not released                # there, and a use
+    later(299)
+    assert server.check(("számolnak",)) and not released                # 299 s after that one
+    later(300)
+    assert server.released.wait(10) and not server.ready.is_set() and released == [1]
+    assert server.check(("számolnak",)) is None                         # gone: asked for again
+    assert server.ready.wait(10) and server.check(("számolnak",))
+    later(300)
+    assert server.released.wait(10)                                     # and goes again
 
 
-def test_only_points_with_a_table_of_endings_get_the_dictionary_note(conn, tmp_path):
-    """Which points name a wrong form from the dictionary comes from the syllabus (a
-    table of endings), not a list in the code: a copy of the syllabus without the table
-    gets the plain note on endings."""
+@needs_hunspell
+def test_an_open_question_keeps_the_form_dictionary():
+    server, later = a_dictionary(idle=300)
+    window = object()
+    server.hold(window)
+    assert server.ready.wait(10)
+    later(3600)                                                         # left open for an hour
+    assert server.check(("számolnak",)) and not server.released.is_set()
+    server.drop(window)                                                 # answered: idle from now
+    later(299)
+    assert server.check(("számolnak",))
+    later(300)
+    assert server.released.wait(10) and not server.ready.is_set()
+    server.drop(window)                                                 # twice does no harm
+    assert not server.ready.is_set()
+
+
+@needs_hunspell
+def test_a_question_left_open_is_still_explained(conn, tmp_path, monkeypatch):
+    """A pop-up left open past the idle time lost its note on the first wrong answer: the
+    dictionary had gone while the question was still there."""
+    from dateacher.grammar import feedback
+    server, later = a_dictionary(idle=300)
+    monkeypatch.setattr(feedback, "_server", server)
     seed(conn, tmp_path)
-    assert lessons._has_table(conn, "present_indefinite")
-    assert not lessons._has_table(conn, "case_inessive") and not lessons._has_table(conn, "")
-    conn.execute("UPDATE grammar_points SET reminder='[]' WHERE key='possessive_sg'")
-    assert not lessons._has_table(conn, "possessive_sg")
+    count = card(conn, "present_indefinite", present("számolnak", "számol", "A gyerekek ___."))
+    window = object()
+    lessons.question_open(window, count)
+    assert server.ready.wait(10)
+    later(3600)
+    assert lessons.ending_note(count, "számolnál", conn).startswith(
+        "Számolnál: -nál is for you (te) in the 'would' forms.")
+    lessons.question_open(window, None)
+    later(300)
+    assert server.released.wait(10)
+
+
+WOULD_COUNT = ("Számolnál: -nál is for you (te) in the 'would' forms. Here it's the present "
+               "tense, for they (ők): számolnak.")
+INTO_THE_HOSPITAL = "Kórházba means 'into' (-ba/-be); for 'in', it's kórházban (-ban/-ben)."
+
+
+@needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
+def test_a_verbs_ending_is_never_explained_as_a_nouns(conn, tmp_path):
+    """számolnál for számolnak was told "means 'at (someone's)' ... for 'to, for
+    (someone)'": -nál and -nak read as a noun's endings. A verb's gap gets its form from
+    the dictionary and the tables of endings, or nothing; a noun's gap keeps its note."""
+    seed(conn, tmp_path)
+    count = card(conn, "present_indefinite", present("számolnak", "számol", "A gyerekek ___."))
+    assert lessons.ending_note(count, "számolnál", conn) == WOULD_COUNT
+    # A verb point with no table of its own: still a verb, named from the other tables.
+    will = card(conn, "future", present("fognak", "fog", "Ők ___ jönni."))
+    assert lessons.ending_note(will, "fognál", conn) == (
+        "Fognál: -nál is for you (te) in the 'would' forms. Here it's the present tense, "
+        "for they (ők): fognak.")
+    # A copy of the syllabus without the tables: nothing, never a noun's ending.
+    conn.execute("UPDATE grammar_points SET reminder='[]'")
+    for lesson, typed in ((count, "számolnál"), (count, "A gyerekek számolnál."),
+                          (will, "fognál")):
+        assert lessons.ending_note(lesson, typed, conn) == ""
+    # A noun's gap is still told what its ending says, typed whole or as the ending.
+    hospital = card(conn, "case_inessive", cloze())
+    assert lessons.ending_note(hospital, "kórházba", conn) == INTO_THE_HOSPITAL
+    assert lessons.ending_note(hospital, "-ba", conn) == INTO_THE_HOSPITAL
+    assert lessons.ending_note(hospital, "-ba") == INTO_THE_HOSPITAL      # no dictionary needed
+    # With no database to ask about the point, the exercise's own type says it's a verb.
+    assert lessons.ending_note(replace(count, exercise_type="cloze_verb"), "számolnál") == ""
+
+
+@needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
+def test_dictation_explains_a_verb_as_the_written_exercise_does(conn, tmp_path, monkeypatch):
+    """The same sentence heard and typed gave the noun's note, with the shipped
+    syllabus: the dictation knew nothing of the word. It asks the dictionary now."""
+    seed(conn, tmp_path)
+
+    def heard(lesson):
+        conn.execute("UPDATE items SET fsrs_state='{}' WHERE id=?", (lesson.item_id,))
+        conn.execute("UPDATE exercises SET audio_hash='clip.wav' WHERE id=?",
+                     (lesson.exercise_id,))
+        dictation = lessons.build(conn, lesson.item_id, exercise_id=lesson.exercise_id,
+                                  listen=True)
+        assert dictation.mode == "listen" and dictation.point == "present_indefinite"
+        return dictation
+
+    count = card(conn, "present_indefinite", present("számolnak", "számol", "A gyerekek ___."))
+    assert lessons.ending_note(count, "számolnál", conn) == WOULD_COUNT
+    dictation = heard(count)
+    assert lessons.ending_note(dictation, "A gyerekek számolnál.", conn) == WOULD_COUNT
+    # várnak is also 'for the castle': the lesson's point says it's the verb. With no
+    # point to go by, nothing is said.
+    wait = heard(card(conn, "present_indefinite", present("várnak", "vár", "Ők is ___.")))
+    assert lessons.ending_note(wait, "Ők is várnál.", conn) == (
+        "Várnál: -nál is for you (te) in the 'would' forms. Here it's the present tense, "
+        "for they (ők): várnak.")
+    assert lessons.ending_note(replace(wait, point=""), "Ők is várnál.", conn) == ""
+    # A noun in a dictation is still told what its ending says.
+    park = heard(card(conn, "present_indefinite",
+                      present("számolnak", "számol", "A gyerekek a parkban ___.")))
+    into = "Parkba means 'into' (-ba/-be); for 'in', it's parkban (-ban/-ben)."
+    assert lessons.ending_note(park, "A gyerekek a parkba számolnak.", conn) == into
+    # No dictionary to tell a verb from a noun: nothing, in either case.
+    monkeypatch.setattr(lessons.feedback, "lookup", lambda *args, **kwargs: None)
+    assert lessons.ending_note(dictation, "A gyerekek számolnál.", conn) == ""
+    assert lessons.ending_note(park, "A gyerekek a parkba számolnak.", conn) == ""
 
 
 def test_a_missing_dictionary_never_guesses_the_form(conn, tmp_path, monkeypatch):

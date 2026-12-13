@@ -258,6 +258,27 @@ def test_just_the_questions_teaches_each_new_point_before_asking(window):
     assert w.current.point == "van_nincs" and "nincs" in w.rule.text()
 
 
+def test_an_open_question_keeps_the_dictionary_in_the_grammar_window(window):
+    from dateacher.grammar import feedback
+    w = window
+
+    def held():
+        return id(w) in feedback._server._holders
+
+    assert not held()                                   # reading: nothing is asked
+    w.practise_button.click()
+    assert w.current is not None and held()
+    w.hide()
+    assert not held()                                   # closed: it can go
+    w.show()
+    assert held()                                       # back at the open question
+    w.answer.setText(w.current.answer_first)
+    w._enter()
+    assert not held()                                   # answered and explained
+    w._enter()
+    assert w.current is not None and held()             # the next question
+
+
 def test_switching_lessons_keeps_a_checked_answer_even_if_busy(window, synced, monkeypatch):
     w = window
     w.practise_button.click()

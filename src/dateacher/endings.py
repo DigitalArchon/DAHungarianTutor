@@ -45,10 +45,9 @@ def _same_stem(a: str, b: str) -> bool:
         a.translate(long) == b.translate(long)
 
 
-def feedback(answer: str, expected: str) -> str:
-    """One line on the ending: "Házba means 'into' (-ba/-be); for 'in', it's házban
-    (-ban/-ben).", for the first word of the answer whose ending differs from the right
-    answer's on the same word; "" if there's none."""
+def mismatch(answer: str, expected: str) -> tuple[str, str] | None:
+    """(the word typed, the word expected): the first word of the answer whose ending
+    differs from the right answer's on the same word; None if there's none."""
     given = re.findall(r"[\wáéíóöőúüű]+", answer)
     right = re.findall(r"[\wáéíóöőúüű]+", expected)
     for g in given:
@@ -58,6 +57,19 @@ def feedback(answer: str, expected: str) -> str:
         for r in right:
             theirs = _split(r)
             if (theirs and theirs[3] != mine[3] and _same_stem(mine[0], theirs[0])):
-                return (f"{g[:1].upper() + g[1:]} means '{mine[3]}' (-{'/-'.join(mine[2])}); "
-                        f"for '{theirs[3]}', it's {r} (-{'/-'.join(theirs[2])}).")
-    return ""
+                return g, r
+    return None
+
+
+def feedback(answer: str, expected: str) -> str:
+    """One line on the ending: "Házba means 'into' (-ba/-be); for 'in', it's házban
+    (-ban/-ben).", for the first word of the answer whose ending differs from the right
+    answer's on the same word; "" if there's none. It reads every ending as a noun's:
+    the caller makes sure the word isn't a verb (lessons.ending_note)."""
+    pair = mismatch(answer, expected)
+    if pair is None:
+        return ""
+    g, r = pair
+    mine, theirs = _split(g), _split(r)
+    return (f"{g[:1].upper() + g[1:]} means '{mine[3]}' (-{'/-'.join(mine[2])}); "
+            f"for '{theirs[3]}', it's {r} (-{'/-'.join(theirs[2])}).")

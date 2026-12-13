@@ -175,7 +175,10 @@ def close_controller(c) -> None:
     timers and connections go with it and nothing of it runs in a later test (a desktop
     check answering late, a retry timer), as a serial run would show."""
     import shiboken6
+
+    from dateacher import lessons
     c.timer.stop()
+    lessons.question_open(c, None)      # its open question no longer keeps the dictionary
     # As quit() does: no decoder thread may still be working on a file when the player
     # is deleted (one playing a voice just made crashed the worker now and then).
     c.audio.release()

@@ -141,6 +141,7 @@ class GrammarWindow(QWidget):
                 self.list.blockSignals(False)
                 return
             self.current, self.pending = None, None
+            lessons.question_open(self, None)
         self.lesson = self.lessons[row]
         self._show_overview()
 
@@ -395,6 +396,7 @@ class GrammarWindow(QWidget):
         self.question = 0
         self.score = [0, 0, 0]
         self.current, self.pending = None, None
+        lessons.question_open(self, None)
         self.stops = {}
 
     def _stopping(self) -> bool:
@@ -430,6 +432,7 @@ class GrammarWindow(QWidget):
         self.rule_area.setVisible(bool(rule))
         lesson.shown_at = db.now()
         self.current, self.pending = lesson, None
+        lessons.question_open(self, lesson)     # the dictionary stays while it's open
         self.progress.setText(f"Lesson {self.lesson.number} · question {self.question + 1} "
                               f"of {len(self.questions)}")
         self.prompt.setText(lesson.prompt)
@@ -446,6 +449,15 @@ class GrammarWindow(QWidget):
         self.check_button.setText("Check")
         self.stack.setCurrentIndex(PRACTICE)
         self.answer.setFocus()
+
+    def hideEvent(self, event) -> None:
+        lessons.question_open(self, None)       # nothing is asked while it's closed
+        super().hideEvent(event)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if self.current is not None and self.pending is None:
+            lessons.question_open(self, self.current)       # back at an open question
 
     def _typing_started(self) -> None:
         # Reading the rule before typing shouldn't lower the review rating.
@@ -487,6 +499,7 @@ class GrammarWindow(QWidget):
             explanation = "\n".join(x for x in (note, explanation) if x)
         self.explain.setText(explanation)
         self.explain.setVisible(bool(explanation))
+        lessons.question_open(self, None)       # answered and explained
         # A translation in other words than the app's: the learner may say it was right.
         self.right_button.setVisible(g.result == "wrong" and self.current.translation)
         self.answer.setReadOnly(True)
@@ -525,6 +538,7 @@ class GrammarWindow(QWidget):
         if not self._save():
             return
         self.current, self.pending = None, None
+        lessons.question_open(self, None)
         self.question += 1
         if (self.stops.get(self.page_index) == self.question
                 and self.page_index + 1 < len(self.lesson.pages)):
@@ -540,6 +554,7 @@ class GrammarWindow(QWidget):
         if not self._save():
             return
         self.current, self.pending = None, None
+        lessons.question_open(self, None)
         self.refresh()
 
     # -- summary ------------------------------------------------------------------------

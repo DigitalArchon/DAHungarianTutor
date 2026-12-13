@@ -732,6 +732,7 @@ class Controller(QObject):
         if not self.audio.has_audio():
             lesson = lessons.without_recording(self.conn, lesson)
         self.lesson = lesson
+        lessons.question_open(self, lesson)     # the dictionary stays while it's open
         self.last_item = lesson.item_id
         lesson.shown_at = db.now()
         lesson.started_at = lesson.submitted_at = None
@@ -1126,6 +1127,7 @@ class Controller(QObject):
             self.unsaved = (text, result, model, explanation)
             self.window.show_save_failed()
             return
+        lessons.question_open(self, None)       # answered and explained
         self.window.show_result(answered, self.lesson.mode, gave_up=model == "dont_know")
         self.window.set_next(self._owed())
         if self.cfg.ui.autoplay_audio:
@@ -1329,6 +1331,7 @@ class Controller(QObject):
         self.audio.stop()
         self.window.hide()
         self.lesson = None
+        lessons.question_open(self, None)
         self.unsaved = None
 
     # -- other windows -------------------------------------------------------------------
@@ -1772,6 +1775,7 @@ class Controller(QObject):
         if getattr(self, "quitting", False):
             return                             # the main window's close calls it too
         self.quitting = True
+        lessons.question_open(self, None)
         if self.import_dialog and self.import_dialog.proc:
             self.import_dialog.proc.kill()
         if self.addon_import.proc:
