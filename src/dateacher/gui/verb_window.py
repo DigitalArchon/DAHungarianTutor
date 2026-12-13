@@ -7,7 +7,7 @@ import copy
 import html
 import sqlite3
 import threading
-from collections import defaultdict
+from collections import Counter
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -56,6 +56,7 @@ from .accents import LetterBar
 from .verb_audio import VerbAudio
 
 HOME, DRILL, SUMMARY = range(3)
+ROWS = 12
 INTRO = {
     "quick": "A mix of weak endings, reviews, recent patterns and different verbs.",
     "weak": "Work on missed endings with the same verbs and with different ones.",
@@ -107,18 +108,18 @@ def preview(stage: int) -> list[Form]:
     return list(table(pool[0]))
 
 
-def report(progress: Progress, pool) -> str:
-    groups = defaultdict(list)
-    for f in pool:
-        groups[f.skill].append(f)
+def report(progress: Progress, patterns: list[Form]) -> str:
+    # A one-verb view must give the same assessment as the whole table.
+    sizes = Counter(f.skill for f in forms())
     rows = []
-    for key, group in groups.items():
-        r = progress.records.get(key, Record())
-        f = group[0]
+    for f in patterns:
+        r = progress.records.get(f.skill, Record())
         score = f"{r.accuracy}% ({len(r.recent)} tried)" if r.recent else "—"
-        issues = ", ".join(f"{word} ({REASONS[why]})" for word, why in r.trouble.items())
+        issues = ", ".join(f"{html.escape(word)} ({REASONS[why]})"
+                           for word, why in r.trouble.items())
         rows.append(f"<tr><td>{f.who}</td><td>{f.family} · {f.ending}</td>"
-                    f"<td>{r.label(min(3, len(group)))}</td><td>{score}</td><td>{issues}</td></tr>")
+                    f"<td>{r.label(min(3, sizes[f.skill]))}</td>"
+                    f"<td>{score}</td><td>{issues}</td></tr>")
     return "<table width='100%' cellpadding='3'>" + "".join(rows) + "</table>"
 
 
@@ -197,8 +198,19 @@ class VerbWindow(QWidget):
         self.preview = rich_label()
         self.preview.linkActivated.connect(self.audio.say)
         self.progress_label = rich_label()
-        for label in (self.title, self.intro, self.preview, self.progress_label):
+        for label in (self.title, self.intro, self.preview):
             lay.addWidget(label)
+        pages = QHBoxLayout()
+        self.page_info = QLabel(wordWrap=True)
+        self.previous_page = QPushButton("Previous")
+        self.next_page = QPushButton("Next")
+        self.previous_page.clicked.connect(lambda: self._report(self.offset - ROWS))
+        self.next_page.clicked.connect(lambda: self._report(self.offset + ROWS))
+        pages.addWidget(self.page_info, 1)
+        pages.addWidget(self.previous_page)
+        pages.addWidget(self.next_page)
+        lay.addLayout(pages)
+        lay.addWidget(self.progress_label)
         lay.addStretch()
         for box in (self.mode, self.stage, self.person):
             box.currentIndexChanged.connect(self._describe)
@@ -232,6 +244,7 @@ class VerbWindow(QWidget):
         entry = QHBoxLayout()
         self.answer = QLineEdit()
         self.answer.setAccessibleName("Your answer")
+        self.answer.setMaxLength(64)
         entry.addWidget(self.answer, 1)
         self.none = QPushButton(NONE)
         self.none.clicked.connect(lambda: self.check(NONE))
@@ -328,12 +341,24 @@ class VerbWindow(QWidget):
             f"{sum(r.weak for r in self.progress.records.values())} patterns need work")
         self.preview.setText(examples(rows) if rows else "")
         self.preview.setVisible(bool(rows))
-        if mode == "learn":
+        if mode == "learn" and o.stage not in self.progress.done:
             self.intro.setText(self.intro.text() + " Advance with 80% right without help.")
-        self.progress_label.setVisible(bool(pool) and mode != "test")
-        if pool and mode != "test":
-            self.progress_label.setText("<b>Progress</b> · Last ten first attempts per ending"
-                                        + report(self.progress, pool))
+        self.patterns = list({f.skill: f for f in pool}.values()) if mode != "test" else []
+        self._report(0)
+
+    def _report(self, offset):
+        self.offset = offset
+        n = len(self.patterns)
+        for button in (self.previous_page, self.next_page):
+            button.setVisible(n > ROWS)
+        self.previous_page.setEnabled(offset > 0)
+        self.next_page.setEnabled(offset + ROWS < n)
+        self.progress_label.setVisible(bool(n))
+        self.page_info.setVisible(bool(n))
+        if n:
+            page = f" · {offset + 1}–{min(offset + ROWS, n)} of {n}" if n > ROWS else ""
+            self.page_info.setText("Progress · Last ten first attempts per ending" + page)
+            self.progress_label.setText(report(self.progress, self.patterns[offset:offset + ROWS]))
 
     def start(self):
         self.release()

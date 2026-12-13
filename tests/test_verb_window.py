@@ -156,3 +156,17 @@ def test_ai_sentence_can_be_cancelled_and_never_changes_the_answer(window, qtbot
     assert w.prompt.text().startswith("Most ")
     w.check(w.q.form.word)
     assert w.session.right == 1 and "Most" in w.result.text()
+
+
+def test_long_reports_are_paged_and_switching_modes_resets_the_page(window):
+    w = window
+    w.mode.setCurrentIndex(w.mode.findData("stage"))
+    w.stage.setCurrentIndex(16)
+    assert w.next_page.isVisible() and not w.previous_page.isEnabled()
+    first = w.progress_label.text()
+    w.next_page.click()
+    assert w.progress_label.text() != first
+    w.previous_page.click()
+    assert w.progress_label.text() == first
+    w.stage.setCurrentIndex(0)
+    assert w.next_page.isHidden()
