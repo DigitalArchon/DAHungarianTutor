@@ -57,6 +57,18 @@ def test_dictionary_agrees_with_person_and_verb():
             assert any(person in a and f"st:{f.base} " in a for a in h.analyze(word)), word
 
 
+@pytest.mark.parametrize("word, english", [
+    ("találsz", "Can't you find a taxi?"), ("találtok", "Can't you all find a taxi?"),
+    ("találod", "Can't you find the taxi?"), ("találjátok", "Can't you all find the taxi?"),
+    ("repülsz", "Are you flying to London tomorrow?"),
+    ("repültök", "Are you all flying to London tomorrow?"),
+])
+def test_asking_about_the_listeners_plans_or_taxi(word, english):
+    f = find(word)
+    assert f.english == english and f.sentence.endswith("?")
+    assert {row.person for row in table(f) if row.gap.endswith("?")} == {1, 4}
+
+
 def test_feedback_and_variants():
     assert find("tanul").accepts(NONE)
     assert find("lakom").accepts("lakok")

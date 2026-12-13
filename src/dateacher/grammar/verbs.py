@@ -158,18 +158,26 @@ def _english(template: str, stage: int, p: int) -> str:
 
 @cache
 def forms() -> tuple[Form, ...]:
-    rows = resources.files("dateacher.resources").joinpath("verb_endings.tsv")
+    return read_forms("verb_endings.tsv")
+
+
+def read_forms(filename: str) -> tuple[Form, ...]:
+    rows = resources.files("dateacher.resources").joinpath(filename)
     result = []
     for line in rows.read_text(encoding="utf-8").splitlines():
         if line.startswith("#"):
             continue
-        number, base, gloss, stem, endings, hu, en = line.split("\t")
+        number, base, gloss, stem, endings, hu, en, *question = line.split("\t")
         stem = {"=": base, "*": ""}.get(stem, stem)
         for p, choices in enumerate(endings.split()):
             stage = (1, 2, 2, 3, 3, 3)[p] if number == "1" else int(number)
             tails = tuple(t.removeprefix("-") for t in choices.split("/"))
             gap = hu.replace("!", "?") if stage == 15 and p == 0 else hu
-            result.append(Form(stage, base, gloss, stem, tails, p, gap, _english(en, stage, p)))
+            english = _english(en, stage, p)
+            if question and p in (1, 4):
+                gap = hu.removesuffix(".") + "?"
+                english = question[0].replace("@", "you" if p == 1 else "you all")
+            result.append(Form(stage, base, gloss, stem, tails, p, gap, english))
     return tuple(result)
 
 

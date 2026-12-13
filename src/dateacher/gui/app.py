@@ -218,6 +218,8 @@ class Controller(QObject):
             QTimer.singleShot(3000, self, self._retired_note)
         if self._state(db.UPGRADE_NOTE):
             QTimer.singleShot(3000, self, self._upgrade_note)
+        if self._state(db.VERB_NOTE):
+            QTimer.singleShot(3000, self, self._verb_note)
         if self._state(db.FRESH_NOTE):
             QTimer.singleShot(3000, self, self._fresh_note)
 
@@ -1648,6 +1650,14 @@ class Controller(QObject):
         if text != "off" and not text.startswith("bound"):
             self.notice(f"The shortcut {self.cfg.ui.hotkey} couldn't be set: {text}. "
                         "Choose another in Settings › Lesson window.")
+
+    def _verb_note(self) -> None:
+        changes = self._state(db.VERB_NOTE)
+        if changes:
+            self.notice(f"{changes} Your scores and history are saved. Continue in Verb "
+                        "endings as usual. A copy from before the update is in backups.",
+                        seconds=30, keep=True)
+            self._remember(db.VERB_NOTE, "")
 
     def _shared_note(self) -> None:
         from .. import shared

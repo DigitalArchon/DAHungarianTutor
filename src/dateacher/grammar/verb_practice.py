@@ -321,6 +321,10 @@ class Session:
         return correct, note
 
 
+def review_prompts(f: Form) -> tuple[str, str]:
+    return f"{f.gap} ({f.base})", f"{f.english} — {f.who}, {f.time}"
+
+
 def add_reviews(conn: sqlite3.Connection, missed: Counter[Form]) -> int:
     """Explicit opt-in. Only schedule forms the ordinary lessons may already review."""
     from .forms import schedule
@@ -330,8 +334,7 @@ def add_reviews(conn: sqlite3.Connection, missed: Counter[Form]) -> int:
         for f, _ in missed.most_common():
             if f.point not in opened or course.is_known(conn, f.point):
                 continue
-            prompt = f"{f.gap} ({f.base})"
-            english = f"{f.english} — {f.who}, {f.time}"    # not a stage's title
+            prompt, english = review_prompts(f)
             if schedule(conn, f.point, f.base, prompt, english, list(f.words)) is not None:
                 added += 1
     return added

@@ -1,5 +1,6 @@
 # Stage, verb, meaning, part shown (= verb, * type whole), endings in person order,
 # Hungarian with a gap, English (@ who, + adds s, ^ adds es for he/she).
+# Optional last column: ask both you forms as questions, with this English.
 # A dash means no ending, / separates alternatives. Stage 1 supplies stages 2–4.
 1	tanul	learn	=	ok sz - unk tok nak	Magyarul ___.	@ learn+ Hungarian.
 1	beszél	speak	=	ek sz - ünk tek nek	Angolul ___.	@ speak+ English.
@@ -11,12 +12,12 @@
 1	ír	write	=	ok sz - unk tok nak	Egy levelet ___.	@ write+ a letter.
 1	sétál	walk	=	ok sz - unk tok nak	A parkban ___.	@ walk+ in the park.
 1	áll	stand	=	ok sz - unk tok nak	Ott ___.	@ stand+ there.
-1	talál	find	=	ok sz - unk tok nak	Nem ___ taxit.	@ can't find a taxi.
+1	talál	find	=	ok sz - unk tok nak	Nem ___ taxit.	@ can't find a taxi.	Can't @ find a taxi?
 1	vásárol	shop	=	ok sz - unk tok nak	Itt ___.	@ shop+ here.
 1	él	live	=	ek sz - ünk tek nek	Itt ___.	@ live+ here.
 1	énekel	sing	=	ek sz - ünk tek nek	Sokat ___.	@ sing+ a lot.
 7	segít	help	=	ek esz - ünk etek enek	Mindig ___.	@ always help+.
-1	repül	fly	=	ök sz - ünk tök nek	Holnap Londonba ___.	@ BE flying to London tomorrow.
+1	repül	fly	=	ök sz - ünk tök nek	Holnap Londonba ___.	@ BE flying to London tomorrow.	Are @ flying to London tomorrow?
 1	köhög	cough	=	ök sz - ünk tök nek	Sokat ___.	@ cough+ a lot.
 7	dönt	decide	=	ök esz - ünk ötök enek	Ma ___.	@ decide+ today.
 5	olvas	read	=	ok ol - unk tok nak	Egy könyvet ___.	@ read+ a book.
@@ -47,7 +48,7 @@
 9	néz	watch	=	em ed i zük itek ik	A filmet ___.	@ watch^ the film.
 9	keres	look for	=	em ed i sük itek ik	A boltot ___.	@ look+ for the shop.
 9	ír	write	=	om od ja juk játok ják	A levelet ___.	@ write+ the letter.
-9	talál	find	=	om od ja juk játok ják	Nem ___ a taxit.	@ can't find the taxi.
+9	talál	find	=	om od ja juk játok ják	Nem ___ a taxit.	@ can't find the taxi.	Can't @ find the taxi?
 11	lát	see	=	lak	Jól ___.	I can see you clearly.
 11	kér	ask	=	lek	Arra ___, hogy várj.	I ask you to wait.
 11	vár	wait for	=	lak	Itt ___.	I am waiting for you here.

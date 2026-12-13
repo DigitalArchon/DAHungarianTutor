@@ -173,6 +173,14 @@ def _note_media(conn: sqlite3.Connection) -> None:
         set_state(conn, UPGRADE_NOTE, dumps(lost))
 
 
+VERB_NOTE = "verb_endings_b5_note"
+
+
+def _verb_drills(conn: sqlite3.Connection) -> None:
+    from .grammar.verb_upgrade import update_drills
+    update_drills(conn)
+
+
 MIGRATIONS: list = [
     # 1: vocabulary, its Anki sources, learning items and reviews (M1)
     """
@@ -420,6 +428,8 @@ MIGRATIONS: list = [
     lambda conn: _shared_cards(conn),
     # 25: a grammar point's reminder of its endings, for a card missed before
     _grammar_points_remind,
+    # 26: refresh saved verb prompts and retire the drills no longer taught.
+    _verb_drills,
 ]
 
 _COURSES = """

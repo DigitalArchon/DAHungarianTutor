@@ -54,6 +54,16 @@ def _controller(qapp, desktop=None, lock_wait=1.0):
     return Controller(qapp, cfg, conn, desktop=desktop or FakeDesktop(), start_factory=False)
 
 
+def test_verb_upgrade_note_is_shown_once(ctl):
+    c, _ = ctl
+    db.set_state(c.conn, db.VERB_NOTE, "Updated the examples on saved verb cards.")
+    c._verb_note()
+    assert "Updated" in c.last_notice and "backups" in c.last_notice
+    c.last_notice = ""
+    c._verb_note()
+    assert not c.last_notice
+
+
 def _close(c):
     close_controller(c)
 
