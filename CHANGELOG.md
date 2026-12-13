@@ -4,6 +4,18 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## Not released yet
+
+- **Verb endings** practises on sentences people say. *Egy kulcsot találok*
+  (I find a key), *Magasan repülök* (I fly high) and three others became
+  *Nem találok taxit* (I can't find a taxi), *Holnap Londonba repülök* (I'm
+  flying to London tomorrow) and *Nem mondok semmit* (I'm not saying
+  anything); *felel* (answer) is taken out.
+- **New sentence with AI** in Verb endings writes something you could say,
+  without *én* or *te* at the front, as the trainer teaches. A sentence is no
+  longer thrown away over the writer's explanation, which you don't see, or
+  over a spelling the trainer doesn't teach.
+
 ## 1.0.0b4 (fourth public beta)
 
 - **Verb endings** (tray menu › Verb endings…) is a new trainer for the
