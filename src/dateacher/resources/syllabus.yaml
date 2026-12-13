@@ -226,6 +226,21 @@
     double consonant take no extra vowel (áll -> állsz, álltok, állnak), but
     hall (hear) does: hallasz, hallotok, hallanak. (Grammar books call these
     the indefinite conjugation.)
+  reminder:
+    - "The endings follow the verb's vowels: a, á, o, ó, u, ú; e, é, i, í; or ö, ő, ü, ű last."
+    - text: "I (én): -ok / -ek / -ök (tanulok, beszélek, ülök); for -ik verbs also -om / -em / -öm (lakom, eszem)"
+      endings: [ok, ek, ök, om, em, öm]
+    - text: "you (te): -sz (tanulsz, beszélsz); after s, sz, z or dz -ol / -el / -öl (olvasol, főzöl)"
+      endings: [sz, ol, el, öl]
+    - text: "he, she (ő): no ending (tanul, beszél); some verbs end in -ik (lakik, dolgozik)"
+      endings: ["", ik]
+    - text: "we (mi): -unk / -ünk (tanulunk, beszélünk, ülünk)"
+      endings: [unk, ünk]
+    - text: "you, several (ti): -tok / -tek / -tök (tanultok, beszéltek, ültök)"
+      endings: [tok, tek, tök]
+    - text: "they (ők): -nak / -nek (tanulnak, beszélnek, ülnek)"
+      endings: [nak, nek]
+    - "Verbs ending in -ít, or in a consonant + t or d, add a vowel before -sz, -tok / -tek and -nak / -nek: tanítasz, tanítanak, festenek."
   examples:
     - hu: "Magyarul tanulok."
       en: "I'm learning Hungarian."
@@ -657,6 +672,21 @@
     becomes that consonant: olvassa, olvassuk; nézzük. With no object, or
     one that isn't specific (egy, valami, sok), the plain forms are used.
     (Grammar books call these the definite and indefinite conjugations.)
+  reminder:
+    - "With 'the': an object with a/az, a name, my/your..., ezt or azt. With no object, or 'a' (egy), something or a lot: the plain forms (látok, látsz, lát...)."
+    - text: "I (én): -om / -em / -öm (látom, kérem)"
+      endings: [om, em, öm]
+    - text: "you (te): -od / -ed / -öd (látod, kéred)"
+      endings: [od, ed, öd]
+    - text: "he, she (ő): -ja / -i (látja, kéri; olvassa)"
+      endings: [ja, i, a]
+    - text: "we (mi): -juk / -jük (látjuk, kérjük; olvassuk, nézzük)"
+      endings: [juk, jük, uk, ük]
+    - text: "you, several (ti): -játok / -itek (látjátok, kéritek)"
+      endings: [játok, itek, átok]
+    - text: "they (ők): -ják / -ik (látják, kérik)"
+      endings: [ják, ik, ák]
+    - "After s, sz or z the j becomes that sound: olvassa, nézzük."
   examples:
     - hu: "Látok egy kutyát."
       en: "I see a dog."
@@ -735,6 +765,14 @@
     almám. Words that end in a vowel usually take -ja/-je (kutyája, autója).
     Words that take -ak in the plural usually take -am/-ad/-a (ház -> házam,
     házad, háza). (Grammar books call these possessive endings.)
+  reminder:
+    - text: "my: -m after a vowel (autóm); otherwise -om / -em / -öm / -am (barátom, házam)"
+      endings: [m]
+    - text: "your (te): -d after a vowel (táskád); otherwise -od / -ed / -öd / -ad (barátod, házad)"
+      endings: [d]
+    - text: "his, her: -a / -e or -ja / -je (háza, kertje, autója)"
+      endings: [a, e, ja, je]
+    - "A final a or e becomes á or é: alma -> almám."
   examples:
     - hu: "Ez az autóm."
       en: "This is my car."
@@ -779,6 +817,20 @@
     or -juk/-jük. 'Have' is van + the ending on the thing owned, with the
     owner in its -nak/-nek form when it's named: (Nekem) van egy kutyám. Not
     having: nincs (Nincs autóm).
+  reminder:
+    - text: "my: -m, -om / -em / -öm / -am (időm, házam)"
+      endings: [m]
+    - text: "your (te): -d, -od / -ed / -öd / -ad (testvéred, házad)"
+      endings: [d]
+    - text: "his, her: -a / -e, -ja / -je (háza, autója)"
+      endings: [a, e, ja, je]
+    - text: "our: -nk after a vowel (kutyánk); otherwise -unk / -ünk (házunk)"
+      endings: [nk]
+    - text: "your (ti): -tok / -tek / -tök after a vowel (autótok); otherwise -otok / -atok / -etek / -ötök (házatok)"
+      endings: [tok, tek, tök]
+    - text: "their: -uk / -ük or -juk / -jük (házuk, autójuk)"
+      endings: [uk, ük]
+    - "'Have' is van with the ending: Van egy kutyám. Not having is nincs: Nincs autóm."
   examples:
     - hu: "Van egy kutyánk."
       en: "We have a dog."
@@ -866,6 +918,21 @@
     ending only in the he/she plain form: szeretett, but szerettem;
     mutatott, but mutattam. Most other verbs with two final consonants take
     just -t-: mondtam, küldtem, álltam.
+  reminder:
+    - "-t- or -tt- comes first, then the ending for the person: the plain forms, and the 'the' forms after 'with the'. The vowels follow the verb."
+    - text: "I (én): -tam / -tem (kértem, láttam), with 'the' too"
+      endings: [tam, tem]
+    - text: "you (te): -tál / -tél (kértél); with 'the' -tad / -ted (kérted)"
+      endings: [tál, tél, tad, ted]
+    - text: "he, she (ő): -t, or -ott / -ett / -ött (kért, olvasott, nézett); with 'the' -ta / -te (kérte)"
+      endings: [t, ta, te]
+    - text: "we (mi): -tunk / -tünk (kértünk); with 'the' -tuk / -tük (kértük)"
+      endings: [tunk, tünk, tuk, tük]
+    - text: "you, several (ti): -tatok / -tetek (kértetek); with 'the' -tátok / -tétek (kértétek)"
+      endings: [tatok, tetek, tátok, tétek]
+    - text: "they (ők): -tak / -tek (kértek); with 'the' -ták / -ték (kérték)"
+      endings: [tak, tek, ták, ték]
+    - "Verbs ending in -ít, or in a consonant + t, take -ott- / -ett- / -ött- all through: tanítottam, festettem."
   examples:
     - hu: "Tegnap moziba mentem."
       en: "Yesterday I went to the cinema."
@@ -1138,6 +1205,20 @@
     consonant + t it becomes -ts: tanít -> taníts!, ért -> érts! The same
     forms follow hogy after wanting, asking, suggesting: Azt akarom, hogy
     gyere. (Grammar books call these the imperative or subjunctive.)
+  reminder:
+    - text: "you (te): -j (várj, kérj); with 'the' often just -d (várd, nézd)"
+      endings: [j, d]
+    - text: "you, polite (ön), and he, she: -jon / -jen / -jön (várjon, kérjen, jöjjön)"
+      endings: [jon, jen, jön]
+    - text: "let's (mi): -junk / -jünk (várjunk, menjünk)"
+      endings: [junk, jünk]
+    - text: "you, several (ti): -jatok / -jetek (várjatok, kérjetek)"
+      endings: [jatok, jetek]
+    - text: "they (ők): -janak / -jenek (várjanak, kérjenek)"
+      endings: [janak, jenek]
+    - text: "I (én): -jak / -jek (várjak, kérjek)"
+      endings: [jak, jek]
+    - "After s, sz or z the j becomes that sound: olvass, nézz. With a t: fuss, fess, taníts, érts."
   examples:
     - hu: "Várj egy kicsit!"
       en: "Wait a moment!"
@@ -1183,6 +1264,20 @@
     before it: mondana, segítene. Polite requests: Szeretnék egy kávét.
     Imagined 'if' sentences use ha (if) + the 'would' form in both halves:
     Ha lenne időm, eljönnék. (Grammar books call this the conditional.)
+  reminder:
+    - text: "I (én): -nék whatever the vowels (várnék, kérnék); with 'the' -nám / -ném (várnám)"
+      endings: [nék, nám, ném]
+    - text: "you (te): -nál / -nél (várnál); with 'the' -nád / -néd (várnád)"
+      endings: [nál, nél, nád, néd]
+    - text: "he, she (ő): -na / -ne (várna, kérne); with 'the' -ná / -né (várná)"
+      endings: [na, ne, ná, né]
+    - text: "we (mi): -nánk / -nénk (várnánk, kérnénk)"
+      endings: [nánk, nénk]
+    - text: "you, several (ti): -nátok / -nétek (várnátok, kérnétek)"
+      endings: [nátok, nétek]
+    - text: "they (ők): -nának / -nének (várnának); with 'the' -nák / -nék (várnák, kérnék)"
+      endings: [nának, nének, nák, nék]
+    - "Verbs ending in -ít or in two consonants add a vowel first: mondana, segítene."
   examples:
     - hu: "Szeretnék egy kávét."
       en: "I'd like a coffee."

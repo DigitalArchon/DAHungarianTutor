@@ -69,6 +69,9 @@ class Lesson:
     # the instruction gives) and what to watch out for, shown before the answer, so the
     # card never asks for an ending it hasn't shown.
     rule_rest: str = ""
+    # A card that comes back after a miss, and a drill: the point's endings for the form
+    # it asks (its reminder in the syllabus, else its rule), shown before the answer.
+    reminder: str = ""
     check_text: str = ""       # original passage for checking a question with no answer key
     highlight: list[str] = field(default_factory=list)   # spellings to underline (sounds.py)
     # A word met before, with a sound this one is easily mixed up with: Ctrl+Space plays
@@ -350,8 +353,15 @@ BLANK_MARK = "___"
 def build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | None,
                   listen: bool = False) -> Lesson:
     lesson = _build_grammar(conn, item_id, exercise_id, listen)
-    lesson.point = conn.execute("SELECT g.key FROM items i JOIN grammar_points g ON "
-                                "g.id=i.ref_id WHERE i.id=?", (item_id,)).fetchone()[0]
+    g = conn.execute("SELECT g.* FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+                     "WHERE i.id=?", (item_id,)).fetchone()
+    lesson.point = g["key"]
+    # Missed last time (this sentence, or the point's last question): its endings again
+    # before the answer, as on its first card. Not a dictation, nor which-would-you-say.
+    if (not lesson.new_point and lesson.mode == "grammar"
+            and lesson.exercise_type not in ("situation", "respond")
+            and (_missed_last(conn, item_id) or _misses(conn, lesson.exercise_id) > 0)):
+        lesson.reminder = reminder(g, lesson.base_form, lesson.answer_first)
     return lesson
 
 
@@ -368,19 +378,15 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
     p = json.loads(e["payload"])
     new_point = item["fsrs_state"] is None
     gloss = "; ".join(f"{w['hu']} = {w['en']}" for w in p.get("new_words", []))
-    more = [f"Rule: {g['rule']}"]
-    if g["pitfalls"]:
-        more.append(f"Watch out: {g['pitfalls']}")
-    for ex in json.loads(g["examples"])[:2]:
-        more.append(f"{ex['hu']} — {ex['en']}")
+    more = _point_more(g)
     title = g["title"]
     base = p.get("base_form", "")
     if e["type"] == "respond":
         lesson = _build_respond(conn, item_id, e, p, g, more)
         lesson.new_point = new_point
         if new_point:
-            lesson.instruction = _new_point(title, g["rule"]) + "\n" + lesson.instruction
-            lesson.rule_rest = _rest_of_rule(g["rule"], g["pitfalls"])
+            headline, lesson.rule_rest = _introduction(g)
+            lesson.instruction = f"{headline}\n{lesson.instruction}"
         return lesson
     if e["type"] == "situation":
         # Which would you say to whom: the situation, and the choice.
@@ -411,9 +417,11 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
                    + (f" Meaning: {p['prompt_en']}" if p.get("prompt_en") else ""))
     if gloss:
         instruction += f"  (new: {gloss})"
+    introduction = ""
     if new_point:
-        # The rule's first sentence here, the rest of it below, before the answer.
-        instruction = f"{_new_point(title, g['rule'])}\n{instruction}"
+        # "New: ..." here, how the point works below, before the answer.
+        headline, introduction = _introduction(g)
+        instruction = f"{headline}\n{instruction}"
     audio = [e["audio_hash"]] if e["audio_hash"] else []
     if listen and audio and not new_point and e["type"] != "situation":
         full = p.get("full_sentence_hu", "")
@@ -435,15 +443,93 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         explanation=p.get("explanation", ""), more=more, exercise_id=exercise_id,
         exercise_type=e["type"], base_form=base,
         hint_text=p.get("hint", ""), ai_task=ai_task, translation=e["type"] == "translation",
-        new_point=new_point,
-        rule_rest=_rest_of_rule(g["rule"], g["pitfalls"]) if new_point else "")
+        new_point=new_point, rule_rest=introduction)
 
 
-def _new_point(title: str, rule: str) -> str:
-    """A point's first card: "New: its title. Its rule's first sentence." (no full stop
-    after a title that is a question)."""
+def _point_more(g: sqlite3.Row) -> list[str]:
+    """Under More on a point's cards: its rule, what to watch out for, two examples."""
+    more = [f"Rule: {g['rule']}"]
+    if g["pitfalls"]:
+        more.append(f"Watch out: {g['pitfalls']}")
+    for ex in json.loads(g["examples"])[:2]:
+        more.append(f"{ex['hu']} — {ex['en']}")
+    return more
+
+
+def _introduction(g: sqlite3.Row) -> tuple[str, str]:
+    """A point's first card: (the line above its instruction, how the point works,
+    shown below it before the answer). The grammar course's pages for the point, in
+    plain words with their tables; for a point the course doesn't teach, the rule's
+    first sentence, then the rest of it and what to watch out for."""
+    from .grammar import course
+    title = g["title"]
     stop = "" if title.endswith(("?", "!", ".")) else "."
-    return f"New: {title}{stop} {_first_sentence(rule)}"
+    pages = course.teaching(g["key"])
+    if pages:
+        return f"New: {title}{stop}", "\n\n".join(course.page_plain(p) for p in pages)
+    return (f"New: {title}{stop} {_first_sentence(g['rule'])}",
+            _rest_of_rule(g["rule"], g["pitfalls"]))
+
+
+MISSED = ("wrong", "accent", "understood")
+
+
+def _missed_last(conn: sqlite3.Connection, item_id: int) -> bool:
+    """The item's last answer was a miss (not counting dictations and replies, which are
+    about hearing and understanding, not the form)."""
+    row = conn.execute("SELECT result FROM reviews WHERE item_id=? AND mode NOT IN "
+                       "('listen', 'respond', 'reply') ORDER BY answered_at DESC, id DESC "
+                       "LIMIT 1", (item_id,)).fetchone()
+    return row is not None and row[0] in MISSED
+
+
+def reminder(g: sqlite3.Row, base: str, answer: str) -> str:
+    """The point's endings for the form asked (base -> answer): its reminder's lines for
+    that form and the lines for every form; all of them when the form can't be told
+    (no base, an irregular word, a sentence to translate). A point with no reminder:
+    its rule."""
+    lines = json.loads(g["reminder"] or "[]")
+    if not lines:
+        return g["rule"]
+    forms = [line for line in lines if "endings" in line]
+    chosen = _lines_for(forms, _ending_of(base, answer))
+    return "\n".join(line["text"] for line in lines
+                     if "endings" not in line or not chosen or line in chosen)
+
+
+def _lines_for(forms: list[dict], ending: str | None) -> list[dict]:
+    """The lines whose ending is the answer's: the same, or the longest one it ends with
+    (tanítanak ends in -nak, after an extra vowel). Two lines can fit equally well:
+    kérnék is 'I would ask' and 'they would ask for it'."""
+    if ending is None:
+        return []
+    if ending == "":
+        return [line for line in forms if "" in line["endings"]]
+    scored = [(max((len(e) for e in line["endings"] if e and ending.endswith(e)), default=0),
+               i) for i, line in enumerate(forms)]
+    best = max((score for score, _ in scored), default=0)
+    return [forms[i] for score, i in scored if score and score == best]
+
+
+_LONG = str.maketrans("áé", "ae")
+
+
+def _ending_of(base: str, answer: str) -> str | None:
+    """What the answer adds to its base: számol -> számolnak gives "nak", alma -> almám
+    "m", lakik -> lakom "om", eszik -> ettünk "ttünk", tanul -> tanul "". None when the
+    answer doesn't start as the base does (megy -> gyere), or there's no base."""
+    base = base.strip().casefold()
+    if not base or not answer.strip():
+        return None
+    best, rest = 0, None
+    for word in answer.casefold().split():
+        n = 0
+        while (n < min(len(word), len(base))
+               and word[n].translate(_LONG) == base[n].translate(_LONG)):
+            n += 1
+        if n > best:
+            best, rest = n, word[n:]
+    return rest
 
 
 def _rest_of_rule(rule: str, pitfalls: str | None) -> str:
@@ -622,7 +708,7 @@ def build_phrase(conn: sqlite3.Connection, vocab_id: int) -> Lesson:
 def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
     item = conn.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
     f = conn.execute("SELECT * FROM forms WHERE id=?", (item["ref_id"],)).fetchone()
-    g = conn.execute("SELECT title FROM grammar_points WHERE key=?",
+    g = conn.execute("SELECT * FROM grammar_points WHERE key=?",
                      (f["grammar_key"],)).fetchone()
     title = g["title"] if g else f["grammar_key"]
     prompt, base = _cloze(f["prompt_hu"], f["base"])
@@ -637,13 +723,18 @@ def build_form(conn: sqlite3.Connection, item_id: int) -> Lesson:
     payload = json.loads(source[0]) if source else {}
     accepted = list(dict.fromkeys(json.loads(f["accepted"]) + payload.get("accepted_answers", [])))
     full = prompt.replace(BLANK_MARK, f["form"], 1)
+    # A drill is a form missed twice: its endings come with it until it's answered right.
+    remind = g is not None and (_missed_last(conn, item_id) or not conn.execute(
+        "SELECT 1 FROM reviews WHERE item_id=? LIMIT 1", (item_id,)).fetchone())
     return Lesson(
         item_id=item_id, vocab_id=None, mode="grammar", prompt=prompt,
         instruction=_cloze_instruction(conn, base, f["form"], f["prompt_en"], payload),
         tag=f"drill · {base}", accepted=accepted, english_answer=False,
         hu=full, en=f["prompt_en"], explanation=f"{base} → {f['form']} ({title})",
         base_form=base, hint_text=payload.get("hint", ""),
-        audio=[f["audio"]] if f["audio"] else [])
+        audio=[f["audio"]] if f["audio"] else [],
+        more=_point_more(g) if g is not None else [],
+        reminder=reminder(g, base, f["form"]) if remind else "")
 
 
 _PUNCT = re.compile(r"[^\w\s]+")

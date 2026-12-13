@@ -89,6 +89,15 @@ def _grammar_points_known(conn: sqlite3.Connection) -> None:
                      "DEFAULT 0")
 
 
+def _grammar_points_remind(conn: sqlite3.Connection) -> None:
+    """A grammar point's reminder: its endings, one line for each person or form, shown
+    when a card for it comes back after a miss (grammar/syllabus.py: reminder)."""
+    columns = {r[1] for r in conn.execute("PRAGMA table_info(grammar_points)")}
+    if "reminder" not in columns:
+        conn.execute("ALTER TABLE grammar_points ADD COLUMN reminder TEXT NOT NULL "
+                     "DEFAULT '[]'")
+
+
 def _checker_flags_thrown_away(conn: sqlite3.Connection) -> None:
     """Exercises the checker turned down are thrown away now, not left for the learner to
     judge (grammar/review.py): those waiting in the list, never shown, go the same way."""
@@ -409,6 +418,8 @@ MIGRATIONS: list = [
     "CREATE TABLE IF NOT EXISTS unsure_audio (name TEXT PRIMARY KEY)",
     # 24: combine spellings that earlier versions kept on separate study cards.
     lambda conn: _shared_cards(conn),
+    # 25: a grammar point's reminder of its endings, for a card missed before
+    _grammar_points_remind,
 ]
 
 _COURSES = """

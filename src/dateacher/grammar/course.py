@@ -20,10 +20,12 @@ still practise it.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
+from itertools import groupby
 
 import yaml
 
@@ -82,6 +84,48 @@ def _shipped() -> tuple[Lesson, ...]:
 
 def load(text: str | None = None) -> list[Lesson]:
     return _lessons(text) if text is not None else list(_shipped())
+
+
+def teaching(point: str, lessons: list[Lesson] | None = None) -> list[Page]:
+    """The pages that teach a point: those after the lesson's previous practice up to the
+    one that practises it (the present tense: "The ending says who" and the you-forms);
+    for a point with no practice of its own, the pages after the lesson's last practice.
+    [] for a point the course doesn't teach."""
+    for lesson in lessons or load():
+        if point not in lesson.points:
+            continue
+        start = 0
+        for i, page in enumerate(lesson.pages):
+            if point in page.practise:
+                return list(lesson.pages[start:i + 1])
+            if page.practise:
+                start = i + 1
+        return list(lesson.pages[start:])
+    return []
+
+
+def blocks(text: str) -> list[tuple[bool, list[str]]]:
+    """A page's text as (is a list, its lines): its paragraphs, a list's lines ("- ")
+    apart. A list can follow a sentence in the same paragraph; an indented line belongs
+    to the item before it (the verb tables)."""
+    out = []
+    for block in text.split("\n\n"):
+        lines = re.sub(r"\n[ \t]+", " ", block.strip()).splitlines()
+        for bullets, group in groupby(lines, key=lambda ln: ln.startswith("- ")):
+            group = list(group)
+            out.append((bullets, [ln[2:] for ln in group] if bullets else [" ".join(group)]))
+    return out
+
+
+def page_plain(page: Page) -> str:
+    """A page as plain text: its title, paragraphs, lists ("• ") and examples."""
+    parts = [page.title]
+    for bullets, lines in blocks(page.text):
+        parts.append("\n".join(f"• {ln}" for ln in lines) if bullets else lines[0])
+    if page.examples:
+        parts.append("\n".join(f"{e.hu} — {e.en}" + (f" ({e.note})" if e.note else "")
+                               for e in page.examples))
+    return "\n\n".join(parts)
 
 
 def course_points(lessons: list[Lesson]) -> set[str]:

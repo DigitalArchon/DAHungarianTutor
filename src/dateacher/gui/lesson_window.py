@@ -412,7 +412,7 @@ class LessonWindow(QWidget):
             w.hide()
         self.more_area.verticalScrollBar().setValue(0)
         self.deep.clear()
-        self._show_rule(lesson.rule_rest)
+        self._show_rule(lesson.rule_rest or lesson.reminder)
         self._explain_state("ask")
         self.owed = 0
         # Not what the explanation line already shows (a new sentence's word by word).
@@ -438,8 +438,9 @@ class LessonWindow(QWidget):
         self.layout().activate()   # size now, so placing in the corner is exact
         self._place()
         self.show()
-        if lesson.rule_rest:
-            self._show_rule(lesson.rule_rest)       # measured again at its shown width
+        if lesson.rule_rest or lesson.reminder:
+            # Measured again at its shown width.
+            self._show_rule(lesson.rule_rest or lesson.reminder)
             self._place()
         self.raise_()
         self.activateWindow()

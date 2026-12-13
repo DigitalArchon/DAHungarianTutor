@@ -12,7 +12,7 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
 
 from conftest import close_controller, core100, easy, magyarok
-from dateacher import config, db, debt, lessons
+from dateacher import config, db, debt, lessons, selector, srs
 from dateacher.anki import importer
 from dateacher.desktop import probe
 from dateacher.gui import icons, lesson_window, theme
@@ -103,6 +103,31 @@ def test_snoozed_grammar_checks_the_words_and_known_mark_again(ctl):
     ctl._owe(other)
     course.set_known(ctl.conn, "vowel_harmony", True)
     assert ctl._next_lesson().mode == "new"
+
+
+def test_a_grammar_card_missed_shows_its_endings_when_it_comes_back(ctl, qtbot):
+    """First the point's pages from the grammar course; missed, the same sentence comes
+    back with the line of endings for its form, before the answer."""
+    from dateacher.grammar import course, syllabus
+
+    points = syllabus.load()
+    syllabus.sync(ctl.conn, points)
+    syllabus.sync_examples(ctl.conn, points)
+    item = course.item_for(ctl.conn, "present_indefinite")
+    exercise = selector.ready_exercise(ctl.conn, item)
+    ctl._present(lessons.build(ctl.conn, item, exercise_id=exercise))
+    w = ctl.window
+    qtbot.waitExposed(w)
+    assert w.rule_area.isVisible() and w.rule.text().startswith("The ending says who")
+    want = ctl.lesson.answer_first
+    # Missed (the AI grader isn't asked here: a wrong answer recorded as such).
+    assert lessons.record(ctl.conn, ctl.lesson, "rossz", srs.make_scheduler(fuzz=False),
+                          result="wrong").result == "wrong"
+    w.hide()
+    ctl._present(lessons.build(ctl.conn, item, exercise_id=exercise))
+    assert ctl.lesson.answer_first == want and not w.answered
+    assert w.rule_area.isVisible() and w.rule.text() == ctl.lesson.reminder
+    assert "The ending says who" not in w.rule.text() and "(én)" in w.rule.text()
 
 
 def test_a_snoozed_phrase_of_the_day_comes_back_as_the_phrase(ctl, qtbot):
@@ -668,10 +693,9 @@ def test_grammar_lesson_in_the_window(ctl, qtbot):
     assert ctl.show_lesson()
     w = ctl.window
     assert ctl.lesson.mode == "grammar" and "___" in w.prompt.text()
-    assert "New: Endings match the word's vowels" in w.instruction.text()
-    assert len(w.instruction.text()) < 400                  # the rest of the rule below it
-    assert "-hoz/-hez/-höz)." in w.instruction.text()       # not cut at "e.g."
-    # The rest of the rule before answering: what the card asks for is on show.
+    assert w.instruction.text().startswith("New: Endings match the word's vowels.\nPut ház")
+    # The grammar course's pages for it before answering: what the card asks for is on show.
+    assert ctl.lesson.rule_rest.startswith("Hungarian adds endings")
     assert w.rule_area.isVisible() and w.rule.text() == ctl.lesson.rule_rest
     assert ctl.lesson.rule_rest and ctl.lesson.rule_rest not in w.instruction.text()
     assert w.instruction.y() < w.rule_area.y() < w.answer.y()

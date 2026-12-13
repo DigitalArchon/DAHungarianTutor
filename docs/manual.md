@@ -433,8 +433,12 @@ formal "you", or another tense). Every exercise says exactly what to do ("Put
 Győr (a city) in the blank with the ending for 'in' (-ban or -ben)"; the whole
 sentence typed counts too), and its hint and explanation are in plain words. The
 first exercise of a new grammar point shows how the point works below the
-instruction (its endings and forms), so you can answer before you've practised
-it. A wrong ending is told what it means ("*Házba* means 'into'; for 'in', it's
+instruction: the grammar lesson's pages for it, with their tables of endings, or
+for a point no lesson teaches, its rule. So you can answer before you've
+practised it. When a question comes back after a miss (the same sentence, or
+the next question on a point you just missed), and in a form drill, the endings
+for the form it asks are shown again before you answer: for *számolnak*, the
+line for 'they' (-nak / -nek). A wrong ending is told what it means ("*Házba* means 'into'; for 'in', it's
 *házban*").
 
 Before you ever see an exercise the AI wrote:

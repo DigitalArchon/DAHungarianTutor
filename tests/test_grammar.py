@@ -225,8 +225,8 @@ def mix(**kw):
 def test_a_new_points_first_card_shows_the_endings_before_the_answer(conn, tmp_path):
     """The present tense's first card asked for 'they' (számolnak) with only the rule's
     first sentence on show: the endings (-nak/-nek) were under More, which opens only
-    after answering. The rest of the rule now comes with the card; later cards don't
-    repeat it."""
+    after answering. The grammar course's pages for the point now come with the card;
+    later cards answered right don't repeat them."""
     seed(conn, tmp_path)
     payload = {"type": "cloze_suffix", "prompt_hu": "Ők is ___: egy, kettő, három. (számol)",
                "prompt_en": "They're counting too: one, two, three.",
@@ -237,18 +237,121 @@ def test_a_new_points_first_card_shows_the_endings_before_the_answer(conn, tmp_p
     item = add_ready(conn, "present_indefinite", payload)
     exercise = conn.execute("SELECT max(id) FROM exercises").fetchone()[0]
     lesson = lessons.build(conn, item, exercise_id=exercise)
-    assert lesson.new_point
-    assert lesson.instruction.startswith("New: Present tense: the plain verb forms. In the "
-                                         "present tense a verb takes an ending")
-    assert "-nak" in lesson.rule_rest and "-nek" in lesson.rule_rest
-    assert "tanulnak" in lesson.rule_rest
-    # Not the first sentence again: that is in the instruction.
-    assert not lesson.rule_rest.startswith("In the present tense")
+    assert lesson.new_point and not lesson.reminder
+    assert lesson.instruction.startswith("New: Present tense: the plain verb forms.\nPut "
+                                         "számol")
+    assert lesson.rule_rest.startswith("The ending says who\n\nA Hungarian verb")
+    assert "-nak/-nek" in lesson.rule_rest and "tanulnak" in lesson.rule_rest
+    assert "• ül (sit): ülök, ülsz, ül, ülünk, ültök, ülnek" in lesson.rule_rest
+    assert "Mi a kertben ülünk. — We're sitting in the garden." in lesson.rule_rest
+    # Up to the page that practises it: not the next point's page (to be).
+    assert "Some you-forms" in lesson.rule_rest and "vagyok" not in lesson.rule_rest
     lesson.shown_at = NOW
     lessons.record(conn, lesson, "számolnak", srs.make_scheduler(fuzz=False), NOW)
     conn.execute("UPDATE exercises SET status='ready' WHERE id=?", (exercise,))
     again = lessons.build(conn, item, exercise_id=exercise)
     assert not again.new_point and again.rule_rest == ""
+
+
+def test_a_point_the_course_doesnt_teach_opens_with_its_rule():
+    points = {p.key: p for p in syllabus.load()}
+    p = points["polite_or_informal"]
+    g = {"key": p.key, "title": p.title, "rule": p.rule, "pitfalls": p.pitfalls}
+    headline, below = lessons._introduction(g)
+    first = lessons._first_sentence(p.rule)
+    assert headline.startswith(f"New: {p.title}") and headline.endswith(first)
+    assert below.startswith(p.rule[len(first):].strip()[:20]) and "Watch out:" in below
+    # A sentence doesn't end at "e.g.".
+    assert lessons._first_sentence(points["vowel_harmony"].rule).endswith("-hoz/-hez/-höz).")
+
+
+def present(answer, base, prompt):
+    return {"type": "cloze_suffix", "prompt_hu": prompt, "prompt_en": "",
+            "full_sentence_hu": prompt.replace("___", answer), "base_form": base,
+            "accepted_answers": [answer], "task_en": "", "explanation": "",
+            "content_words": [], "new_words": [], "register": "te"}
+
+
+def test_a_card_missed_comes_back_with_the_endings_for_its_form(conn, tmp_path):
+    """Seen once, missed, and back without any endings: a card asked again after a miss
+    (this sentence, or the point's last question) shows the endings for its form before
+    the answer: for számolnak, the line for 'they', not the whole table."""
+    seed(conn, tmp_path)
+    sched = srs.make_scheduler(fuzz=False)
+    item = add_ready(conn, "present_indefinite",
+                     present("számolnak", "számol", "Ők is ___: egy, kettő, három."))
+    first = conn.execute("SELECT max(id) FROM exercises").fetchone()[0]
+    lesson = lessons.build(conn, item, exercise_id=first)
+    lesson.shown_at = NOW
+    lessons.record(conn, lesson, "számolunk", sched, NOW)
+    # The same sentence again (a miss is asked again): no longer new, the 'they' line.
+    assert selector.ready_exercise(conn, item) == first
+    again = lessons.build(conn, item, exercise_id=first)
+    assert not again.new_point and not again.rule_rest
+    assert "they (ők): -nak / -nek (tanulnak, beszélnek, ülnek)" in again.reminder
+    assert "I (én)" not in again.reminder and "we (mi)" not in again.reminder
+    assert "a, á, o, ó, u, ú" in again.reminder and "tanítanak" in again.reminder
+    # Another sentence of the point after the miss: the line for its own form.
+    add_ready(conn, "present_indefinite", present("lakom", "lakik", "Budapesten ___."))
+    other = conn.execute("SELECT max(id) FROM exercises").fetchone()[0]
+    mine = lessons.build(conn, item, exercise_id=other)
+    assert "I (én)" in mine.reminder and "they (ők)" not in mine.reminder
+    # Answered right: the next card asks without help.
+    again.shown_at = NOW
+    lessons.record(conn, again, "számolnak", sched, NOW)
+    assert lessons.build(conn, item, exercise_id=other).reminder == ""
+
+
+def remind(key, base, answer):
+    """The lines for a form that the reminder shows (its other lines are for every form)."""
+    point = next(p for p in syllabus.load() if p.key == key)
+    text = lessons.reminder({"rule": point.rule, "reminder": json.dumps(point.reminder)},
+                            base, answer)
+    forms = [line["text"] for line in point.reminder if "endings" in line]
+    return [line.split(":")[0] for line in text.split("\n") if line in forms]
+
+
+@pytest.mark.parametrize("key, base, answer, shown", [
+    ("present_indefinite", "számol", "számolnak", ["they (ők)"]),
+    ("present_indefinite", "lakik", "lakom", ["I (én)"]),
+    ("present_indefinite", "tanít", "tanítasz", ["you (te)"]),
+    ("present_indefinite", "olvas", "olvasol", ["you (te)"]),
+    ("present_indefinite", "fest", "festetek", ["you, several (ti)"]),
+    ("present_indefinite", "beszél", "beszél", ["he, she (ő)"]),
+    ("definite_indefinite", "olvas", "olvassa", ["he, she (ő)"]),
+    ("definite_indefinite", "néz", "nézzük", ["we (mi)"]),
+    ("definite_indefinite", "kér", "kéritek", ["you, several (ti)"]),
+    ("possessive_sg", "alma", "almám", ["my"]),
+    ("possessive_sg", "táska", "táskád", ["your (te)"]),
+    ("possessive_sg", "kert", "kertje", ["his, her"]),
+    ("possessive_pl_owner", "kutya", "kutyánk", ["our"]),
+    ("possessive_pl_owner", "ház", "házatok", ["your (ti)"]),
+    ("possessive_pl_owner", "autó", "autójuk", ["their"]),
+    ("past_tense", "megy", "mentem", ["I (én)"]),
+    ("past_tense", "eszik", "ettünk", ["we (mi)"]),
+    ("past_tense", "lát", "Láttad", ["you (te)"]),
+    ("past_tense", "kér", "kértetek", ["you, several (ti)"]),
+    ("past_tense", "olvas", "olvasott", ["he, she (ő)"]),
+    ("past_tense", "kér", "kérték", ["they (ők)"]),
+    ("imperative", "megy", "Menjünk", ["let's (mi)"]),
+    ("imperative", "jön", "jöjjön", ["you, polite (ön), and he, she"]),
+    ("conditional", "segít", "Segítenél", ["you (te)"]),
+    # Two forms spelled the same: both lines.
+    ("conditional", "szeret", "Szeretnék", ["I (én)", "they (ők)"]),
+])
+def test_a_reminder_shows_the_line_for_the_form_asked(key, base, answer, shown):
+    assert remind(key, base, answer) == shown
+
+
+def test_a_reminder_shows_every_line_when_the_form_cant_be_told():
+    everyone = ["you (te)", "you, polite (ön), and he, she", "let's (mi)",
+                "you, several (ti)", "they (ők)", "I (én)"]
+    assert remind("imperative", "jön", "gyere") == everyone          # not the base + an ending
+    assert remind("imperative", "vár", "") == everyone               # a sentence to translate
+    assert len(remind("definite_indefinite", "lát", "Látok")) == 6    # the plain form
+    point = next(p for p in syllabus.load() if p.key == "case_inessive")
+    assert lessons.reminder({"rule": point.rule, "reminder": "[]"}, "ház", "házban") == \
+        point.rule                                                    # no table: its rule
 
 
 def test_new_grammar_needs_a_ready_exercise_and_met_prerequisites(conn, tmp_path):
@@ -391,10 +494,17 @@ def test_a_form_missed_twice_becomes_a_drill(conn, tmp_path):
     lesson = lessons.build(conn, form_item)
     assert lesson.prompt == "Az orvos a ___ dolgozik."
     assert "kórház (hospital)" in lesson.instruction and "-ban or -ben" in lesson.instruction
+    # A form missed twice: the point's endings before the answer (no table for this point:
+    # its rule), and its rule under More, as on the point's own cards.
+    rule = conn.execute("SELECT rule FROM grammar_points WHERE key='vowel_harmony'").fetchone()[0]
+    assert lesson.reminder == rule and lesson.more[0] == f"Rule: {rule}"
     assert lesson.hint() == "look at its vowels"
     assert lessons.grade_answer(lesson, "Az orvos a kórházban dolgozik.").result == "correct"
     assert lesson.tag == "drill · kórház" and lessons.grade_answer(lesson, "ban").result == \
         "correct"
+    lesson.shown_at = NOW + timedelta(minutes=5)
+    lessons.record(conn, lesson, "kórházban", sched, NOW + timedelta(minutes=5))
+    assert lessons.build(conn, form_item).reminder == ""            # answered right: no help
     # F on the drill: it stops, and its exercise goes to the review list.
     lessons.flag_drill(conn, form_item)
     assert conn.execute("SELECT suspended FROM items WHERE id=?", (form_item,)).fetchone()[0]

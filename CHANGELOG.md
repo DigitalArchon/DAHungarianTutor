@@ -4,6 +4,18 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## Unreleased
+
+- A grammar question that comes back after you missed it shows the endings for
+  the form it asks before you answer (for *számolnak*, the line for 'they':
+  -nak / -nek). Before, only a point's very first question showed them, so a
+  question missed once came back with nothing to go on. Form drills show them
+  too, and have the point's rule under More.
+- A new grammar point's first question shows the grammar lesson's pages for it,
+  in plain words with their tables, in place of the syllabus's dense rule.
+- The present tense page names its endings: -ok/-ek/-ök, -sz, none,
+  -unk/-ünk, -tok/-tek/-tök, -nak/-nek.
+
 ## 1.0.0b3 (third public beta, with a Windows preview)
 
 - Windows 11 users on x64 PCs can run lessons from the system tray, ask for a

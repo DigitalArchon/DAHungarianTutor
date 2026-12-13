@@ -17,10 +17,8 @@ and Alt+Right (or the buttons) go back and on.
 from __future__ import annotations
 
 import html
-import re
 import sqlite3
 from collections.abc import Callable
-from itertools import groupby
 
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
@@ -55,16 +53,12 @@ def page_html(page: course.Page) -> str:
     """A page as rich text: its paragraphs (lines starting "- " as a list), then its
     examples, the Hungarian first. Everything from the file is escaped."""
     parts = []
-    for block in page.text.split("\n\n"):
-        # A list can follow a sentence in the same paragraph. An indented
-        # continuation belongs to the preceding item (e.g. the verb tables).
-        lines = re.sub(r"\n[ \t]+", " ", block.strip()).splitlines()
-        for bullets, group in groupby(lines, key=lambda ln: ln.startswith("- ")):
-            if bullets:
-                items = "".join(f"<li>{html.escape(ln[2:])}</li>" for ln in group)
-                parts.append(f"<ul>{items}</ul>")
-            else:
-                parts.append(f"<p>{html.escape(' '.join(group))}</p>")
+    for bullets, lines in course.blocks(page.text):
+        if bullets:
+            items = "".join(f"<li>{html.escape(ln)}</li>" for ln in lines)
+            parts.append(f"<ul>{items}</ul>")
+        else:
+            parts.append(f"<p>{html.escape(lines[0])}</p>")
     if page.examples:
         rows = "".join(
             f"<tr><td style='padding:3px 14px 3px 0'><b>{html.escape(e.hu)}</b></td>"
@@ -425,7 +419,8 @@ class GrammarWindow(QWidget):
         if not self.questions_only and lesson.new_point and "\n" in lesson.instruction:
             # Only the guided route has already shown the point's pages.
             lesson.instruction = lesson.instruction.split("\n", 1)[1]
-        rule = lesson.rule_rest if self.questions_only else ""
+        # A point's pages, already read on the guided route; the endings again after a miss.
+        rule = (lesson.rule_rest if self.questions_only else "") or lesson.reminder
         self.rule.setText(rule)
         self.rule_area.verticalScrollBar().setValue(0)
         self.rule_area.setVisible(bool(rule))

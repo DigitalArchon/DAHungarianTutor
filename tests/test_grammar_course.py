@@ -230,9 +230,11 @@ def test_just_the_questions_teaches_each_new_point_before_asking(window):
     w = window
     w.list.setCurrentRow(1)
     w.practise_button.click()
-    assert "In the present tense" in w.instruction.text()
-    assert w.rule_area.isVisible() and "-nak" in w.rule.text() and "-nek" in w.rule.text()
-    assert "Watch out" in w.rule.text()
+    assert w.instruction.text().startswith("New: Present tense: the plain verb forms.\n")
+    # The course's own pages for the point, the endings named, before the first answer.
+    assert w.rule_area.isVisible() and w.rule.text().startswith("The ending says who")
+    assert "-nak/-nek" in w.rule.text() and "tanulnak" in w.rule.text()
+    assert "Some you-forms, and verbs in -ik" in w.rule.text()
     while w.current.point == "present_indefinite":
         w.answer.setText(w.current.answer_first)
         w._enter()

@@ -50,6 +50,10 @@ class Point:
     # The point opens once these first steps are met, whatever the words count (its
     # exercises are made of them): choosing polite or informal starts at the first card.
     opens_with: list[str] = field(default_factory=list)
+    # Shown before the answer when a card comes back after a miss: lines of the point's
+    # endings, each {"text", "endings"}; a line with endings is for the form whose
+    # ending is one of them ("" for the bare word), one without them is always shown.
+    reminder: list[dict] = field(default_factory=list)
 
     @property
     def usable_types(self) -> list[str]:
@@ -85,6 +89,7 @@ def load(path: Path | None = None) -> list[Point]:
             exercise_types=[str(t) for t in entry.get("exercise_types") or []],
             verified_by=str(entry.get("verified_by") or ""),
             opens_with=[str(x) for x in entry.get("opens_with") or []],
+            reminder=_reminder(str(entry["id"]), entry.get("reminder")),
         ))
     keys = [p.key for p in points]
     if len(set(keys)) != len(keys):
@@ -94,6 +99,21 @@ def load(path: Path | None = None) -> list[Point]:
         if missing:
             raise SyllabusError(f"{p.key}: unknown prerequisite {', '.join(missing)}")
     return sorted(points, key=lambda p: p.order)
+
+
+def _reminder(key: str, raw) -> list[dict]:
+    """A point's reminder lines: a line is text alone (always shown), or {text, endings}."""
+    lines = []
+    for line in raw or []:
+        if isinstance(line, str):
+            line = {"text": line}
+        if not isinstance(line, dict) or not str(line.get("text") or "").strip():
+            raise SyllabusError(f"{key}: each reminder line needs its text")
+        out = {"text": " ".join(str(line["text"]).split())}
+        if line.get("endings") is not None:
+            out["endings"] = [str(e).strip().lstrip("-").casefold() for e in line["endings"]]
+        lines.append(out)
+    return lines
 
 
 _EXAMPLE_TEXT = ("hu", "en", "blank", "base", "gloss", "task", "situation", "not", "why",
@@ -205,15 +225,16 @@ def sync(conn: sqlite3.Connection, points: list[Point]) -> None:
         for p in points:
             conn.execute(
                 "INSERT INTO grammar_points(key, title, ord, prereqs, rule, examples, pitfalls, "
-                "exercise_types, verified_by, opens_with, in_syllabus, updated_at) "
-                "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?) ON CONFLICT(key) DO UPDATE SET "
+                "exercise_types, verified_by, opens_with, reminder, in_syllabus, updated_at) "
+                "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?) ON CONFLICT(key) DO UPDATE SET "
                 "title=excluded.title, ord=excluded.ord, prereqs=excluded.prereqs, "
                 "rule=excluded.rule, examples=excluded.examples, pitfalls=excluded.pitfalls, "
                 "exercise_types=excluded.exercise_types, verified_by=excluded.verified_by, "
-                "opens_with=excluded.opens_with, in_syllabus=1, updated_at=excluded.updated_at",
+                "opens_with=excluded.opens_with, reminder=excluded.reminder, in_syllabus=1, "
+                "updated_at=excluded.updated_at",
                 (p.key, p.title, p.order, db.dumps(p.prereqs), p.rule, db.dumps(p.examples),
                  p.pitfalls, db.dumps(p.exercise_types), p.verified_by,
-                 db.dumps(p.opens_with), stamp))
+                 db.dumps(p.opens_with), db.dumps(p.reminder), stamp))
             gid = conn.execute("SELECT id FROM grammar_points WHERE key=?", (p.key,)).fetchone()[0]
             conn.execute("INSERT OR IGNORE INTO items(kind, ref_id, direction) "
                          "VALUES('grammar', ?, '')", (gid,))
