@@ -1429,8 +1429,8 @@ def test_a_gap_fill_says_what_goes_in_the_blank(ctl):
     lesson = lessons.build(ctl.conn, item)
     assert lesson.prompt == "___ megyek."
     assert lesson.instruction.splitlines()[-2:] == [
-        "Put Ödön (a name) in the blank, in the right form (the whole word, or just its "
-        "ending).", "I'm going to Ödön's."]
+        "Put Ödön (a name) in the blank, in the right form (the whole word, or all the "
+        "letters you add to the word given).", "I'm going to Ödön's."]
     for typed in ("Ödönhöz", "höz", "Ödönhöz megyek", "ödönhöz megyek."):
         assert lessons.grade_answer(lesson, typed).result == "correct", typed
     assert lessons.grade_answer(lesson, "ödön megyek").result == "wrong"

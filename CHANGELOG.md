@@ -19,6 +19,9 @@ What each version of DAHungarianTutor brought, newest first.
 - The "would" page lists the forms for all six persons, and the past page
   the endings for verbs like *tanul*, so no question asks for an ending its
   lesson hasn't shown.
+- A blank's instruction now says "the whole word, or all the letters you add
+  to the word given". For *olvassa* that's *-sa*, though the ending taught
+  is *-ja*.
 - A word typed correctly is never corrected. *Házról házra járunk ma*, with
   one word too many, was told *házról* should be *házra*.
 - A wrong ending on *Budapest* or another town that takes the "on" endings

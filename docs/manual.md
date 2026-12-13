@@ -433,7 +433,7 @@ when you first need it. For example, you practise *-ban* and *-ben* (in)
 before learning to choose between *-hoz*, *-hez* and *-höz* (up to).
 
 For a blank, you can type the word or the whole sentence. When the question
-offers to take just the ending, you can type that too. **Tab** gives a clue
+offers it, you can type just the letters you add to the word given. **Tab** gives a clue
 about the rule. Press it again to reveal the ending one letter at a time.
 After you answer, the tutor fills in the blank and explains the choice.
 

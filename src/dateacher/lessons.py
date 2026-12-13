@@ -950,7 +950,12 @@ def _ending_stem(base: str, word: str) -> str:
 
 
 def _word_instruction(base: str, word: str) -> str:
-    return "the whole word, or just its ending" if _ending_stem(base, word) else "the whole word"
+    """What may be typed in a gap. "Its ending" isn't always what's typed: the ending
+    taught for olvassa is -ja and the letters added are -sa, for segítenénk -nénk and
+    -enénk. So it says the letters, whatever the lesson calls them."""
+    if _ending_stem(base, word):
+        return "the whole word, or all the letters you add to the word given"
+    return "the whole word"
 
 
 def _unpunctuated(text: str) -> str:

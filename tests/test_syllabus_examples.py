@@ -169,10 +169,20 @@ def test_fill_ins_grade_the_ending_as_written_even_when_the_word_changes(conn):
         "barátomnak": "nak",
     }.items():
         lesson = by_answer[word]
-        assert "or just its ending" in lesson.instruction
+        assert "or all the letters you add to the word given" in lesson.instruction
         for typed in (ending, "-" + ending, word, lesson.hu):
             result = lessons.grade_answer(lesson, typed)
             assert result.result == "correct" and result.expected == word, (word, typed)
+
+    # What's typed isn't always the ending the lesson names: olvassa's is -ja, and the
+    # letters added are -sa. The instruction asks for the letters, and they're taken.
+    for word, letters in {"olvassa": "sa", "Nézzük": "zük", "segítenénk": "enénk",
+                          "üljetek": "jetek"}.items():
+        lesson = by_answer[word]
+        assert "all the letters you add" in lesson.instruction
+        assert "its ending" not in lesson.instruction
+        result = lessons.grade_answer(lesson, "-" + letters)
+        assert result.result == "correct" and result.expected == word
 
     bag = by_answer["táskából"]
     trip = by_answer["utazom"]
@@ -188,6 +198,6 @@ def test_fill_ins_grade_the_ending_as_written_even_when_the_word_changes(conn):
     for word in ("nincs", "vagyok", "mentem"):
         irregular = by_answer[word]
         assert "whole word" in irregular.instruction
-        assert "just its ending" not in irregular.instruction
+        assert "letters you add" not in irregular.instruction
         assert lessons.grade_answer(irregular, word).result == "correct"
         assert lessons.grade_answer(irregular, "-").result == "wrong"
