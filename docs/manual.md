@@ -419,7 +419,11 @@ Each lesson is a few pages in plain words, with examples. When the pages on a
 point are done, a couple of questions on it come straight away, while it's
 fresh; the remaining questions follow the last page. The lessons work offline.
 
-![A question in the grammar lesson: A ___ vagyok., with the instruction to put ház (house) in the blank with the ending for 'in', and a box to type the answer](screenshots/grammar-question.png)
+To look something up, a lesson's first page lists its pages: choose one to
+read it, without questions. That works for every lesson, whether you've
+finished it, marked it Known or not started it, and counts for nothing.
+
+![A question in the grammar lesson: A ___ vagyok., with the instruction to put szoba (room) in the blank for 'in', and a box to type the answer](screenshots/grammar-question.png)
 
 - New grammar starts only here. A lesson you've taken brings its points into
   your usual lessons, which then practise them: each point comes back for

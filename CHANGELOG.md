@@ -70,6 +70,10 @@ What each version of DAHungarianTutor brought, newest first.
   instead of about 55 (on the machine they were timed on): the app's own
   recordings are no longer flushed to the disk one by one but together, and
   the step that matches words to their notes looks each one up directly.
+- Any page of any grammar lesson can be read at any time: a lesson's first
+  page lists its pages, and choosing one opens it without questions. The
+  pages could only be reached through the lesson's questions, even in a
+  lesson marked Known.
 - Alphabet practice says a letter's name when you choose the letter, not
   only when you press **Hear letter name**. **Mute letter names** stops that,
   and is remembered. **Show sound** now opens one box under itself with how

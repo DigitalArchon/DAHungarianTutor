@@ -1167,3 +1167,44 @@ def test_the_next_lessons_card_comes_when_grammar_has_gone_right_for_a_week(sync
                    (db.iso(week - timedelta(days=3)), item))
     assert not selector.grammar_steady(synced, week, mix)
     assert selector.lesson_due(synced, week, mix) is None
+
+
+def test_any_page_of_any_lesson_can_be_read_without_its_questions(window, synced):
+    """A lesson's pages were reached only through its questions (Start the lesson stops
+    for them), even one marked Known: nothing to look a rule up in."""
+    w = window
+    reviews = synced.execute("SELECT count(*) FROM reviews").fetchone()[0]
+    assert [w.pages.item(i).text() for i in range(w.pages.count())] == [
+        f"{n}. {page.title}" for n, page in enumerate(w.lesson.pages, 1)]
+    assert "read at any time" in w.how.text()
+    w.all_known_button.click()                         # known already: still readable
+    assert w.pages.count() == len(w.lesson.pages)
+    w.pages.itemClicked.emit(w.pages.item(1))          # its second page, straight away
+    assert w.stack.currentIndex() == 1 and w.page_index == 1 and w.reading_only
+    assert w.where.text() == "Lesson 1 · page 2 of 4 · reading only, no questions"
+    assert w.page_title.text() == w.lesson.pages[1].title
+    assert w.on_button.text() == "Next page"           # page 2 stops for questions otherwise
+    w.on_button.click()
+    assert w.stack.currentIndex() == 1 and w.page_index == 2
+    w.back_button.click()
+    assert w.page_index == 1
+    w.on_button.click()
+    w.on_button.click()
+    assert w.page_index == 3 and w.on_button.text() == "Back to the lesson"
+    w.on_button.click()                                # past the last page: the lesson's first
+    assert w.stack.currentIndex() == 0 and w.title.text().startswith("Lesson 1:")
+    # A lesson not begun, further on: its pages are there to read too.
+    w.list.setCurrentRow(9)
+    assert "comes first, but you can start here" in w.status.text()
+    w.pages.itemActivated.emit(w.pages.item(0))
+    assert w.where.text().startswith("Lesson 10 · page 1 of") and w.reading_only
+    w.on_button.click()
+    assert w.stack.currentIndex() == 1 and w.page_index == 1
+    assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == reviews  # none counted
+    # Starting the lesson afterwards is the guided way, with its questions.
+    w._show_overview()
+    w.list.setCurrentRow(1)
+    w.start_button.click()
+    assert not w.reading_only and "reading only" not in w.where.text()
+    w.on_button.click()
+    assert w.on_button.text() == "Try a few questions"
