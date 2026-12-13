@@ -10,6 +10,8 @@ What each version of DAHungarianTutor brought, newest first.
   with questions on fresh examples. The first lesson uses short sentences
   and practises all three endings for going up to someone or something.
   Present-tense practice covers all six persons.
+- Two hints no longer point to a wrong form (*Bejöhetek?*, *tőlem*), and no
+  sentence is asked in two lessons.
 - Pop-up lessons and questions-only practice show the relevant lesson pages
   before you answer, including the later pages on mixed vowels and polite
   requests.

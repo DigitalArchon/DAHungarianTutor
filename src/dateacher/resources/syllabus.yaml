@@ -281,7 +281,7 @@
     tanul, tanulunk, tanultok, tanulnak); verbs with e, é, i, í take -ek,
     -sz, -, -ünk, -tek, -nek (beszélek); verbs whose last vowel is ö, ő, ü
     or ű take -ök, -sz, -, -ünk, -tök, -nek (ülök, ülsz, ül, ülünk, ültök,
-    ülnek). The he/she form is usually just the stem (tanul); some verbs end
+    ülnek). The he/she form usually has no ending (tanul); some verbs end
     in -ik there (lakik, dolgozik). After s, sz, z or dz the 'you'
     form is -ol/-el/-öl (olvasol, főzöl). Verbs ending in -ít, or in a
     consonant + t or d (fest, ért, mond, küld), put an extra vowel before
@@ -323,7 +323,7 @@
       base: "kér"
       gloss: "to ask for"
       task: "Put kér (to ask for) in the blank for 'you' (te) in the present tense."
-      hint: "After r, use the usual one-person you ending."
+      hint: "After r, use the usual ending for you (one person)."
       why: "Kér takes -sz for te (you). Kérsz? asks if you would like some."
     - hu: "Ő itt vár."
       en: "She waits here."
@@ -635,14 +635,14 @@
       task: "Put víz (water) in the blank for 'in'."
       hint: "Use the usual form for í."
       why: "The í in víz goes with -ben. There is no motion into the water here."
-    - hu: "A házban vagyok."
-      en: "I'm in the house."
-      blank: "házban"
-      base: "ház"
-      gloss: "house"
-      task: "Put ház (house) in the blank with the ending for 'in' (-ban or -ben)."
+    - hu: "A boltban vagyok."
+      en: "I'm in the shop."
+      blank: "boltban"
+      base: "bolt"
+      gloss: "shop"
+      task: "Put bolt (shop) in the blank with the ending for 'in' (-ban or -ben)."
       hint: "Is the speaker already inside?"
-      why: "The speaker is inside. Ház has á, so use -ban. Házba would mean into the house."
+      why: "The speaker is inside. Bolt has o, so use -ban. Boltba would mean into the shop."
     - hu: "Az étteremben eszünk."
       en: "We eat in the restaurant."
       blank: "étteremben"
@@ -1211,7 +1211,7 @@
       base: "cipő"
       gloss: "shoe"
       task: "Put cipő (shoe) in the blank for 'your' (te)."
-      hint: "After a vowel, the ending for one owner's your is a single letter."
+      hint: "After a vowel, the ending for your (to one person) is a single letter."
       why: "Cipő ends in a vowel. Add -d for your shoe."
     - hu: "Ez az autóm."
       en: "This is my car."
@@ -1348,7 +1348,7 @@
     words: engem, téged, őt, minket, titeket, őket.
   examples:
     - hu: "Tőled kérek egy almát."
-      en: "It's you I'm asking for an apple."
+      en: "I'm asking you for an apple."
       blank: "Tőled"
       base: "te"
       gloss: "you"
@@ -1385,7 +1385,7 @@
       base: "én"
       gloss: "I, me"
       task: "Put én (I, me) in the blank as 'from me': the ending for 'from' (-tól/-től) takes the ending for 'me'."
-      hint: "Start with the ending for from. Which vowel goes with ő?"
+      hint: "Start with től-. It takes -em for me, as vel- does in velem."
       why: "Től- means from and -em marks me. Together they mean from me."
   pitfalls: >
     *én-nek, *te-vel are wrong. Some forms change shape: hozzám (to me),
@@ -1407,8 +1407,8 @@
     plain form is longer: olvastam, but olvasott; néztem, but nézett. Verbs
     ending in -ít, or in a t after a consonant (fest), and one-syllable
     verbs ending in a short vowel and t (fut, köt), take -ott-/-ett-/-ött-
-    throughout: tanítottam, festettem, futottam, kötöttem. Adding a prefix
-    keeps the pattern: elfutottam (I ran away). Some verbs use the longer
+    throughout: tanítottam, festettem, futottam, kötöttem. A little word in
+    front, like el- (away), keeps the pattern: elfutottam (I ran away). Some verbs use the longer
     ending only in the he/she plain form: szeretett, but szerettem;
     mutatott, but mutattam. Most other verbs with two final consonants take
     just -t-: mondtam, küldtem, álltam.
@@ -1775,7 +1775,7 @@
       base: "megy"
       gloss: "to go"
       task: "Put megy (to go) in the blank in its -ni form with the ending for 'I', because kell doesn't change for the person."
-      hint: "Use the stem menn- and put the ending for 'I' on this verb."
+      hint: "Start with menn- and put the ending for 'I' on this verb."
       why: "Kell stays the same. In menni (to go), replace the final i with -em for I."
     - hu: "Itt nem lehet dohányozni."
       en: "You can't smoke here."
@@ -1783,7 +1783,7 @@
       base: "dohányzik"
       gloss: "to smoke"
       task: "Put dohányzik (to smoke) in the blank in its -ni form, after lehet (it's allowed)."
-      hint: "Use the longer stem dohányoz-. The rule applies to everyone."
+      hint: "Start with the longer dohányoz-. No person ending: the rule is for everyone."
       why: "Lehet (it is allowed) takes the plain -ni form. Dohányzik gives dohányozni."
   pitfalls: >
     tud is ability (Tudsz főzni?). Asking permission: -hat/-het
@@ -1823,7 +1823,7 @@
       base: "bejön"
       gloss: "to come in"
       task: "Put bejön (to come in) in the blank with -hat or -het (may), for 'I'."
-      hint: "Jön loses n here. Match both endings to ö."
+      hint: "Jön loses n here. Add -het, then the I ending that goes with its e."
       why: "Bejön loses n before -het (may), then takes -ek for I."
     - hu: "Itt leülhetsz."
       en: "You can sit here."
@@ -2183,11 +2183,11 @@
     (Grammar books call the -ó/-ő, -t/-tt and -andó/-endő forms
     participles.)
   examples:
-    - hu: "A váró gyerek itt van."
-      en: "The waiting child is here."
-      task: "Start with a (the). Put the form of vár (wait) meaning waiting before gyerek (child). Finish with itt van (is here)."
+    - hu: "A táncoló lány itt van."
+      en: "The dancing girl is here."
+      task: "Start with a (the). Put the form of táncol (dance) meaning dancing before lány (girl). Finish with itt van (is here)."
       hint: "Use -ó or -ő to describe someone doing something now."
-      why: "Vár takes -ó for waiting. Váró comes before gyerek because it describes the child."
+      why: "Táncol takes -ó for dancing. Táncoló comes before lány because it describes the girl."
     - hu: "Az ülő fiú itt van."
       en: "The boy who is sitting is here."
       task: "Start with az (the). Put the form of ül (sit) meaning sitting before fiú (boy). Finish with itt van (is here)."

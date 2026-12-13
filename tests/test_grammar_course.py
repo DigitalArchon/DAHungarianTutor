@@ -533,6 +533,35 @@ def test_beginner_progression_and_person_coverage(synced):
             "ültök", "számolnak", "kérnek"} <= verbs
 
 
+def test_no_sentence_is_asked_in_two_lessons():
+    """A házban vagyok was a question in lesson 1 and again in lesson 4."""
+    taught = {p for lesson in course.load() for p in lesson.points}
+    seen: dict[str, str] = {}
+    for point in syllabus.load():
+        if point.key not in taught:
+            continue
+        for example in point.examples:
+            assert example["hu"] not in seen, (example["hu"], seen[example["hu"]], point.key)
+            seen[example["hu"]] = point.key
+
+
+def test_exercises_use_no_word_the_lessons_havent_explained():
+    """'Stem' in two hints, and 'prefix' on the past's page, a page before the lesson
+    says what grammar books call the little words in front."""
+    for point in syllabus.load():
+        for example in point.examples:
+            for part in ("task", "hint", "why"):
+                assert "stem" not in example.get(part, "").casefold(), example["hu"]
+    for lesson in course.load():
+        named = False
+        for page in lesson.pages:
+            text = page.text.casefold()
+            assert "stem" not in text, page.title
+            assert "prefix" not in text or named or "call these verb prefixes" in text, \
+                page.title
+            named = named or "call these verb prefixes" in text
+
+
 def test_upgraded_exercises_keep_reviews_and_use_new_order(conn):
     points = syllabus.load()
     old = next(p for p in points if p.key == "vowel_harmony")
