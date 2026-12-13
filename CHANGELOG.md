@@ -20,7 +20,9 @@ What each version of DAHungarianTutor brought, newest first.
   A point that builds on this one waits for an independent answer or a Known mark.
 - The tutor checks a mistaken verb or owner's ending against the Hungarian
   dictionary before naming the form. If you type a whole sentence, it checks
-  the word you put in the blank.
+  the word you put in the blank. The dictionary is let go after five minutes
+  without a grammar lesson, giving back about 16 MB, and loads again in a
+  tenth of a second when the next one comes.
 
 ## 1.0.0b3 (third public beta, with a Windows preview)
 

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
 import random
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -884,6 +885,30 @@ def test_feedback_checks_the_word_in_the_blank_and_both_present_tables(conn):
     assert "For I (én): Látok" in note("Látok", "látunk")
     assert "Here it's the present tense: Látok" in note("Látok", "látom")
     assert "Here it's the present tense with 'the': Látom" in note("Látom", "látok")
+
+
+@needs_hunspell
+def test_the_form_dictionary_goes_when_idle_and_comes_back(monkeypatch):
+    """Held only while lessons need it: idle, its memory goes back; the next lesson's
+    question loads it again."""
+    from dateacher.grammar import feedback
+    released = []
+    real = morph.release
+    monkeypatch.setattr(morph, "release", lambda: (released.append(1), real()))
+    server = feedback.Server(idle=0.05)
+    _, ready = server.start()
+    assert ready.wait(10)
+    deadline = time.monotonic() + 10
+    while (ready.is_set() or not released) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert not ready.is_set() and released
+    assert server.check(("számolnak",)) is None          # gone: asks for it again
+    assert ready.wait(10)
+    analyses = None
+    while analyses is None and time.monotonic() < deadline + 10:
+        server.start()
+        analyses = server.check(("számolnak",))
+    assert analyses and "PRES_INDIC_INDEF_PL_3" in analyses[0][0]
 
 
 def test_only_points_with_a_table_of_endings_get_the_dictionary_note(conn, tmp_path):

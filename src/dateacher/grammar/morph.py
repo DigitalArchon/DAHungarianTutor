@@ -216,6 +216,20 @@ def checker() -> Hunspell | None:
     return h
 
 
+def release() -> None:
+    """Let this thread's dictionary go, and give its memory back to the system: on Linux
+    glibc keeps freed memory for the process unless asked (malloc_trim)."""
+    h = getattr(_local, "hunspell", False)
+    _local.hunspell = False
+    if h:
+        h.close()
+    if sys.platform.startswith("linux"):
+        try:
+            ctypes.CDLL(None).malloc_trim(0)
+        except (OSError, AttributeError):
+            pass                        # not glibc (musl): the memory is reused instead
+
+
 def _say_missing(why: str) -> None:
     # Once a session, not once a thread: every worker would say it again.
     global _missing

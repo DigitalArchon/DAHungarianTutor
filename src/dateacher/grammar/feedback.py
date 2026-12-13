@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import re
 import threading
-from functools import cache
 from queue import Empty, Full, Queue
 
 from . import morph
@@ -52,37 +51,80 @@ def identify(analyses: list[str], base: str, verb: bool) -> Form | None:
     return next(iter(found)) if len(found) == 1 else None
 
 
-@cache
-def start() -> tuple[Queue, threading.Event]:
-    """One daemon owns the dictionary. Loading it never holds up a lesson."""
-    requests = Queue(maxsize=1)
-    ready = threading.Event()
+class Server:
+    """One daemon thread owns the dictionary, so loading it never holds up a lesson. After
+    `idle` seconds with no lesson asking, it lets the dictionary go and gives its memory
+    (about 16 MB) back; the next grammar lesson loads it again, in a tenth of a second."""
 
-    def serve():
-        checker = morph.checker()
-        ready.set()
+    def __init__(self, idle: float = 300.0):
+        self.idle = idle
+        self.requests: Queue = Queue(maxsize=1)
+        self.ready = threading.Event()        # loaded: questions are answered
+        self._wanted = threading.Event()      # a lesson asked since the last look
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> tuple[Queue, threading.Event]:
+        """A lesson that may need the dictionary: load it, or keep it a while longer."""
+        self._wanted.set()
+        with self._lock:
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._serve, name="dateacher-forms",
+                                                daemon=True)
+                self._thread.start()
+        return self.requests, self.ready
+
+    def _serve(self) -> None:
         while True:
-            words, reply = requests.get()
-            reply.put([checker.analyze(w) if checker else [] for w in words])
+            self._wanted.wait()
+            self._wanted.clear()
+            checker = morph.checker()
+            self.ready.set()
+            while True:
+                try:
+                    words, reply = self.requests.get(timeout=self.idle)
+                except Empty:
+                    self.ready.clear()        # no new questions from here on
+                    if self._wanted.is_set() or not self.requests.empty():
+                        self._wanted.clear()  # a lesson is open: it may still ask
+                        self.ready.set()
+                        continue
+                    break
+                reply.put([checker.analyze(w) if checker else [] for w in words])
+            checker = None
+            morph.release()
 
-    threading.Thread(target=serve, name="dateacher-forms", daemon=True).start()
-    return requests, ready
+    def check(self, words: tuple[str, ...]) -> list[list[str]] | None:
+        """Each word's analyses, or None if the dictionary isn't loaded or doesn't answer
+        at once. A late reply goes only to the abandoned request's queue."""
+        requests, ready = self.start()
+        if not ready.is_set():
+            return None
+        reply: Queue = Queue()
+        try:
+            requests.put_nowait((words, reply))
+            return reply.get(timeout=0.05)
+        except (Empty, Full):
+            return None
 
 
-def check(base: str, typed: str, target: str, verb: bool) -> tuple[Form, Form] | None:
-    """No diagnosis if either form is unclear or the dictionary is unavailable.
-    A late reply goes only to the abandoned request's queue."""
+_server = Server()
+
+
+def start() -> tuple[Queue, threading.Event]:
+    """The app's dictionary daemon, started or kept for a lesson that may need it."""
+    return _server.start()
+
+
+def check(base: str, typed: str, target: str, verb: bool,
+          server: Server | None = None) -> tuple[Form, Form] | None:
+    """No diagnosis if either form is unclear or the dictionary is unavailable."""
     if not all(w.isalpha() and len(w) <= 64 for w in (base, typed, target)):
         return None
-    requests, ready = start()
-    if not ready.is_set():
+    answers = (server or _server).check((typed.casefold(), target.casefold()))
+    if answers is None:
         return None
-    reply = Queue()
-    try:
-        requests.put_nowait(((typed.casefold(), target.casefold()), reply))
-        given, expected = reply.get(timeout=0.05)
-    except (Empty, Full):
-        return None
+    given, expected = answers
     a = identify(given, base.casefold(), verb)
     b = identify(expected, base.casefold(), verb)
     return (a, b) if a and b else None
