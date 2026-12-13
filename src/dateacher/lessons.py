@@ -761,6 +761,7 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
         context += REPLAY_REPLY
     said = heard + (f" ({p['prompt_en']})" if p.get("prompt_en") else "")
     name = p.get("any_name", "")
+    why = _about_shown(p.get("explanation", ""), other, p.get("distractors", []))
     return Lesson(
         item_id=item_id, vocab_id=None, mode="respond" if listen else "reply",
         prompt="Listen" if listen else heard,
@@ -782,8 +783,20 @@ def _build_respond(conn: sqlite3.Connection, item_id: int, e: sqlite3.Row, p: di
         explanation="\n".join(x for x in (
             said,
             f"The answer: {reply}" + (f" = {p['reply_en']}" if p.get("reply_en") else ""),
-            p.get("explanation", "")) if x),
+            why) if x),
         more=more, exercise_id=e["id"], exercise_type="respond", audio=audio)
+
+
+_SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÖŐÚÜŰ'\"])")
+
+
+def _about_shown(why: str, shown: str, others: list[str]) -> str:
+    """A reply card's explanation without what it says about a choice that wasn't offered
+    this time (the other reply is drawn from several: "Viszontlátásra! is for leaving"
+    under Jó napot! or Igen. spoke of a third)."""
+    absent = [o.rstrip(".!?") for o in others if o != shown]
+    return " ".join(s for s in _SENTENCES.split(why.strip())
+                    if not any(a and a in s for a in absent))
 
 
 # A dictation shown without its recording (a preview) waits this long before it is chosen
@@ -996,9 +1009,64 @@ def _unpunctuated(text: str) -> str:
     return " ".join(_PUNCT.sub(" ", text).split())
 
 
+# Vowels an ending's two forms differ by: -hoz / -höz, -unk / -ünk, -ból / -ből.
+_FORM_PAIRS = {frozenset(pair) for pair in ("oö", "óő", "uü", "úű")}
+
+
+def _typed_ending(lesson: Lesson, answer: str, word: str) -> tuple[str, str] | None:
+    """(the ending typed, the right one) in a gap answered with the word as given and
+    an ending, with the ending alone, or with the whole sentence. None when the word
+    itself isn't as given: typed without its accents (holgyhoz), nothing can be said
+    about the ending's."""
+    stem = _ending_stem(lesson.base_form, word)
+    if not stem:
+        return None
+    typed = answer.strip()
+    if BLANK_MARK in lesson.prompt and len(typed.split()) > 1:
+        typed = _in_blank(lesson.prompt, typed)
+    typed = textnorm.normalize_answer(typed).removeprefix("-")
+    if not typed.isalpha():
+        return None
+    stem, right = stem.casefold(), word[len(stem):].casefold()
+    if typed.startswith(stem):
+        return typed[len(stem):], right
+    bare = textnorm.strip_accents
+    if len(typed) > len(right) and bare(typed).startswith(bare(stem)):
+        return None
+    return typed, right
+
+
+def other_form(lesson: Lesson, answer: str) -> tuple[str, str] | None:
+    """(the ending typed, the right one) when a gap's answer has the ending's other form,
+    spelt as that form is: -hoz where -höz is right, -unk for -ünk, -ból for -ből. That
+    is the wrong ending, not an accent left off: it was shown as "Accents: hölgyhöz" and
+    scheduled as remembered, while hölgyhez was wrong. (liftbol stays an accent slip:
+    that is neither form.)"""
+    if not lesson.base_form:
+        return None
+    for word in lesson.accepted:
+        got = _typed_ending(lesson, answer, word) if len(word.split()) == 1 else None
+        if got is None:
+            continue
+        typed, right = got
+        if typed != right and len(typed) == len(right) and all(
+                a == b or frozenset((a, b)) in _FORM_PAIRS
+                for a, b in zip(typed, right, strict=True)):
+            return typed, right
+    return None
+
+
 def grade_answer(lesson: Lesson, answer: str) -> Grade:
     """Local grading: exact, then accents. A cloze also takes just the ending; a
-    dictation is compared without its punctuation (a comma can't be heard)."""
+    dictation is compared without its punctuation (a comma can't be heard). An ending's
+    other form is wrong, though only its accents differ (other_form)."""
+    g = _grade_answer(lesson, answer)
+    if g.result == "accent" and other_form(lesson, answer):
+        return Grade("wrong", g.expected)
+    return g
+
+
+def _grade_answer(lesson: Lesson, answer: str) -> Grade:
     g = grade(answer, lesson.accepted, english=lesson.english_answer)
     if g.result != "correct" and lesson.mode == "listen" and lesson.accepted:
         bare = [_unpunctuated(a) for a in lesson.accepted]
@@ -1080,10 +1148,31 @@ def _english(texts: list[str]) -> set[str]:
     return out
 
 
+_NOTED = re.compile(r"\(([^)]*)\)")
+# What a card's English says in brackets about whom a word is said to: two words that
+# differ in it don't mean the same.
+_SAID_TO = ((("informal", "casual"), ("polite", "formal", "respectful")),
+            (("one person",), ("several",)))
+
+
+def _said_differently(one: str, other: str) -> bool:
+    """One is informal and the other polite, or one is said to one person and the other to
+    several (by the notes in brackets: "Bye! (informal, to several people)")."""
+    notes = [" ".join(_NOTED.findall(en)).casefold() for en in (one, other)]
+    for kinds in _SAID_TO:
+        which = [{i for i, words in enumerate(kinds)
+                  if any(re.search(rf"\b{w}\b", note) for w in words)} for note in notes]
+        if which[0] and which[1] and not which[0] & which[1]:
+            return True
+    return False
+
+
 def rival(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> str | None:
     """EN -> HU, an answer that isn't this card's: is it another word that means this
     too (szia, on the card for helló's "Hello!")? Its Hungarian if so, else None. Not
-    wrong, and not to be kept as this word's: the card asks again."""
+    wrong, and not to be kept as this word's: the card asks again. Not a word said to
+    someone else: Viszontlátásra! (polite) on the card for "Bye! (informal, to several
+    people)" was told it "means that too"."""
     if lesson.mode != "en_hu" or lesson.vocab_id is None:
         return None
     from .anki.mapping import key_for
@@ -1096,9 +1185,51 @@ def rival(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> str | None:
             "WHERE key IN (?, ?) AND id != ?",
             (key, key + "#verb", lesson.vocab_id)):
         meanings, _ = card_meanings(conn, row)
-        if wanted & _english([row["en"], *meanings]):
+        if wanted & _english([row["en"], *meanings]) and not _said_differently(
+                lesson.en, row["en"]):
             return row["hu"]
     return None
+
+
+SLIP_LETTERS = 5        # in a shorter answer one letter is too much of it (nem, ne)
+
+
+def _one_keystroke(typed: str, right: str) -> bool:
+    """A letter left out, one too many, or two next to each other swapped."""
+    if typed == right or abs(len(typed) - len(right)) > 1:
+        return False
+    if len(typed) == len(right):
+        diff = [i for i, (a, b) in enumerate(zip(typed, right, strict=True)) if a != b]
+        return (len(diff) == 2 and diff[1] == diff[0] + 1
+                and typed[diff[0]] == right[diff[1]] and typed[diff[1]] == right[diff[0]])
+    short, long = sorted((typed, right), key=len)
+    return any(long[:i] + long[i + 1:] == short for i in range(len(long)))
+
+
+def typing_slip(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> bool:
+    """A word card's answer one keystroke from a right one (accents aside): Szisztok! for
+    Sziasztok!, thnak you. The card asks again, once, without showing the answer: with
+    no AI grader every such slip was a miss, and the word came round again as forgotten.
+    Not a grammar question (there one letter is what's asked), nor a short word, nor
+    another word of the learner's (that is a mix-up)."""
+    if (lesson.vocab_id is None or lesson.mode not in ("en_hu", "hu_en", "listen")
+            or not lesson.accepted):
+        return False
+    bare = textnorm.strip_accents
+    typed = bare(textnorm.normalize_answer(answer))
+    if not typed:
+        return False
+    if not lesson.english_answer:
+        from .anki.mapping import key_for
+        key = key_for(answer.strip(), "word")
+        if key and conn.execute("SELECT 1 FROM study_vocab WHERE key IN (?, ?) AND id != ?",
+                                (key, key + "#verb", lesson.vocab_id)).fetchone():
+            return False
+    options: set[str] = set()
+    for option in lesson.accepted:
+        options |= (english_forms(option) if lesson.english_answer
+                    else {textnorm.normalize_answer(option)})
+    return any(len(o) >= SLIP_LETTERS and _one_keystroke(typed, bare(o)) for o in options)
 
 
 @dataclass
@@ -1125,6 +1256,9 @@ def ending_note(lesson: Lesson, answer: str, conn: sqlite3.Connection | None = N
     typed = answer.strip()
     if lesson.mode != "grammar" or not lesson.base_form:
         return _sentence_note(conn, lesson, typed)
+    if other := other_form(lesson, answer):
+        return (f"You typed -{other[0]}. Here it's -{other[1]}: another form of the same "
+                "ending, not just an accent.")
     sentence = BLANK_MARK in lesson.prompt and len(typed.split()) > 1
     if sentence:
         typed = _in_blank(lesson.prompt, typed)

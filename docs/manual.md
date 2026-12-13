@@ -208,12 +208,23 @@ How answers are marked:
 
 - A mistake in the accents only (`kor` for `kör`) is never counted as fully
   correct, not even when you first copy a new word.
+- In a grammar question, an ending's other form is wrong, even where only an
+  accent differs: *hölgyhoz* for *hölgyhöz*, *kertunk* for *kertünk*. The
+  tutor says which form you typed and which is needed. With the accents left
+  off the whole word (*holgyhoz*), it's still an accent mistake.
+- On a word or phrase card, an answer one keystroke from right (a letter
+  missed, one too many, or two swapped: *Szisztok!* for *Sziasztok!*) is
+  asked again once, without showing the answer. The second try is marked as
+  it is. This is for words of five letters or more when no AI grader is set
+  up; with one, the grader decides.
 - English answers count with or without contractions (*you're* or *you are*).
 - A dictation is marked without its punctuation (you can't hear a comma).
 - Where two words mean much the same, each card's English says which one it
   wants (*Hi! / Bye! (informal, to several people)* is *Sziasztok!*), and its note
   says when each is used. If you type the other word anyway (*szia* on the card
   for *Helló!*), it isn't counted as a miss: the card says so and asks again.
+  A word said to someone else is a miss: the polite *Viszontlátásra!* isn't
+  the informal *Sziasztok!*, nor is *Szia!* (to one person).
 - Something in brackets is a hint. You never need to type it in an English
   answer.
 - A right answer counts as slow only when it's well past the time it takes to

@@ -53,7 +53,7 @@ def test_a_situation_asks_which_fits(conn):
     item = _item(conn, "polite_or_informal")
     lesson = lessons.build(conn, item)
     assert lesson.prompt == "You walk into a small shop. Greet the shopkeeper."
-    assert lesson.instruction.endswith("Which would you say: Jó napot! or Szia!?")
+    assert lesson.instruction.endswith("Which would you say: Jó napot! or Szia!")
     assert lessons.grade_answer(lesson, "Jó napot!").result == "correct"
     assert lessons.grade_answer(lesson, "jó napot kívánok").result == "correct"
     assert lessons.grade_answer(lesson, "Szia!").result == "wrong"
@@ -96,7 +96,7 @@ def test_polite_or_informal_opens_with_its_first_situation_met(conn):
     c = selector.next_item(conn, NOW, mix)
     assert c.item_id == _item(conn, "polite_or_informal") and c.new
     lesson = lessons.build(conn, c.item_id, exercise_id=c.exercise_id)
-    assert lesson.instruction.endswith("Which would you say: Jó napot! or Szia!?")
+    assert lesson.instruction.endswith("Which would you say: Jó napot! or Szia!")
 
 
 def test_a_point_with_nothing_left_gets_an_example_back(conn):
@@ -192,7 +192,8 @@ def test_fill_ins_grade_the_ending_as_written_even_when_the_word_changes(conn):
     assert lessons.grade_answer(trip, "Holnap Becsbe utazok.").result == "accent"
     assert lessons.grade_answer(bag, "-bol").result == "accent"
     assert lessons.grade_answer(bag, "táskabol").result == "accent"
-    assert lessons.grade_answer(bag, "ből").result == "accent"
+    # The ending's other form is the wrong ending, though only an accent differs.
+    assert lessons.grade_answer(bag, "ből").result == "wrong"
     assert lessons.grade_answer(bag, "ba").result == "wrong"
     assert "Táskába means 'into'" in lessons.ending_note(bag, "-ba")
     for word in ("nincs", "vagyok", "mentem"):

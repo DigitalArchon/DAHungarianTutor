@@ -142,6 +142,8 @@ class Controller(QObject):
         self.speech_setup.finished.connect(self._speech_finished)
         self.speech_window: SpeechProgress | None = None
         self.lesson: lessons.Lesson | None = None
+        # The lesson whose answer was a typing slip, asked again once (lessons.typing_slip).
+        self.slip_for: lessons.Lesson | None = None
         self.last_item: int | None = None
         # Small state saved for later when an import holds the database (newest wins).
         self.unsaved_state: dict[str, str] = {}
@@ -1103,6 +1105,16 @@ class Controller(QObject):
             QTimer.singleShot(int((limit + 1.5) * 1000), self,
                               lambda: self._graded(serial, AIError("no answer in time")))
             return
+        if local.result == "wrong" and self.slip_for is not lesson:
+            # No grader to call it understandable: a typing slip is asked again, once.
+            try:
+                slip = lessons.typing_slip(self.conn, lesson, text)
+            except sqlite3.OperationalError:
+                slip = False                # an import holds the database: as typed
+            if slip:
+                self.slip_for = lesson      # the next answer is graded as it is
+                self.window.show_slip()
+                return
         self._finish(text)
 
     def _graded(self, serial: int, verdict) -> None:
@@ -1342,6 +1354,7 @@ class Controller(QObject):
         self.audio.stop()
         self.window.hide()
         self.lesson = None
+        self.slip_for = None
         lessons.question_open(self, None)
         self.unsaved = None
 

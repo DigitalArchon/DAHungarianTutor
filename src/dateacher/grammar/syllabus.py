@@ -174,7 +174,8 @@ def example_exercise(p: Point, e: dict) -> tuple[str, dict] | None:
         return "situation", {**common, "type": "situation", "prompt_hu": "",
                              "needs": [key(e["hu"]), key(e["not"])],
                              "prompt_en": e["situation"], "full_sentence_hu": e["hu"],
-                             "task_en": f"Which would you say: {choices}?",
+                             # The choices end in their own marks: no "Hogy van??".
+                             "task_en": f"Which would you say: {choices}",
                              "accepted_answers": [e["hu"], *also]}
     cloze = [t for t in ("cloze_suffix", "cloze_verb") if t in p.exercise_types]
     blank = e.get("blank", "")

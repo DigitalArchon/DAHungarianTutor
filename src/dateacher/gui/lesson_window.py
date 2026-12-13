@@ -595,6 +595,20 @@ class LessonWindow(QWidget):
         self.layout().activate()
         self._place()
 
+    def show_slip(self) -> None:
+        """The answer is one keystroke from right: asked again, once, the answer not
+        shown (lessons.typing_slip)."""
+        self._no_verdict()
+        self.result.setText("Almost: that looks like a typing slip. Check it and try "
+                            "again ([Tab] for a hint).")
+        self.result.setProperty("grade", "accent")
+        self.result.style().unpolish(self.result)
+        self.result.style().polish(self.result)
+        self.result.show()
+        self.answer.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.layout().activate()
+        self._place()
+
     def set_next(self, owed: int) -> None:
         """How many lessons are due now (snoozed ones, reviews whose time has come, the
         phrase of the day): Next gives those first."""

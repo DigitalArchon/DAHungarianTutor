@@ -36,6 +36,18 @@ What each version of DAHungarianTutor brought, newest first.
   asked about six times a day, ahead of words due and new words. Now a point
   is practised early only while it has a question you haven't been asked, or
   you've missed one of your last three answers on it.
+- In a grammar question, the other form of an ending is now wrong:
+  *hölgyhoz* for *hölgyhöz*, *kertunk* for *kertünk*, *liftból* for
+  *liftből*. These were shown as accent mistakes and scheduled as remembered,
+  while *hölgyhez* was wrong. The tutor says which form you typed.
+- A typing slip on a word or phrase card (*Szisztok!*, *thnak you*) is asked
+  again once without showing the answer, when no AI grader is set up. Every
+  such slip used to be a miss.
+- A word said to someone else is no longer taken for "another word that means
+  that too": *Viszontlátásra!* (polite) typed for the informal *Sziasztok!*
+  is a miss.
+- The two-choice questions no longer end in "??", and a reply card's
+  explanation no longer mentions a choice that wasn't offered.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - With an AI key, the AI now writes extra exercises only for grammar you've met
