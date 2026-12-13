@@ -171,9 +171,9 @@ class VerbWindow(QWidget):
         self.verb.setCurrentText("tanul")
         self.person = QComboBox()
         self.person.addItems(["Everyone", *PEOPLE])
-        self.style = QComboBox()
+        self.exercise = QComboBox()
         for key, name in STYLES.items():
-            self.style.addItem(name, key)
+            self.exercise.addItem(name, key)
         self.length = QComboBox()
         for n in (10, 20, 50):
             self.length.addItem(f"{n} questions", n)
@@ -181,7 +181,8 @@ class VerbWindow(QWidget):
         self.length.addItem("Until I stop", 0)
         self.controls = QFormLayout()
         for label, box in (("Practice", self.mode), ("Stage", self.stage), ("Verb", self.verb),
-                           ("Who", self.person), ("Exercise", self.style), ("Length", self.length)):
+                           ("Who", self.person), ("Exercise", self.exercise),
+                           ("Length", self.length)):
             self.controls.addRow(label, box)
             box.setAccessibleName(label)
             box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
@@ -307,8 +308,8 @@ class VerbWindow(QWidget):
     def _options(self) -> Options:
         mode = self.mode.currentData()
         stage = self.progress.next_stage if mode == "learn" else self.stage.currentData()
-        return Options(mode, stage, "mix" if self.style.isHidden() else self.style.currentData(),
-                       max(0, self.length.currentData()),
+        style = "mix" if self.exercise.isHidden() else self.exercise.currentData()
+        return Options(mode, stage, style, max(0, self.length.currentData()),
                        self.person.currentIndex() - 1 if mode in ("stage", "verb") else -1,
                        normalize(self.verb.currentText()))
 
@@ -317,7 +318,7 @@ class VerbWindow(QWidget):
         self.controls.setRowVisible(self.stage, mode == "stage")
         self.controls.setRowVisible(self.verb, mode == "verb")
         self.controls.setRowVisible(self.person, mode in ("stage", "verb"))
-        self.controls.setRowVisible(self.style, mode not in ("learn", "test") and
+        self.controls.setRowVisible(self.exercise, mode not in ("learn", "test") and
                                      not (mode == "stage" and self.stage.currentData() == 10))
         o = self._options()
         guided = mode in ("learn", "stage")

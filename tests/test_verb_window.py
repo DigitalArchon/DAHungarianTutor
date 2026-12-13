@@ -51,7 +51,7 @@ def test_no_ending_and_help(window, conn):
     w.mode.setCurrentIndex(w.mode.findData("stage"))
     w.stage.setCurrentIndex(1)
     w.person.setCurrentIndex(3)
-    w.style.setCurrentIndex(w.style.findData("type"))
+    w.exercise.setCurrentIndex(w.exercise.findData("type"))
     w.start()
     assert w.none.isVisible() and w.q.form.ending == NONE
     w.hint.click()
@@ -92,7 +92,7 @@ def test_mode_switches_and_clock(window):
 def test_listening_without_speech_shows_word(window):
     w = window
     w.mode.setCurrentIndex(w.mode.findData("stage"))
-    w.style.setCurrentIndex(w.style.findData("listen"))
+    w.exercise.setCurrentIndex(w.exercise.findData("listen"))
     w.start()
     assert "Audio" in w.status.text()
     assert w.q.form.word in w.prompt.text()
@@ -142,7 +142,7 @@ def test_ai_sentence_can_be_cancelled_and_never_changes_the_answer(window, qtbot
 
     monkeypatch.setattr(verb_sentences, "write", writer)
     w.mode.setCurrentIndex(w.mode.findData("stage"))
-    w.style.setCurrentIndex(w.style.findData("type"))
+    w.exercise.setCurrentIndex(w.exercise.findData("type"))
     w.start()
     original = w.prompt.text()
     w.fresh.click()
