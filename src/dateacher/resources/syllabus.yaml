@@ -226,6 +226,7 @@
     double consonant take no extra vowel (áll -> állsz, álltok, állnak), but
     hall (hear) does: hallasz, hallotok, hallanak. (Grammar books call these
     the indefinite conjugation.)
+  reminder_name: "the present tense"
   reminder:
     - "The endings follow the verb's vowels: a, á, o, ó, u, ú; e, é, i, í; or ö, ő, ü, ű last."
     - text: "I (én): -ok / -ek / -ök (tanulok, beszélek, ülök); for -ik verbs also -om / -em / -öm (lakom, eszem)"
@@ -672,6 +673,7 @@
     becomes that consonant: olvassa, olvassuk; nézzük. With no object, or
     one that isn't specific (egy, valami, sok), the plain forms are used.
     (Grammar books call these the definite and indefinite conjugations.)
+  reminder_name: "the present tense with 'the'"
   reminder:
     - "With 'the': an object with a/az, a name, my/your..., ezt or azt. With no object, or 'a' (egy), something or a lot: the plain forms (látok, látsz, lát...)."
     - text: "I (én): -om / -em / -öm (látom, kérem)"
@@ -679,7 +681,7 @@
     - text: "you (te): -od / -ed / -öd (látod, kéred)"
       endings: [od, ed, öd]
     - text: "he, she (ő): -ja / -i (látja, kéri; olvassa)"
-      endings: [ja, i, a]
+      endings: [ja, sa, za, i]
     - text: "we (mi): -juk / -jük (látjuk, kérjük; olvassuk, nézzük)"
       endings: [juk, jük, uk, ük]
     - text: "you, several (ti): -játok / -itek (látjátok, kéritek)"
@@ -765,6 +767,7 @@
     almám. Words that end in a vowel usually take -ja/-je (kutyája, autója).
     Words that take -ak in the plural usually take -am/-ad/-a (ház -> házam,
     házad, háza). (Grammar books call these possessive endings.)
+  reminder_name: "the owner endings"
   reminder:
     - text: "my: -m after a vowel (autóm); otherwise -om / -em / -öm / -am (barátom, házam)"
       endings: [m]
@@ -817,6 +820,7 @@
     or -juk/-jük. 'Have' is van + the ending on the thing owned, with the
     owner in its -nak/-nek form when it's named: (Nekem) van egy kutyám. Not
     having: nincs (Nincs autóm).
+  reminder_name: "the owner endings"
   reminder:
     - text: "my: -m, -om / -em / -öm / -am (időm, házam)"
       endings: [m]
@@ -918,6 +922,7 @@
     ending only in the he/she plain form: szeretett, but szerettem;
     mutatott, but mutattam. Most other verbs with two final consonants take
     just -t-: mondtam, küldtem, álltam.
+  reminder_name: "the past tense"
   reminder:
     - "-t- or -tt- comes first, then the ending for the person: the plain forms, and the 'the' forms after 'with the'. The vowels follow the verb."
     - text: "I (én): -tam / -tem (kértem, láttam), with 'the' too"
@@ -1205,6 +1210,7 @@
     consonant + t it becomes -ts: tanít -> taníts!, ért -> érts! The same
     forms follow hogy after wanting, asking, suggesting: Azt akarom, hogy
     gyere. (Grammar books call these the imperative or subjunctive.)
+  reminder_name: "a command"
   reminder:
     - text: "you (te): -j (várj, kérj); with 'the' often just -d (várd, nézd)"
       endings: [j, d]
@@ -1264,6 +1270,7 @@
     before it: mondana, segítene. Polite requests: Szeretnék egy kávét.
     Imagined 'if' sentences use ha (if) + the 'would' form in both halves:
     Ha lenne időm, eljönnék. (Grammar books call this the conditional.)
+  reminder_name: "the 'would' forms"
   reminder:
     - text: "I (én): -nék whatever the vowels (várnék, kérnék); with 'the' -nám / -ném (várnám)"
       endings: [nék, nám, ném]

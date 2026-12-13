@@ -438,8 +438,10 @@ for a point no lesson teaches, its rule. So you can answer before you've
 practised it. When a question comes back after a miss (the same sentence, or
 the next question on a point you just missed), and in a form drill, the endings
 for the form it asks are shown again before you answer: for *számolnak*, the
-line for 'they' (-nak / -nek). A wrong ending is told what it means ("*Házba* means 'into'; for 'in', it's
-*házban*").
+line for 'they' (-nak / -nek). A wrong ending is told what it means ("*Házba*
+means 'into'; for 'in', it's *házban*"), and so is a verb's or an owner's
+ending ("*Számoltak*: -tak is for they (ők) in the past tense. Here it's the
+present tense: *számolnak*.").
 
 Before you ever see an exercise the AI wrote:
 

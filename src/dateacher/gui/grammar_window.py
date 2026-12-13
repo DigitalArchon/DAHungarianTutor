@@ -479,7 +479,7 @@ class GrammarWindow(QWidget):
         explanation = self.current.explanation
         if g.result == "wrong":
             # The right answer is on the result line: what the ending typed says, here.
-            note = lessons.ending_note(self.current, text)
+            note = lessons.ending_note(self.current, text, self.conn)
             explanation = "\n".join(x for x in (note, explanation) if x)
         self.explain.setText(explanation)
         self.explain.setVisible(bool(explanation))

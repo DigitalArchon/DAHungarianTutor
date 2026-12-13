@@ -54,6 +54,9 @@ class Point:
     # endings, each {"text", "endings"}; a line with endings is for the form whose
     # ending is one of them ("" for the bare word), one without them is always shown.
     reminder: list[dict] = field(default_factory=list)
+    # What the reminder's forms are, for saying where a wrong ending belongs: "-tak is for
+    # they (ők) in the past tense".
+    reminder_name: str = ""
 
     @property
     def usable_types(self) -> list[str]:
@@ -90,6 +93,7 @@ def load(path: Path | None = None) -> list[Point]:
             verified_by=str(entry.get("verified_by") or ""),
             opens_with=[str(x) for x in entry.get("opens_with") or []],
             reminder=_reminder(str(entry["id"]), entry.get("reminder")),
+            reminder_name=" ".join(str(entry.get("reminder_name") or "").split()),
         ))
     keys = [p.key for p in points]
     if len(set(keys)) != len(keys):
@@ -234,7 +238,8 @@ def sync(conn: sqlite3.Connection, points: list[Point]) -> None:
                 "updated_at=excluded.updated_at",
                 (p.key, p.title, p.order, db.dumps(p.prereqs), p.rule, db.dumps(p.examples),
                  p.pitfalls, db.dumps(p.exercise_types), p.verified_by,
-                 db.dumps(p.opens_with), db.dumps(p.reminder), stamp))
+                 db.dumps(p.opens_with),
+                 db.dumps({"name": p.reminder_name, "lines": p.reminder}), stamp))
             gid = conn.execute("SELECT id FROM grammar_points WHERE key=?", (p.key,)).fetchone()[0]
             conn.execute("INSERT OR IGNORE INTO items(kind, ref_id, direction) "
                          "VALUES('grammar', ?, '')", (gid,))

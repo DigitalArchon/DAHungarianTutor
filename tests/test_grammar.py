@@ -343,6 +343,63 @@ def test_a_reminder_shows_the_line_for_the_form_asked(key, base, answer, shown):
     assert remind(key, base, answer) == shown
 
 
+def card(conn, key, payload):
+    item = add_ready(conn, key, payload)
+    return lessons.build(conn, item, exercise_id=conn.execute(
+        "SELECT max(id) FROM exercises").fetchone()[0])
+
+
+def test_a_wrong_form_is_told_which_form_it_is(conn, tmp_path):
+    """számoltak for számolnak was marked wrong with nothing said: the note on endings
+    knew only nouns' cases. The tables of endings say which form was typed."""
+    seed(conn, tmp_path)
+    now = card(conn, "present_indefinite",
+               present("számolnak", "számol", "Ők is ___: egy, kettő, három."))
+    note = lambda lesson, typed: lessons.ending_note(lesson, typed, conn)  # noqa: E731
+    assert note(now, "számoltak") == ("Számoltak: -tak is for they (ők) in the past tense. "
+                                      "Here it's the present tense: számolnak.")
+    assert note(now, "számolunk") == "Számolunk: -unk is for we (mi). For they (ők): számolnak."
+    assert note(now, "-unk") == note(now, "számolunk")                 # just the ending
+    assert note(now, "Ők is számolunk: egy, kettő, három.") == note(now, "számolunk")
+    assert note(now, "számol") == ("Számol, with no ending, is for he, she (ő). For they "
+                                   "(ők): számolnak.")
+    assert note(now, "számolnek") == ""        # the form is right: the slip is its vowels
+    assert note(now, "valami") == ""           # not számol with an ending
+    assert lessons.ending_note(now, "számoltak") == ""                 # no tables to hand
+    past = card(conn, "past_tense", present("ettünk", "eszik", "Este pizzát ___."))
+    assert note(past, "eszünk") == ("Eszünk: -ünk is for we (mi) in the present tense. "
+                                    "Here it's the past tense: ettünk.")
+    would = card(conn, "conditional", present("várnék", "vár", "Szívesen ___."))
+    assert note(would, "várok") == ("Várok: -ok is for I (én) in the present tense. Here "
+                                    "it's the 'would' forms: várnék.")      # I, or they ... it
+    order = card(conn, "imperative", present("várj", "vár", "___ egy kicsit!"))
+    assert note(order, "vár") == ("Vár, with no ending, is for he, she (ő) in the present "
+                                  "tense. Here it's a command, for you (te): várj.")
+    # An owner's ending is told among owners' endings, never as a verb's.
+    bag = card(conn, "possessive_sg", present("táskád", "táska", "Hol van a ___?"))
+    assert note(bag, "táskám") == "Táskám: -m is for my. For your (te): táskád."
+    assert note(bag, "táskánk") == "Táskánk: -nk is for our. For your (te): táskád."
+
+
+def test_a_drill_says_which_form_was_typed(conn, tmp_path):
+    seed(conn, tmp_path)
+    sched = srs.make_scheduler(fuzz=False)
+    payload = present("számolnak", "számol", "Ők is ___: egy, kettő, három.")
+    for _ in range(2):
+        lesson = card(conn, "present_indefinite", payload)
+        lesson.shown_at = NOW
+        lessons.record(conn, lesson, "számoltak", sched, NOW)
+    assert lesson.explanation.startswith("Számoltak: -tak is for they (ők) in the past")
+    drill = lessons.build(conn, conn.execute("SELECT id FROM items WHERE kind='form'"
+                                             ).fetchone()[0])
+    assert "they (ők): -nak / -nek" in drill.reminder and drill.more
+    drill.shown_at = NOW
+    lessons.record(conn, drill, "számoltak", sched, NOW)
+    assert drill.explanation == ("Számoltak: -tak is for they (ők) in the past tense. Here "
+                                 "it's the present tense: számolnak.\nszámol → számolnak "
+                                 "(Present tense: the plain verb forms)")
+
+
 def test_a_reminder_shows_every_line_when_the_form_cant_be_told():
     everyone = ["you (te)", "you, polite (ön), and he, she", "let's (mi)",
                 "you, several (ti)", "they (ők)", "I (én)"]

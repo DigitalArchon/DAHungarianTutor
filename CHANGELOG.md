@@ -11,6 +11,10 @@ What each version of DAHungarianTutor brought, newest first.
   -nak / -nek). Before, only a point's very first question showed them, so a
   question missed once came back with nothing to go on. Form drills show them
   too, and have the point's rule under More.
+- A wrong verb form is told which form it is: *számoltak* for *számolnak*
+  says "-tak is for they (ők) in the past tense. Here it's the present tense".
+  Owners' endings too (*táskám*: -m is for my). Only nouns' case endings were
+  explained before, so a wrong verb ending got no explanation.
 - A new grammar point's first question shows the grammar lesson's pages for it,
   in plain words with their tables, in place of the syllabus's dense rule.
 - The present tense page names its endings: -ok/-ek/-ök, -sz, none,
