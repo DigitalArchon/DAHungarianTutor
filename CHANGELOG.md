@@ -4,7 +4,7 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## Unreleased
+## 1.0.0b4 (fourth public beta)
 
 - New grammar now starts only in the grammar lessons (tray menu › Grammar
   lessons). The lessons that pop up practise what you've met there; they no
