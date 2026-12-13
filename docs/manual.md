@@ -197,8 +197,9 @@ seconds:
   counts too: your own name for *Anna* at once, anything else when the AI grader
   agrees it fits.
 - **Grammar** waits until you know some real words (nouns, verbs, adjectives) and
-  until you've answered the point before it correctly. Each point starts with its
-  own examples (*a házban*, *a kertben*). Early on, situations ask which you'd
+  until you've answered the earlier point on your own after its introduction,
+  or marked it Known. You'll see *a házban* (in the house) in the lesson, then
+  try *a parkban* (in the park). Early on, situations ask which you'd
   say to whom (*Szia!* or *Jó napot!* to a shopkeeper).
 
 ![The same word asked from English: coffee, with kávé typed in and marked Correct, and buttons for Got it, Next, More, Explain, Ask, Seems wrong and Mark Known](screenshots/lesson-answered.png)
@@ -229,7 +230,7 @@ Everything works from the keyboard:
 | While answering | After answering |
 |---|---|
 | **Enter** submit | **Enter / Esc** got it |
-| **Tab** hint (one more letter each time) | **N** next lesson |
+| **Tab** hint (then one letter at a time) | **N** next lesson |
 | **Esc** snooze (also while the grader is asked) | **M** more (examples, endings, other meanings) |
 | **Ctrl+Space** play again (the same speaker) | **E** explain (again: hide or show it) |
 | **Ctrl+Shift+Space** the next speaker | **Q** ask a question about the card |
@@ -425,23 +426,30 @@ and reviewed point by point by two other models
 ([docs/syllabus-review](syllabus-review/README.md)). It hasn't been verified by
 a Hungarian speaker yet. To change it, copy it to `~/.config/dateacher/`.
 
-Without an AI key, the questions are each point's own examples, checked by hand
-against the syllabus. With a key, the AI writes more, *from* the syllabus (it
-never invents rules): fill in an ending (*___ lakom. (Budapest)* gives
-*Budapesten*), fill in a verb form, translate, or change a sentence (to the
-formal "you", or another tense). Every exercise says exactly what to do ("Put
-Győr (a city) in the blank with the ending for 'in' (-ban or -ben)"; the whole
-sentence typed counts too), and its hint and explanation are in plain words. The
-first exercise of a new grammar point shows how the point works below the
-instruction: the grammar lesson's pages for it, with their tables of endings, or
-for a point no lesson teaches, its rule. So you can answer before you've
-practised it. When a question comes back after a miss (the same sentence, or
-the next question on a point you just missed), and in a form drill, the endings
-for the form it asks are shown again before you answer: for *számolnak*, the
-line for 'they' (-nak / -nek). A wrong ending is told what it means ("*Házba*
-means 'into'; for 'in', it's *házban*"), and so is a verb's or an owner's
-ending ("*Számoltak*: -tak is for they (ők) in the past tense. Here it's the
-present tense: *számolnak*.").
+The 14 lessons include 179 exercises you can do offline. Each point starts
+with two questions that apply what you've read to fresh examples. If you skip
+the reading, the first question shows the pages you need. A later rule appears
+when you first need it. For example, you practise *-ban* and *-ben* (in)
+before learning to choose between *-hoz*, *-hez* and *-höz* (up to).
+
+For a blank, you can type the word or the whole sentence. When the question
+offers to take just the ending, you can type that too. **Tab** gives a clue
+about the rule. Press it again to reveal the ending one letter at a time.
+After you answer, the tutor fills in the blank and explains the choice.
+
+After a miss, the tutor shows a reminder when the question returns or when
+you try the next question on that point. A separate drill for a form you've
+missed repeatedly also starts with help. Once you get it right the reminder
+goes away. An answer with a reminder or a Tab hint counts as practice.
+You need a correct answer on your own to unlock the next point automatically.
+
+When the Hungarian dictionary can identify a mistaken form, you get a note
+about it too. For example, *számoltak* means they counted. For they count,
+use *számolnak*. If the form has several possible meanings, the tutor sticks
+to explaining the expected answer.
+
+With an AI key, you can get extra exercises on the same points. These include
+translations and changes of tense or changes from informal to polite speech.
 
 Before you ever see an exercise the AI wrote:
 

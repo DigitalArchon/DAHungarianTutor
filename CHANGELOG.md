@@ -6,19 +6,21 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## Unreleased
 
-- A grammar question that comes back after you missed it shows the endings for
-  the form it asks before you answer (for *számolnak*, the line for 'they':
-  -nak / -nek). Before, only a point's very first question showed them, so a
-  question missed once came back with nothing to go on. Form drills show them
-  too, and have the point's rule under More.
-- A wrong verb form is told which form it is: *számoltak* for *számolnak*
-  says "-tak is for they (ők) in the past tense. Here it's the present tense".
-  Owners' endings too (*táskám*: -m is for my). Only nouns' case endings were
-  explained before, so a wrong verb ending got no explanation.
-- A new grammar point's first question shows the grammar lesson's pages for it,
-  in plain words with their tables, in place of the syllabus's dense rule.
-- The present tense page names its endings: -ok/-ek/-ök, -sz, none,
-  -unk/-ünk, -tok/-tek/-tök, -nak/-nek.
+- The 14 grammar lessons now include 179 offline exercises. Each point opens
+  with questions on fresh examples. The first lesson uses short sentences
+  and practises all three endings for going up to someone or something.
+  Present-tense practice covers all six persons.
+- Pop-up lessons and questions-only practice show the relevant lesson pages
+  before you answer, including the later pages on mixed vowels and polite
+  requests.
+- Each built-in grammar exercise has a hint and an explanation. When you
+  can type just the ending, further hints reveal that ending letter by letter.
+- After a miss, the endings appear again until you get the question right.
+  Form drills also start with a reminder. Assisted answers count as practice.
+  A point that builds on this one waits for an independent answer or a Known mark.
+- The tutor checks a mistaken verb or owner's ending against the Hungarian
+  dictionary before naming the form. If you type a whole sentence, it checks
+  the word you put in the blank.
 
 ## 1.0.0b3 (third public beta, with a Windows preview)
 
