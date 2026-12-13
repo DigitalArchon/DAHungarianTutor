@@ -288,10 +288,14 @@ def test_grammar_questions_have_the_hungarian_letters(window, qtbot):
         w.on_button.click()
     assert w.stack.currentIndex() == 2 and not w.current.english_answer
     assert w.letters.isVisible() and len(w.letters.buttons) == 9
+    assert w.current.started_at is None
     qtbot.keyClicks(w.answer, "h")
+    started = w.current.started_at
+    assert started is not None
     qtbot.mouseClick(w.letters.buttons[0], Qt.MouseButton.LeftButton)          # á
     qtbot.keyClick(w.answer, Qt.Key.Key_O, Qt.KeyboardModifier.AltModifier)    # ó
     assert w.answer.text() == "háó"
+    assert w.current.started_at == started
     w.answer.setText(w.current.accepted[0])
     w._enter()                                         # answered: the letters type nothing
     qtbot.mouseClick(w.letters.buttons[0], Qt.MouseButton.LeftButton)

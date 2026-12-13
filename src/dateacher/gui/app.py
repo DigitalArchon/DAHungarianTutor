@@ -1133,6 +1133,10 @@ class Controller(QObject):
         self._update_tooltip()
         if self.lesson.point:
             self.check_course_advice = True
+        # Also explain after Enter saves a missed answer on the second try.
+        if model == "dont_know" and roles.available(self.cfg.ai, "explainer",
+                                                    ai_keys.peek) is not False:
+            self._explain()
 
     def _course_advice(self) -> None:
         """Everything from the grammar lessons done is learned: say, once, which is next
@@ -1153,10 +1157,6 @@ class Controller(QObject):
         if self.lesson is None or self.window.answered or self.window.waiting:
             return
         self._finish("", "wrong", "dont_know")
-        # The AI's explanation only where it can be had: without a key, the answer alone.
-        if self.window.answered and roles.available(self.cfg.ai, "explainer",
-                                                    ai_keys.peek) is not False:
-            self._explain()
 
     def _explain(self) -> None:
         lesson = self.lesson

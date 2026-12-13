@@ -615,6 +615,28 @@ def test_a_verdict_the_database_was_too_busy_for_is_saved_on_enter(ctl, qtbot, m
         "correct", "self")
 
 
+def test_dont_know_still_explains_after_retrying_a_save(ctl, qtbot, monkeypatch):
+    import sqlite3
+
+    from dateacher.gui import app as app_module
+
+    item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' LIMIT 1").fetchone()[0]
+    ctl._present(lessons.build(ctl.conn, item))
+    explained = []
+    monkeypatch.setattr(ctl, "_explain", lambda: explained.append(ctl.lesson.item_id))
+    monkeypatch.setattr(app_module.roles, "available", lambda *args: True)
+
+    def busy(*args, **kwargs):
+        raise sqlite3.OperationalError("busy")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(lessons, "record", busy)
+        ctl.window.dont_know_button.click()
+        assert ctl.window.waiting == "save" and not explained
+    qtbot.keyClick(ctl.window, Qt.Key.Key_Return)
+    assert ctl.window.answered and explained == [item]
+
+
 def test_no_grader_configured_means_plain_wrong(ctl):
     ctl.cfg.ai.grader = ""
     item = ctl.conn.execute("SELECT id FROM items WHERE direction='hu_en' LIMIT 1").fetchone()[0]

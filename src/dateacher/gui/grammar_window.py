@@ -351,6 +351,7 @@ class GrammarWindow(QWidget):
         # Hungarian letters an English keyboard doesn't have, as in the pop-up lessons:
         # click one, or Alt and the vowel.
         self.letters = LetterBar(self.answer)
+        self.answer.textEdited.connect(self._typing_started)
         self.answer.returnPressed.connect(self._enter)
         self.answer.installEventFilter(self)
         self.result = QLabel(objectName="lessonResult")
@@ -446,6 +447,11 @@ class GrammarWindow(QWidget):
         self.check_button.setText("Check")
         self.stack.setCurrentIndex(PRACTICE)
         self.answer.setFocus()
+
+    def _typing_started(self) -> None:
+        # Reading the rule before typing shouldn't lower the review rating.
+        if self.current is not None and self.current.started_at is None:
+            self.current.started_at = db.now()
 
     def _hint(self) -> None:
         lesson = self.current
