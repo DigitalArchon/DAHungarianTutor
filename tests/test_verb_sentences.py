@@ -24,11 +24,20 @@ def test_new_context_respects_the_form_vocabulary_and_checker(conn, monkeypatch)
     assert "Grammar lessons" in generate()
     in_trouble(conn, f.point)
     monkeypatch.setattr(roles, "key_state", lambda p: True)
+    # The trainer's own verb needs no gloss: it is on the screen with its meaning, and
+    # most of its verbs aren't among a beginner's words.
     p = {"prompt_hu": "Most ___. (tanul)", "base_form": "tanul", "base_gloss": "learn",
          "accepted_answers": ["tanulok"], "full_sentence_hu": "Most tanulok.",
          "prompt_en": "I'm learning now.", "task_en": "Use tanul for I.",
-         "new_words": [{"hu": "tanul", "en": "learn"}], "content_words": ["tanul"]}
+         "new_words": [], "content_words": ["tanul"]}
     calls = []
+    monkeypatch.setattr(verb_sentences, "complete_json", lambda *a, **k: calls.append(1))
+    # Like the other exercises, a sentence waits for nouns and verbs to build it from:
+    # nothing is asked (or paid for) before.
+    assert "0 so far, they start at 5" in generate() and not calls
+    for n, word in enumerate(("ház", "kert", "orvos", "bolt", "város")):
+        conn.execute("INSERT INTO vocab(key, hu, en, pos, known, created_at, updated_at) "
+                     "VALUES(?, ?, 'x', 'noun', 1, 'x', 'x')", (f"k{n}", word))
 
     def writer(model, system, prompt, schema, **options):
         calls.append(prompt)
@@ -47,8 +56,8 @@ def test_new_context_respects_the_form_vocabulary_and_checker(conn, monkeypatch)
     assert not generate().checked
     p["accepted_answers"] = ["tanulok", "tanulsz"]
     assert generate() == verb_sentences.REJECTED
-    p.update(accepted_answers=["tanulok"], prompt_hu="A kertben ___. (tanul)",
-             full_sentence_hu="A kertben tanulok.", content_words=["kert", "tanul"])
+    p.update(accepted_answers=["tanulok"], prompt_hu="A parkban ___. (tanul)",
+             full_sentence_hu="A parkban tanulok.", content_words=["park", "tanul"])
     assert generate() == verb_sentences.REJECTED
     stop.set()
     assert not generate()

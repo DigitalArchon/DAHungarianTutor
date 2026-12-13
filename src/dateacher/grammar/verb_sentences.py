@@ -13,6 +13,7 @@ from .. import config
 from ..ai import roles
 from ..ai.client import complete_json
 from . import course, generator, morph, syllabus, validator
+from .factory import MIN_KNOWN_WORDS
 from .verbs import HU, Form, normalize
 
 REJECTED = "The new sentence didn't pass the checks. Keep practising with the original."
@@ -36,8 +37,15 @@ def write(path: Path, cfg: config.Config, f: Form, difficulties: list[str],
             return "Meet this topic in Grammar lessons first to get extra sentences."
         point = syllabus.point_for_item(conn, item)
         days = cfg.learning.known_vocab_stability_days
+        known = generator.known_nouns_and_verbs(conn, days)
+        if known < MIN_KNOWN_WORDS:
+            # As for the other exercises: with too few words every sentence would fail the
+            # check, and be paid for.
+            return (f"New sentences are written from the nouns and verbs you know: {known} "
+                    f"so far, they start at {MIN_KNOWN_WORDS}.")
         vocab = generator.familiar_vocabulary(conn, known_days=days, top_up=False, learning=False)
-        allowed = generator.known_words(conn, days)
+        # The trainer's own verb is on the screen with its meaning: it counts as known.
+        allowed = generator.known_words(conn, days) | {f.base}
         prefixes_ok = generator.prefixes_allowed(conn, f.point)
         prompt = generator.build_prompt(point, "cloze_verb", vocab, "te", difficulties,
                                         avoid=[f.sentence], person=HU[f.person],

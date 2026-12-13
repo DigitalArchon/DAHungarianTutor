@@ -616,8 +616,10 @@ person. **Practise a verb** lets you find a verb by its Hungarian name.
 
 The built-in questions work offline. For sound, choose a voice in **Settings ›
 Audio**. With an AI key, **New sentence with AI** can put a written question
-in a fresh context once you've met that topic in Grammar lessons. The tutor
-checks the new sentence against the same answer and your familiar words.
+in a fresh context once you've met that topic in Grammar lessons and know five
+nouns and verbs to build it from. The tutor checks the new sentence against
+the same answer and your familiar words; the verb you're practising counts as
+one of them.
 You can cancel or answer the original while you wait. After an answer,
 **Ask a question** lets you discuss it with the tutor. See
 [what goes to the providers](security-and-privacy.md).
