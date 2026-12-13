@@ -448,7 +448,13 @@ A wrong ending on a noun is told what it means: "*Házba* means 'into'; for
 verb or owner's form, you get a note about it too. For example, *számoltak*
 means they counted. For they count, use *számolnak*. The same note comes when
 you type the sentence from hearing it. A verb's ending is never explained as a
-noun's: *számolnak* isn't "for someone". If the form has several possible
+noun's: *számolnak* isn't "for someone". In a sentence about the future, a
+wrong form of *fog* is told that *fog* makes the future with the present-tense
+endings.
+
+Some words can be read two ways: *várnak* is "they wait" and "for the castle",
+*nagyon* is "very" and "on the big one". The tutor explains such a word only
+when it's the word the exercise practises. If the form has several possible
 meanings, or the dictionary can't tell what the word is, the tutor shows the
 right answer and leaves the note out.
 

@@ -23,6 +23,9 @@ _TABLES = {
     "POSS": "possessive_pl_owner",  # includes the three singular owners too
 }
 _PERSON = re.compile(r"(.*)_(SG|PL)_([123])$")
+# The dictionary's name for each ending endings.py explains, by that ending's first form.
+CASES = {"INE": "ban", "ILL": "ba", "ELA": "ból", "SUE": "on", "SBL": "ra", "DEL": "ról",
+         "ADE": "nál", "ALL": "hoz", "ABL": "tól", "INSTR": "val", "DAT": "nak"}
 
 
 def identify(analyses: list[str], base: str, verb: bool) -> Form | None:
@@ -31,7 +34,9 @@ def identify(analyses: list[str], base: str, verb: bool) -> Form | None:
     found = set()
     for analysis in analyses:
         tags = morph.own_tags(analysis).split()
-        if f"st:{base}" not in tags or any(t.startswith(("ds:", "ip:")) for t in tags):
+        # In small letters: a name's dictionary form keeps its capital (st:Budapest).
+        named = {t[3:].casefold() for t in tags if t.startswith("st:")}
+        if base.casefold() not in named or _built(tags):
             continue
         if ("po:vrb" in tags) != verb:
             continue
@@ -56,25 +61,73 @@ def _tags(analysis: str) -> list[str]:
     return morph.own_tags(analysis).split()
 
 
-def has_verb(analyses: list[str]) -> bool:
-    """The word can be read as a verb (számolnak; várnak, which is also 'for the castle')."""
-    return any("po:vrb" in _tags(a) for a in analyses)
+def _stem(tags: list[str]) -> str:
+    """The word's dictionary form, in small letters (a name's is Budapest)."""
+    return next((t[3:].casefold() for t in tags if t.startswith("st:")), "")
 
 
-def has_other(analyses: list[str]) -> bool:
-    """The word can be read as something that isn't a verb: a noun, an adjective."""
-    return any("po:vrb" not in _tags(a) for a in analyses)
+def _built(tags: list[str]) -> bool:
+    """A word built from another (számolható, szépen), not a plain form of it."""
+    return any(t.startswith(("ds:", "ip:")) for t in tags)
 
 
-def verb_stems(analyses: list[str]) -> set[str]:
-    """The verbs the word is a plain form of (számolnak: számol), as identify() takes it:
-    not a word built from one (számolható)."""
-    stems = set()
+def stems(analyses: list[str], verb: bool) -> set[str]:
+    """The verbs the word is a plain form of (számolnak: számol), or with verb=False the
+    other words (kávém: kávé), as identify() takes them: not a word built from one
+    (számolható). In small letters."""
+    found = set()
     for analysis in analyses:
         tags = _tags(analysis)
-        if "po:vrb" in tags and not any(t.startswith(("ds:", "ip:")) for t in tags):
-            stems.update(t[3:] for t in tags if t.startswith("st:"))
-    return stems
+        if ("po:vrb" in tags) == verb and not _built(tags) and _stem(tags):
+            found.add(_stem(tags))
+    return found
+
+
+def cases(analyses: list[str]) -> set[tuple[str, str]]:
+    """(the word it's a form of, its ending as CASES names it) for each way the word is
+    a noun, a name or the like with just one of those endings: parkban is (park, ban),
+    Évának (éva, nak), várnak (vár, nak) beside its verb. Kávémban, with two endings,
+    isn't one."""
+    found = set()
+    for analysis in analyses:
+        tags = _tags(analysis)
+        forms = [t[3:] for t in tags if t.startswith("is:")]
+        if "po:vrb" not in tags and not _built(tags) and len(forms) == 1 \
+                and forms[0] in CASES and _stem(tags):
+            found.add((_stem(tags), CASES[forms[0]]))
+    return found
+
+
+VERB, OWNER = "verb", "owner"
+
+
+def case(ending: str | None) -> str:
+    """What kinds() calls a word with this ending of CASES ("ban"), and no other."""
+    return f"case:{ending}"
+
+
+def kinds(analyses: list[str]) -> set[str]:
+    """Every way the dictionary reads the word, as far as an explanation of its ending
+    goes: VERB, OWNER (a my/your ending: kávém), case("ban") (one of CASES' endings and
+    no other: parkban), "other" (very, nicely, a bare word).
+
+    One kind, and the word can be explained as that: parkban is {case("ban")}, orvosnál
+    {case("nál")} whichever way it's built. More than one, and nothing in the word says
+    which is meant: várnak is 'they wait' and 'for the castle', nagyon 'very' and 'on
+    the big one', szépen 'nicely' and 'on the nice one'. None: not a word it knows."""
+    found = set()
+    for analysis in analyses:
+        tags = _tags(analysis)
+        forms = [t[3:] for t in tags if t.startswith("is:")]
+        if "po:vrb" in tags:
+            found.add(VERB)
+        elif any(f.startswith("POSS") for f in forms):
+            found.add(OWNER)
+        elif len(forms) == 1 and forms[0] in CASES:
+            found.add(case(CASES[forms[0]]))
+        else:
+            found.add("other")
+    return found
 
 
 ANSWER_LIMIT = 0.05     # seconds a lesson waits for the dictionary's answer
@@ -218,10 +271,16 @@ def _askable(*words: str) -> bool:
 def lookup(typed: str, expected: str,
            server: Server | None = None) -> tuple[list[str], list[str]] | None:
     """The analyses of the word typed and of the word expected, or None when the
-    dictionary can't say now (not loaded, no answer at once, not single words)."""
+    dictionary can't say now (not loaded, no answer at once, not single words).
+
+    The expected word is asked as it's written: the dictionary knows a name only with
+    its capital (Budapesten, Évának), and a capital that just starts a sentence does no
+    harm. The word typed gets the same capital, so budapestre is still the name."""
     if not _askable(typed, expected):
         return None
-    answers = (server or _server).check((typed.casefold(), expected.casefold()))
+    if expected[:1].isupper():
+        typed = typed[:1].upper() + typed[1:]
+    answers = (server or _server).check((typed, expected))
     return (answers[0], answers[1]) if answers is not None else None
 
 
@@ -233,6 +292,6 @@ def check(base: str, typed: str, target: str, verb: bool,
     answers = lookup(typed, target, server)
     if answers is None:
         return None
-    a = identify(answers[0], base.casefold(), verb)
-    b = identify(answers[1], base.casefold(), verb)
+    a = identify(answers[0], base, verb)
+    b = identify(answers[1], base, verb)
     return (a, b) if a and b else None

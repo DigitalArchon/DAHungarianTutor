@@ -57,6 +57,10 @@ class Point:
     # What the reminder's forms are, for saying where a wrong ending belongs: "-tak is for
     # they (ők) in the past tense".
     reminder_name: str = ""
+    # A helper verb whose own forms belong to another point's table, and make this
+    # point's forms: fog, with the present-tense endings, makes reminder_name, "the
+    # future". A wrong form of it is explained that way, not as the present tense.
+    reminder_helper: str = ""
 
     @property
     def usable_types(self) -> list[str]:
@@ -94,7 +98,12 @@ def load(path: Path | None = None) -> list[Point]:
             opens_with=[str(x) for x in entry.get("opens_with") or []],
             reminder=_reminder(str(entry["id"]), entry.get("reminder")),
             reminder_name=" ".join(str(entry.get("reminder_name") or "").split()),
+            reminder_helper=str(entry.get("reminder_helper") or "").strip().casefold(),
         ))
+    for p in points:
+        if p.reminder_helper and not p.reminder_name:
+            raise SyllabusError(f"{p.key}: reminder_helper needs a reminder_name, what the "
+                                "helper makes")
     keys = [p.key for p in points]
     if len(set(keys)) != len(keys):
         raise SyllabusError("two grammar points have the same id")
@@ -244,7 +253,8 @@ def sync(conn: sqlite3.Connection, points: list[Point]) -> None:
                 (p.key, p.title, p.order, db.dumps(p.prereqs), p.rule, db.dumps(p.examples),
                  p.pitfalls, db.dumps(p.exercise_types), p.verified_by,
                  db.dumps(p.opens_with),
-                 db.dumps({"name": p.reminder_name, "lines": p.reminder}), stamp))
+                 db.dumps({"name": p.reminder_name, "lines": p.reminder,
+                           "helper": p.reminder_helper}), stamp))
             gid = conn.execute("SELECT id FROM grammar_points WHERE key=?", (p.key,)).fetchone()[0]
             conn.execute("INSERT OR IGNORE INTO items(kind, ref_id, direction) "
                          "VALUES('grammar', ?, '')", (gid,))

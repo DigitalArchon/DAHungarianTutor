@@ -38,6 +38,13 @@ def _split(word: str) -> tuple[str, str, tuple[str, ...], str] | None:
     return None
 
 
+def ending(word: str) -> str | None:
+    """The ending the word is read as having, by its first form: "ban" for házban and
+    for kertben; None for a word with none of ENDINGS."""
+    parts = _split(word)
+    return parts[2][0] if parts else None
+
+
 def _same_stem(a: str, b: str) -> bool:
     """Stems that are one word's: the same, or a final a/e lengthened (iskola/iskolá)."""
     long = str.maketrans("áé", "ae")
@@ -65,7 +72,8 @@ def feedback(answer: str, expected: str) -> str:
     """One line on the ending: "Házba means 'into' (-ba/-be); for 'in', it's házban
     (-ban/-ben).", for the first word of the answer whose ending differs from the right
     answer's on the same word; "" if there's none. It reads every ending as a noun's:
-    the caller makes sure the word isn't a verb (lessons.ending_note)."""
+    the caller makes sure the word is one (lessons.ending_note), not a verb (várnak) or
+    another word that only ends the same way (nagyon, very)."""
     pair = mismatch(answer, expected)
     if pair is None:
         return ""

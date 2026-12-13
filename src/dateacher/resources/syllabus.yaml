@@ -1670,6 +1670,8 @@
     Esni fog. To make the -ni form of esik (it rains), drop -ik and add -ni.
     With a definite object (the book, it), fog takes the 'the' forms:
     Meg fogom csinálni.
+  reminder_name: "the future"
+  reminder_helper: "fog"
   examples:
     - hu: "Holnap indulok."
       en: "I'll leave tomorrow."

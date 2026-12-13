@@ -60,6 +60,9 @@ class Lesson:
     exercise_id: int | None = None
     exercise_type: str = ""
     base_form: str = ""         # a cloze's dictionary form: typing just the ending works
+    # The same for a gap's sentence when it's heard and typed whole: the word the
+    # exercise is about, though nothing marks it in the answer.
+    practises: str = ""
     hint_text: str = ""         # the exercise's own hint, shown on the first Tab
     ai_task: str = ""           # for the AI grader; empty: exact answers only
     # Graded by the AI even with ai.grade = "translations": a translation, or an answer
@@ -478,7 +481,8 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
             tag=f"listening · {title}", accepted=[full] if full else list(p["accepted_answers"]),
             english_answer=False, hu=full, en=meaning,
             explanation=f"{full} = {meaning}" if meaning else full, more=more,
-            exercise_id=exercise_id, exercise_type=e["type"], audio=audio)
+            exercise_id=exercise_id, exercise_type=e["type"], audio=audio,
+            practises=base if e["type"] in ("cloze_suffix", "cloze_verb") else "")
     return Lesson(
         item_id=item_id, vocab_id=None, mode="grammar", prompt=prompt, audio=audio,
         instruction=instruction.strip(), tag=f"grammar · {title}",
@@ -578,13 +582,18 @@ def form_note(conn: sqlite3.Connection, lesson: Lesson, typed: str) -> str:
     checked = feedback.check(lesson.base_form, typed, lesson.answer_first, verb)
     if not checked:
         return ""
-    return _say_form(conn, lesson.base_form, typed, lesson.answer_first, checked)
+    return _say_form(conn, lesson.base_form, typed, lesson.answer_first, checked, key)
 
 
 def _say_form(conn: sqlite3.Connection, base: str, word: str, answer: str,
-              checked: tuple[feedback.Form, feedback.Form]) -> str:
+              checked: tuple[feedback.Form, feedback.Form], point: str = "") -> str:
     """The note for `word` typed where `answer` was right, both forms of `base` that the
-    dictionary has identified (feedback.identify): each form's line in the tables."""
+    dictionary has identified (feedback.identify): each form's line in the tables.
+
+    `point` is the lesson's. A helper verb's forms are another point's (fogom is in the
+    present tense's table), but in its own point they make something else: "Fog makes
+    the future with the endings of the present tense with 'the': fogom." Anywhere else
+    it isn't known which fog it is (will, or hold), so no tense is named."""
     tables = _tables(conn)
     (where, given), (target, wanted) = checked
     if where not in tables or target not in tables or where == target and given == wanted:
@@ -606,6 +615,15 @@ def _say_form(conn: sqlite3.Connection, base: str, word: str, answer: str,
     # Who the answer is for, unless that's two forms spelled alike (várnék).
     mine = _label(forms[wanted]) if len(expected) == 1 else ""
     if other and other != name and name:
+        helps = _helpers(conn).get(base.casefold())
+        if helps:
+            its_point, makes = helps
+            if its_point != point:
+                return ""
+            return note + (f" {base[:1].upper()}{base[1:]} makes {makes} with the endings "
+                           f"of {name}"
+                           + (f", for {mine}" if mine and mine != _label(line) else "")
+                           + f": {answer}.")
         return note + (f" Here it's {name}"
                        + (f", for {mine}" if mine and mine != _label(line) else "")
                        + f": {answer}.")
@@ -622,6 +640,17 @@ def _tables(conn: sqlite3.Connection) -> dict[str, tuple[str, list[dict]]]:
         if forms:
             tables[row["key"]] = (name, forms)
     return tables
+
+
+def _helpers(conn: sqlite3.Connection) -> dict[str, tuple[str, str]]:
+    """The helper verbs (reminder_helper in the syllabus): {fog: (its point's key, what
+    it makes: "the future")}."""
+    helpers = {}
+    for row in conn.execute("SELECT key, reminder FROM grammar_points WHERE in_syllabus=1"):
+        value = json.loads(row["reminder"] or "[]")
+        if isinstance(value, dict) and value.get("helper") and value.get("name"):
+            helpers[str(value["helper"])] = (row["key"], str(value["name"]))
+    return helpers
 
 
 def _point_kind(conn: sqlite3.Connection, key: str) -> str:
@@ -1068,11 +1097,17 @@ def ending_note(lesson: Lesson, answer: str, conn: sqlite3.Connection | None = N
 
 def _sentence_note(conn: sqlite3.Connection | None, lesson: Lesson, typed: str) -> str:
     """A whole answer against the right one: the one word that differs, or the first
-    whose ending does, taken as the dictionary reads it. A verb is told its form from
-    the tables of endings, as in the written exercise; anything else what its ending
-    says. A word that can be either (várnak: they wait, for the castle) goes by the
-    lesson's grammar point. Nothing is said when the dictionary can't be asked: the
-    ending alone doesn't tell a verb from a noun."""
+    whose ending does, explained only as the dictionary reads both words.
+
+    A verb is told its form from the tables of endings, as in the written exercise, and
+    so is a word with an owner's ending (kávéd for kávém). A noun or a name is told what
+    its ending says when the dictionary finds those two endings on the same word.
+
+    Some words can be read more than one way: várnak is 'they wait' and 'for the
+    castle', nagyon 'very' and 'on the big one'. The lesson's grammar point settles it
+    only for the word the exercise practises (the gap's, in a sentence heard); for any
+    other, nothing is said: a lesson on -ban/-ben has verbs in its sentences too. Nor
+    is anything said when the dictionary can't be asked."""
     from . import endings
     expected = lesson.accepted[0]
     pair = _odd_word(typed, expected) or endings.mismatch(typed, expected)
@@ -1083,18 +1118,27 @@ def _sentence_note(conn: sqlite3.Connection | None, lesson: Lesson, typed: str) 
     if looked is None:
         return ""
     given, wanted = looked
-    verb, other = feedback.has_verb(wanted), feedback.has_other(wanted)
-    if verb and other:
-        kind = _point_kind(conn, lesson.point) if conn is not None and lesson.point else ""
-        verb, other = kind == "verb", kind == "noun"
-    if not verb:
-        return endings.feedback(mine, theirs) if other else ""
-    if conn is None:
-        return ""
-    for base in sorted(feedback.verb_stems(wanted) & feedback.verb_stems(given)):
-        forms = feedback.identify(given, base, True), feedback.identify(wanted, base, True)
-        if forms[0] and forms[1]:
-            return _say_form(conn, base, mine, theirs, forms)
+    read = feedback.kinds(wanted)
+    target = (lesson.base_form or lesson.practises).strip().casefold()
+    kind = _point_kind(conn, lesson.point) if conn is not None and lesson.point else ""
+
+    def reads_as(base: str, what: str) -> bool:
+        """The expected word is `what` and nothing else, or it's the practised word and
+        the point practises that kind of word."""
+        return read == {what} or (
+            base == target and kind == ("verb" if what == feedback.VERB else "noun"))
+
+    if conn is not None:
+        for verb, what in ((True, feedback.VERB), (False, feedback.OWNER)):
+            for base in sorted(feedback.stems(wanted, verb) & feedback.stems(given, verb)):
+                forms = (feedback.identify(given, base, verb),
+                         feedback.identify(wanted, base, verb))
+                if reads_as(base, what) and forms[0] and forms[1]:
+                    return _say_form(conn, base, mine, theirs, forms, lesson.point)
+    had = {base for base, e in feedback.cases(given) if e == endings.ending(mine)}
+    has = {base for base, e in feedback.cases(wanted) if e == endings.ending(theirs)}
+    if any(reads_as(base, feedback.case(endings.ending(theirs))) for base in had & has):
+        return endings.feedback(mine, theirs)
     return ""
 
 

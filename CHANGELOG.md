@@ -24,10 +24,17 @@ What each version of DAHungarianTutor brought, newest first.
 - A verb's ending is no longer explained as a noun's. *Számolnál* typed for
   *számolnak* was told it "means 'at (someone's)'", in dictation and for verbs
   such as the future's *fognak*; earlier versions said it of every verb. A
-  dictation now gets the same note as the written exercise, and when the
-  dictionary can't tell what a word is, the note is left out.
-- The dictionary stays loaded while a question is open, and is let go five
-  minutes after the last one, giving back about 16 MB. The next lesson loads
+  dictation now gets the same note as the written exercise, for a verb and
+  for an owner's ending (*kávéd* for *kávém*).
+- An ending is explained only when the dictionary reads the word that way.
+  *Nagyra* typed for *nagyon* (very) is no longer told it "means 'onto'". A
+  word that can be read two ways, such as *várnak* (they wait, or for the
+  castle), is explained only where it's the word the exercise practises.
+  When the dictionary can't tell what a word is, the note is left out.
+- A wrong form of *fog* in a sentence about the future is told that *fog*
+  makes the future with the present-tense endings.
+- The dictionary stays loaded while a question is on the screen, and is let
+  go five minutes after the last one, giving back about 16 MB. The next lesson loads
   it again in a tenth of a second.
 
 ## 1.0.0b3 (third public beta, with a Windows preview)

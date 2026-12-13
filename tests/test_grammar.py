@@ -962,8 +962,21 @@ def test_a_question_left_open_is_still_explained(conn, tmp_path, monkeypatch):
     assert server.released.wait(10)
 
 
+def heard(conn, lesson):
+    """The exercise as a dictation: its sentence heard and typed whole."""
+    conn.execute("UPDATE items SET fsrs_state='{}' WHERE id=?", (lesson.item_id,))
+    conn.execute("UPDATE exercises SET audio_hash='clip.wav' WHERE id=?", (lesson.exercise_id,))
+    dictation = lessons.build(conn, lesson.item_id, exercise_id=lesson.exercise_id, listen=True)
+    assert dictation.mode == "listen"
+    return dictation
+
+
+WOULD_WAIT = ("Várnál: -nál is for you (te) in the 'would' forms. Here it's the present "
+              "tense, for they (ők): várnak.")
 WOULD_COUNT = ("Számolnál: -nál is for you (te) in the 'would' forms. Here it's the present "
                "tense, for they (ők): számolnak.")
+WOULD_WILL = ("Fognál: -nál is for you (te) in the 'would' forms. Fog makes the future with "
+              "the endings of the present tense, for they (ők): fognak.")
 INTO_THE_HOSPITAL = "Kórházba means 'into' (-ba/-be); for 'in', it's kórházban (-ban/-ben)."
 
 
@@ -978,9 +991,7 @@ def test_a_verbs_ending_is_never_explained_as_a_nouns(conn, tmp_path):
     assert lessons.ending_note(count, "számolnál", conn) == WOULD_COUNT
     # A verb point with no table of its own: still a verb, named from the other tables.
     will = card(conn, "future", present("fognak", "fog", "Ők ___ jönni."))
-    assert lessons.ending_note(will, "fognál", conn) == (
-        "Fognál: -nál is for you (te) in the 'would' forms. Here it's the present tense, "
-        "for they (ők): fognak.")
+    assert lessons.ending_note(will, "fognál", conn) == WOULD_WILL
     # A copy of the syllabus without the tables: nothing, never a noun's ending.
     conn.execute("UPDATE grammar_points SET reminder='[]'")
     for lesson, typed in ((count, "számolnál"), (count, "A gyerekek számolnál."),
@@ -1001,36 +1012,178 @@ def test_dictation_explains_a_verb_as_the_written_exercise_does(conn, tmp_path, 
     """The same sentence heard and typed gave the noun's note, with the shipped
     syllabus: the dictation knew nothing of the word. It asks the dictionary now."""
     seed(conn, tmp_path)
-
-    def heard(lesson):
-        conn.execute("UPDATE items SET fsrs_state='{}' WHERE id=?", (lesson.item_id,))
-        conn.execute("UPDATE exercises SET audio_hash='clip.wav' WHERE id=?",
-                     (lesson.exercise_id,))
-        dictation = lessons.build(conn, lesson.item_id, exercise_id=lesson.exercise_id,
-                                  listen=True)
-        assert dictation.mode == "listen" and dictation.point == "present_indefinite"
-        return dictation
-
     count = card(conn, "present_indefinite", present("számolnak", "számol", "A gyerekek ___."))
     assert lessons.ending_note(count, "számolnál", conn) == WOULD_COUNT
-    dictation = heard(count)
+    dictation = heard(conn, count)
+    assert dictation.point == "present_indefinite"
     assert lessons.ending_note(dictation, "A gyerekek számolnál.", conn) == WOULD_COUNT
-    # várnak is also 'for the castle': the lesson's point says it's the verb. With no
-    # point to go by, nothing is said.
-    wait = heard(card(conn, "present_indefinite", present("várnak", "vár", "Ők is ___.")))
-    assert lessons.ending_note(wait, "Ők is várnál.", conn) == (
-        "Várnál: -nál is for you (te) in the 'would' forms. Here it's the present tense, "
-        "for they (ők): várnak.")
+    # várnak is also 'for the castle': it's the word the exercise practises, so the
+    # lesson's point says it's the verb. With no point to go by, nothing is said.
+    wait = heard(conn, card(conn, "present_indefinite",
+                            present("várnak", "vár", "Ők is ___.")))
+    assert wait.practises == "vár"
+    assert lessons.ending_note(wait, "Ők is várnál.", conn) == WOULD_WAIT
     assert lessons.ending_note(replace(wait, point=""), "Ők is várnál.", conn) == ""
     # A noun in a dictation is still told what its ending says.
-    park = heard(card(conn, "present_indefinite",
-                      present("számolnak", "számol", "A gyerekek a parkban ___.")))
+    park = heard(conn, card(conn, "present_indefinite",
+                            present("számolnak", "számol", "A gyerekek a parkban ___.")))
     into = "Parkba means 'into' (-ba/-be); for 'in', it's parkban (-ban/-ben)."
     assert lessons.ending_note(park, "A gyerekek a parkba számolnak.", conn) == into
     # No dictionary to tell a verb from a noun: nothing, in either case.
     monkeypatch.setattr(lessons.feedback, "lookup", lambda *args, **kwargs: None)
     assert lessons.ending_note(dictation, "A gyerekek számolnál.", conn) == ""
     assert lessons.ending_note(park, "A gyerekek a parkba számolnak.", conn) == ""
+
+
+@needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
+def test_a_word_read_two_ways_is_explained_only_where_the_exercise_practises_it(conn, tmp_path):
+    """A parkban várnál for A parkban várnak, in a lesson on -ban/-ben, was told "Várnál
+    means 'at (someone's)' ... for 'to, for (someone)', it's várnak": the lesson teaches
+    a noun's endings, so the word was taken for a noun. Várnak is 'they wait' and 'for
+    the castle'; the lesson's point settles that only for the word it practises."""
+    seed(conn, tmp_path)
+    in_the_park = heard(conn, card(conn, "case_inessive",
+                                   present("parkban", "park", "A ___ várnak.")))
+    assert in_the_park.practises == "park" and in_the_park.point == "case_inessive"
+    assert lessons.ending_note(in_the_park, "A parkban várnál.", conn) == ""
+    # Its own word is still explained, and so is the verb where the verb is practised.
+    assert lessons.ending_note(in_the_park, "A parkba várnak.", conn) == (
+        "Parkba means 'into' (-ba/-be); for 'in', it's parkban (-ban/-ben).")
+    waiting = heard(conn, card(conn, "present_indefinite",
+                               present("várnak", "vár", "A parkban ___.")))
+    assert lessons.ending_note(waiting, "A parkban várnál.", conn) == WOULD_WAIT
+    # A verb lesson's sentence that practises another word says nothing of várnak either,
+    # and a castle is a noun where the castle is practised.
+    count = heard(conn, card(conn, "present_indefinite",
+                             present("számolnak", "számol", "Ők ___ és várnak.")))
+    assert lessons.ending_note(count, "Ők számolnak és várnál.", conn) == ""
+    castle = heard(conn, card(conn, "case_inessive", present("várnak", "vár", "A ___ adom.")))
+    assert lessons.ending_note(castle, "A várnál adom.", conn) == (
+        "Várnál means 'at (someone's)' (-nál/-nél); for 'to, for (someone)', it's várnak "
+        "(-nak/-nek).")
+
+
+@needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
+def test_a_word_that_only_ends_like_a_nouns_ending_gets_no_note(conn, tmp_path):
+    """Nagyra for nagyon in Péter kertje nagyon szép was told "Nagyra means 'onto' ...
+    for 'on', it's nagyon": nagyon is 'very' there. A noun's note needs the dictionary
+    to read both words as one word with those two endings, and no other way."""
+    seed(conn, tmp_path)
+    garden = heard(conn, card(conn, "possessive_sg",
+                              present("kertje", "kert", "Péter ___ nagyon szép.")))
+    assert lessons.ending_note(garden, "Péter kertje nagyra szép.", conn) == ""
+    # Szépen is 'nicely' before it's 'on the nice one'.
+    nicely = heard(conn, card(conn, "present_indefinite",
+                              present("beszélsz", "beszél", "Szépen ___ magyarul.")))
+    assert lessons.ending_note(nicely, "Szépre beszélsz magyarul.", conn) == ""
+    # Not a word at all, as far as the dictionary knows: nothing either.
+    assert lessons.ending_note(nicely, "Szépen beszélsz magyarulban.", conn) == ""
+
+
+@needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
+@pytest.mark.parametrize("sentence, typed, note", [
+    ("Budapesten lakom.", "Budapestre lakom.",
+     "Budapestre means 'onto' (-ra/-re); for 'on', it's Budapesten (-on/-en/-ön/-n)."),
+    ("Évának adom.", "Évánál adom.",
+     "Évánál means 'at (someone's)' (-nál/-nél); for 'to, for (someone)', it's Évának "
+     "(-nak/-nek)."),
+    ("Ez Annának jó.", "Ez annánál jó.",              # typed without its capital
+     "Annánál means 'at (someone's)' (-nál/-nél); for 'to, for (someone)', it's Annának "
+     "(-nak/-nek)."),
+    ("Ott vagyok Péternél.", "Ott vagyok Péternek.",
+     "Péternek means 'to, for (someone)' (-nak/-nek); for 'at (someone's)', it's Péternél "
+     "(-nál/-nél)."),
+    ("Holnap Bécsbe megyek.", "Holnap Bécsben megyek.",
+     "Bécsben means 'in' (-ban/-ben); for 'into', it's Bécsbe (-ba/-be)."),
+    ("Kórházban dolgozik.", "kórházba dolgozik.",     # a capital that only starts a sentence
+     "Kórházba means 'into' (-ba/-be); for 'in', it's Kórházban (-ban/-ben)."),
+])
+def test_a_names_ending_is_explained_in_a_dictation(conn, tmp_path, sentence, typed, note):
+    """Budapestre for Budapesten got no note: the words were asked in small letters, and
+    the dictionary knows a name only with its capital."""
+    seed(conn, tmp_path)
+    lesson = heard(conn, card(conn, "present_indefinite",
+                              present("számolnak", "számol", "A gyerekek ___.")))
+    lesson = replace(lesson, accepted=[sentence])
+    assert lessons.ending_note(lesson, typed, conn) == note
+
+
+@needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
+def test_dictation_explains_an_owners_ending_as_the_written_exercise_does(conn, tmp_path):
+    """Kávéd for kávém was explained in the written exercise and not when the sentence
+    was heard: only a verb's form was looked for in a whole answer."""
+    seed(conn, tmp_path)
+    yours = "Kávéd: -d is for your (te). For my: kávém."
+    coffee = card(conn, "possessive_sg", present("kávém", "kávé", "Ez az én ___."))
+    assert lessons.ending_note(coffee, "kávéd", conn) == yours
+    assert lessons.ending_note(heard(conn, coffee), "Ez az én kávéd.", conn) == yours
+    shoe = card(conn, "possessive_sg", present("cipőd", "cipő", "Hol van a ___?"))
+    mine = lessons.ending_note(shoe, "cipőm", conn)
+    assert mine.startswith("Cipőm: -m is for my") and mine.endswith(": cipőd.")
+    assert lessons.ending_note(heard(conn, shoe), "Hol van a cipőm?", conn) == mine
+
+
+@needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
+def test_the_futures_helper_isnt_called_the_present_tense(conn, tmp_path):
+    """Fognám for fogom in Meg fogom kérdezni (I'll ask him) was told "Here it's the
+    present tense with 'the': fogom", in a sentence about the future. Fog's forms are
+    the present tense's, and what they make is the future: the note says both."""
+    seed(conn, tmp_path)
+    ask = card(conn, "future", present("fogom", "fog", "Meg ___ kérdezni."))
+    will = ("Fognám: -nám is for I (én) in the 'would' forms. Fog makes the future with "
+            "the endings of the present tense with 'the': fogom.")
+    assert lessons.ending_note(ask, "fognám", conn) == will
+    assert lessons.ending_note(heard(conn, ask), "Meg fognám kérdezni.", conn) == will
+    assert lessons.ending_note(ask, "fogok", conn) == (
+        "Fogok: -ok is for I (én) in the present tense. Fog makes the future with the "
+        "endings of the present tense with 'the': fogom.")
+    # The future said with the present (Holnap indulok) is the present tense, as taught.
+    leave = card(conn, "future", present("indulok", "indul", "Holnap ___."))
+    assert lessons.ending_note(leave, "indulnék", conn).endswith(
+        "Here it's the present tense: indulok.")
+    # In another lesson's sentence fog may be 'hold' as well as 'will': no tense is named.
+    other = heard(conn, card(conn, "present_indefinite",
+                             present("számolok", "számol", "Én ___, és meg fogom kérdezni.")))
+    assert lessons.ending_note(other, "Én számolok, és meg fognám kérdezni.", conn) == ""
+    # The shipped syllabus names the helper, and only with what it makes.
+    future = next(p for p in syllabus.load() if p.key == "future")
+    assert (future.reminder_helper, future.reminder_name) == ("fog", "the future")
+
+
+def test_a_helper_needs_what_it_makes(tmp_path):
+    path = tmp_path / "syllabus.yaml"
+    path.write_text("- id: future\n  rule: fog and the -ni form\n  reminder_helper: fog\n",
+                    "utf-8")
+    with pytest.raises(syllabus.SyllabusError, match="reminder_helper needs a reminder_name"):
+        syllabus.load(path)
+
+
+def test_every_ending_explained_has_its_name_in_the_dictionary():
+    """The dictionary's name for each of the endings the notes explain (feedback.CASES)
+    is that ending's first form in endings.ENDINGS: neither list has one the other lacks."""
+    from dateacher import endings
+    from dateacher.grammar import feedback
+    assert sorted(feedback.CASES.values()) == sorted(forms[0] for forms, _ in endings.ENDINGS)
+    assert endings.ending("kertben") == "ban" and endings.ending("Évának") == "nak"
+    assert endings.ending("kert") is None
+
+
+@needs_hunspell
+@pytest.mark.parametrize("word, read", [
+    ("parkban", {"case:ban"}), ("Budapesten", {"case:on"}), ("számolnak", {"verb"}),
+    ("kávém", {"owner"}), ("orvosnál", {"case:nál"}), ("betegnek", {"case:nak"}),
+    ("várnak", {"verb", "case:nak"}), ("nagyon", {"other", "case:on"}),
+    ("szépen", {"other", "case:on"}), ("magyarul", {"other"}), ("budapesten", set()),
+])
+def test_the_ways_the_dictionary_reads_a_word(word, read):
+    """One way, and its ending can be explained; two, and nothing in the word says which."""
+    from dateacher.grammar import feedback
+    assert feedback.kinds(morph.checker().analyze(word)) == read
 
 
 def test_a_missing_dictionary_never_guesses_the_form(conn, tmp_path, monkeypatch):
