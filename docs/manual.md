@@ -467,7 +467,7 @@ haven't been checked by a Hungarian speaker yet.
 
 ## Grammar exercises
 
-![A grammar question in the lesson window, A ___ vagyok., answered házban and marked Correct](screenshots/lesson-grammar-answered.png)
+![A grammar question in the lesson window, A ___ vagyok., answered boltban and marked Correct](screenshots/lesson-grammar-answered.png)
 
 The grammar questions in your lessons follow a 30-point syllabus
 ([syllabus.yaml](../src/dateacher/resources/syllabus.yaml)), drafted by Claude
