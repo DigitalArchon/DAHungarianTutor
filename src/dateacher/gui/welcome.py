@@ -85,11 +85,12 @@ class Welcome(QDialog):
         body.addLayout(header)
         if tray:
             controls = ("Left-click the tray icon to start a lesson.\n"
-                        "Right-click it to open the menu for advanced lessons, verb practice "
-                        "and Settings.")
+                        "Right-click it for targeted practice (grammar, verb endings, "
+                        "conversations) and Settings.")
         else:
             controls = ("Choose Lesson now in the main window to start a lesson.\n"
-                        "Open its menu for advanced lessons, verb practice and Settings.")
+                        "Open its menu for targeted practice (grammar, verb endings, "
+                        "conversations) and Settings.")
         self.overview = QLabel(
             f"{controls}\n"
             "Words, listening, grammar lessons and the café conversation work without AI.",

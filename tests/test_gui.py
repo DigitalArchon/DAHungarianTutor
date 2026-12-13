@@ -2098,8 +2098,8 @@ def test_welcome_explains_both_tray_clicks_and_what_works_without_a_key(ctl):
     w = ctl.welcome
     left, right, offline = w.overview.text().splitlines()
     assert "Left-click the tray icon to start a lesson" in left
-    assert "Right-click it to open the menu" in right
-    assert "advanced lessons" in right and "Settings" in right
+    assert "Right-click it for targeted practice (grammar, verb endings" in right
+    assert "Settings" in right
     assert "without AI" in offline
     assert "grammar lessons" in offline and "café conversation" in offline
     assert any("API key" in label.text() and "charges" in label.text()
@@ -2245,3 +2245,13 @@ def test_muting_the_letter_names_is_remembered(ctl):
     ctl.alphabet_window.mute_button.click()
     assert db.get_state(ctl.conn, "alphabet_muted") == "0"
     ctl.alphabet_window.close()
+
+
+def test_the_welcome_fits_its_window_without_scrolling(ctl, qtbot):
+    """A longer line about the menu pushed its last sentence under the window's edge."""
+    ctl.show_welcome()
+    w = ctl.welcome
+    qtbot.waitExposed(w)
+    qtbot.wait(50)
+    assert not w.pages.currentWidget().verticalScrollBar().isVisible()
+    w.close()
