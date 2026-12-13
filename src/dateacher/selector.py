@@ -5,7 +5,7 @@
 Debt comes first, in the controller. Then each lesson draws grammar (about
 grammar_ratio of the time) or vocabulary to go first:
   grammar first: an overdue point (drills for forms missed before first), else a new
-     point, else a point practised ahead of its time (with a new exercise each time,
+     point, else a point practised ahead of its time (unfinished questions first,
      at most early_grammar_per_day times a day each); failing all three, as below.
   vocabulary first, in order:
      1. an overdue item: a word, else grammar (one of the most overdue, at random)
@@ -17,8 +17,7 @@ gate, and words_per_point words met (nouns, verbs and adjectives, not set phrase
 each point open, itself included: grammar comes in words the learner knows (design §1),
 so someone starting from nothing meets words first, and grammar's share grows with them.
 Grammar is only chosen when a checked exercise is ready for it, and never a point marked
-Known. Once the grammar course is started (grammar/course.py), a new point of the course
-opens only from a lesson done. Words marked
+Known. The course's points start in their lessons (grammar/course.py). Words marked
 Known are never chosen, nor words flagged and not yet decided on in the review
 list, nor the item just shown, nor (unless nothing else is left) the other side of what
 was just reviewed: a word's other direction, a sentence's dictation, which would be
@@ -64,6 +63,7 @@ class Choice:
     kind: str = "vocab"
     exercise_id: int | None = None
     notes: list[str] = field(default_factory=list)
+    needs_recall: bool = False
 
 
 # An exercise made of phrases (a reply card, a polite-or-informal situation) is usable once
@@ -74,11 +74,12 @@ class Choice:
 _MET = ("EXISTS (SELECT 1 FROM study_vocab v WHERE v.key={} AND (v.known=1 OR EXISTS (SELECT 1 "
         "FROM items vi WHERE vi.kind='vocab' AND vi.ref_id=v.id AND "
         "vi.fsrs_state IS NOT NULL)))")
-USABLE = ("e.status='ready' AND json_type(e.payload, '$.waits_for') IS NULL "
-          "AND NOT EXISTS (SELECT 1 FROM json_each(e.payload, '$.needs') n "
-          f"WHERE NOT {_MET.format('n.value')}) AND (coalesce(json_array_length(e.payload, "
-          "'$.needs_any'), 0) = 0 OR EXISTS (SELECT 1 FROM json_each(e.payload, "
-          f"'$.needs_any') n WHERE {_MET.format('n.value')}))")
+_WORDS_READY = ("json_type(e.payload, '$.waits_for') IS NULL "
+                "AND NOT EXISTS (SELECT 1 FROM json_each(e.payload, '$.needs') n "
+                f"WHERE NOT {_MET.format('n.value')}) AND (coalesce(json_array_length(e.payload, "
+                "'$.needs_any'), 0) = 0 OR EXISTS (SELECT 1 FROM json_each(e.payload, "
+                f"'$.needs_any') n WHERE {_MET.format('n.value')}))")
+USABLE = f"e.status='ready' AND {_WORDS_READY}"
 
 # A word flagged as wrong waits for the review list's decision, like a flagged exercise.
 _VOCAB = ("FROM items i JOIN study_vocab v ON v.id = i.ref_id "
@@ -142,9 +143,26 @@ EXERCISE_ORDER = ("ORDER BY (used_at IS NULL), (generator_model != 'syllabus'), 
 
 def ready_exercise(conn: sqlite3.Connection, item_id: int) -> int | None:
     """The point's next exercise: ready, and made of phrases met if it's made of any."""
+    return _pick_exercise(conn, item_id)[0]
+
+
+def _pick_exercise(conn: sqlite3.Connection, item_id: int) -> tuple[int | None, bool]:
+    """Prefer outstanding questions of the selected point. A correct answer with
+    help can already be 'used', even on profiles from before lesson tracking.
+    Keep the usual retries and new examples ahead of revisiting those answers."""
+    from .grammar import course
+    left = course.remaining_for_review(conn, item_id)
+    if left:
+        marks = ",".join("?" * len(left))
+        row = conn.execute(
+            f"SELECT e.id FROM exercises e WHERE e.id IN ({marks}) AND {_WORDS_READY} "
+            "ORDER BY (status='used'), (used_at IS NULL), used_at, "
+            "json_extract(payload, '$.position'), id LIMIT 1", left).fetchone()
+        if row:
+            return row[0], True
     row = conn.execute(f"SELECT e.id FROM exercises e WHERE e.item_id=? AND {USABLE} "
                        f"{EXERCISE_ORDER} LIMIT 1", (item_id,)).fetchone()
-    return row[0] if row else None
+    return (row[0] if row else None), False
 
 
 def can_resume(conn: sqlite3.Connection, item_id: int, kind: str) -> bool:
@@ -383,7 +401,7 @@ def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
             choice = step(kind)
             if choice:
                 if choice.kind == "grammar":
-                    choice.exercise_id = ready_exercise(conn, choice.item_id)
+                    choice.exercise_id, choice.needs_recall = _pick_exercise(conn, choice.item_id)
                 return choice
     return None
 

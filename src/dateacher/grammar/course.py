@@ -205,6 +205,19 @@ def missed(conn: sqlite3.Connection, lesson: Lesson) -> list[tuple[int, int]]:
     return [q for q in asked if q[1] not in right]
 
 
+def remaining_for_review(conn: sqlite3.Connection, item_id: int) -> list[int]:
+    """Outstanding questions for a point the learner has already met."""
+    point = conn.execute(
+        "SELECT g.key FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE i.id=? "
+        "AND i.kind='grammar' AND i.fsrs_state IS NOT NULL AND g.known=0", (item_id,)).fetchone()
+    if not point:
+        return []
+    lesson = next((lesson for lesson in load() if point[0] in lesson.points), None)
+    if not lesson or lesson.key in done(conn):
+        return []
+    return [eid for item, eid in missed(conn, lesson) if item == item_id]
+
+
 def update_done(conn: sqlite3.Connection, lessons: list[Lesson]) -> list[str]:
     """Lessons whose every question has now been answered right without help join the lessons done,
     and stay there (a question added to one later doesn't undo it). Returns their keys."""

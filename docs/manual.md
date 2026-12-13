@@ -409,8 +409,9 @@ fresh; the remaining questions follow the last page. The lessons work offline.
   Known brings back any questions on that point you still need to answer
   independently. An answer with a hint, or with the
   endings or a later page shown beside the question, is practice and doesn't
-  count. Choose **Remaining questions** to try again now. A right answer in
-  your usual lessons counts too.
+  count. Choose **Remaining questions** to try again now. When a point next
+  comes up in your usual lessons, the tutor asks its remaining questions in
+  writing first. A right answer on your own there counts too.
 - When it's time for the next lesson, a card among your usual lessons says so,
   with a button that opens it. It comes once a day at most, when you've met
   enough words for more grammar and have recalled what the lesson builds on.
@@ -456,9 +457,9 @@ offers it, you can type just the letters you add to the word given. **Tab** give
 about the rule. Press it again to reveal the ending one letter at a time.
 After you answer, the tutor fills in the blank and explains the choice.
 
-After a miss, the tutor shows a reminder when the question returns or when
-you try the next question on that point. A separate drill for a form you've
-missed repeatedly also starts with help. Once you get it right the reminder
+After a miss, the tutor shows a reminder when that same question returns.
+A separate drill for a form you've missed repeatedly also starts with help.
+Once you get it right the reminder
 goes away. An answer with a reminder or a Tab hint counts as practice.
 You need a correct answer on your own to unlock the next point automatically.
 

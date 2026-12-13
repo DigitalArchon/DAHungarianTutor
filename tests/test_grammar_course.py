@@ -150,6 +150,44 @@ def test_a_lesson_is_done_when_every_question_has_been_answered_right(synced):
     assert selector.lesson_due(synced, tomorrow, mix).lesson == second
 
 
+@pytest.mark.parametrize("extra", [False, True])
+def test_review_targets_the_last_hinted_question_even_with_extra_exercises(synced, extra):
+    first = course.load()[0]
+    questions = course.practice(synced, first)
+    item, last = questions[-1]
+    for pair in questions[:-1]:
+        _unaided(synced, *pair)
+    if extra:
+        synced.execute("INSERT INTO exercises(item_id, type, payload, status, generator_model, "
+                       "created_at) VALUES(?, 'translation', '{}', 'ready', 'external', 'x')",
+                       (item,))
+    _answer(synced, item, last, hints=1)
+    assert course.missed(synced, first) == [(item, last)]
+    assert selector.ready_exercise(synced, item) == last
+    mix = selector.Mix(grammar_ratio=1.0, new_grammar_per_day=0)
+    choice = selector.next_item(synced, db.now() + timedelta(days=1), mix)
+    assert choice.exercise_id == last and choice.needs_recall
+    _answer(synced, item, last)
+    assert course.update_done(synced, [first]) == [first.key]
+    assert selector.ready_exercise(synced, item) != last
+
+
+def test_pending_review_respects_waiting_words_and_flags(synced):
+    first = course.load()[0]
+    questions = course.practice(synced, first)
+    for pair in questions[:-1]:
+        _unaided(synced, *pair)
+    item, last = questions[-1]
+    _answer(synced, item, last, hints=1)
+    synced.execute("UPDATE exercises SET payload=json_set(payload,'$.waits_for', "
+                   "json_array('ház')) WHERE id=?", (last,))
+    assert selector.ready_exercise(synced, item) == questions[0][1]
+    synced.execute("UPDATE exercises SET payload=json_remove(payload,'$.waits_for') WHERE id=?",
+                   (last,))
+    lessons.flag(synced, None, exercise_id=last)
+    assert selector.ready_exercise(synced, item) == questions[0][1]
+
+
 def test_a_struggling_learner_gets_a_reminder_but_no_new_lesson(synced):
     first = course.load()[0]
     _words(synced)

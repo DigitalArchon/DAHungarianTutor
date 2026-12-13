@@ -708,7 +708,8 @@ class Controller(QObject):
                 return None
             if self.factory and choice.kind == "grammar":
                 self.factory.poke()              # one used: make the next
-            listen = (not choice.new and self.cfg.tts.listening_share > 0
+            listen = (not choice.new and not choice.needs_recall
+                      and self.cfg.tts.listening_share > 0
                       and self.rng.random() < self.cfg.tts.listening_share)
             if listen and choice.kind == "grammar":
                 # Dictation never counts as recalling the rule. Even at 100% listening

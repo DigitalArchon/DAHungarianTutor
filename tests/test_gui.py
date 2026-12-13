@@ -772,7 +772,18 @@ def test_listening_always_leaves_a_chance_to_recall_the_rule(ctl):
     later = ctl._next_lesson()
     assert later.mode == "grammar" and "Mixed words" in later.rule_rest
     lessons.record(ctl.conn, later, later.answer_first, ctl.scheduler)
-    # Three early reviews have used today’s allowance. Check the next due review.
+    # Even at 100% listening, offer each remaining question in writing. The one
+    # that showed a new page also needs a turn without help.
+    first_lesson = course.load()[0]
+    remaining = course.missed(ctl.conn, first_lesson)
+    assert (item, later.exercise_id) in remaining
+    for _ in remaining:
+        ctl.conn.execute("UPDATE items SET due_at=? WHERE id=?", (db.iso(db.now()), item))
+        card = ctl._next_lesson()
+        assert card.mode == "grammar" and not card.assisted
+        assert (item, card.exercise_id) in course.missed(ctl.conn, first_lesson)
+        lessons.record(ctl.conn, card, card.answer_first, ctl.scheduler)
+    assert not course.missed(ctl.conn, first_lesson)
     ctl.conn.execute("UPDATE items SET due_at=? WHERE id=?", (db.iso(db.now()), item))
     assert ctl._next_lesson().mode == "listen"
 

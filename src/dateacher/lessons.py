@@ -1276,8 +1276,8 @@ def record(conn: sqlite3.Connection, lesson: Lesson, answer: str, scheduler,
 # An exercise answered wrong comes back, the next time its point is due (selector:
 # EXERCISE_ORDER puts it first), to try again the sentence whose answer was just shown:
 # after RETRIES misses it's retired (a form missed that often has a drill of its own by
-# then: grammar/forms.py). One answered right is retired at once: asked again, it would
-# test memory of the sentence, not the grammar.
+# then: grammar/forms.py). Right answers leave the ready queue. The selector can still
+# ask an unfinished lesson's question again until it has an independent answer.
 RETRIES = 2
 
 
