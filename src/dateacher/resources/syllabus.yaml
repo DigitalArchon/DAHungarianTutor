@@ -1580,7 +1580,7 @@
       base: "vár"
       gloss: "to wait"
       task: "Put vár (to wait) in the blank to say 'they waited'."
-      hint: "Add the past t, then the plain ending for they that goes with á."
+      hint: "Add the past t, then the plain ending for they: -ak or -ek."
       why: "Vár takes the past -t and then -ak for they, giving vártak."
     - hu: "Hol voltatok tegnap?"
       en: "Where were you all yesterday?"
@@ -1588,7 +1588,7 @@
       base: "van"
       gloss: "to be"
       task: "Put van (to be) in the blank: you were, said to several people (ti)."
-      hint: "The past of van starts with volt-. Add the plain ending for ti."
+      hint: "The past of van starts with volt-. The plain ending for ti is -atok or -etek."
       why: "Van changes to volt in the past. Add -atok for you when talking to a group, giving voltatok."
   pitfalls: >
     Irregular: megy -> ment (mentem means I went), jön -> jött, van -> volt, tesz -> tett, vesz ->
@@ -2136,7 +2136,7 @@
       base: "segít"
       gloss: "to help"
       task: "Put segít (to help) in the blank in the 'would' form, for 'we': we'd help."
-      hint: "After -ít, put a vowel before the would ending for we."
+      hint: "After -ít, put a vowel first. The would ending for we is -nánk or -nénk."
       why: "Segít takes an extra e, then -nénk for we would. Szívesen means gladly."
     - hu: "Ők is kérnének egy kávét."
       en: "They'd like a coffee too."
@@ -2144,7 +2144,7 @@
       base: "kér"
       gloss: "to ask for"
       task: "Put kér (to ask for) in the blank in the 'would' form, for 'they'."
-      hint: "Use the plain would ending for they that goes with é."
+      hint: "The plain would ending for they is -nának or -nének. Which goes with é?"
       why: "Kér takes -nének for they would. Egy kávét means a coffee, so the plain form."
   pitfalls: >
     Real 'if' sentences use the ordinary forms, not the 'would' form: Ha

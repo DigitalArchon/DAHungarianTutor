@@ -16,6 +16,9 @@ What each version of DAHungarianTutor brought, newest first.
   for they and you (several), and "would" beyond I and you.
 - Two hints no longer point to a wrong form (*Bejöhetek?*, *tőlem*), and no
   sentence is asked in two lessons.
+- The "would" page lists the forms for all six persons, and the past page
+  the endings for verbs like *tanul*, so no question asks for an ending its
+  lesson hasn't shown.
 - Outside the course, grammar points now open in the course's order: "whose",
   "next to" and "bigger" no longer wait until after "would".
 - Pop-up lessons and questions-only practice show the relevant lesson pages

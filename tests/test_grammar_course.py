@@ -535,6 +535,25 @@ def test_beginner_progression_and_person_coverage(synced):
     assert {"tanulok", "beszélek", "ülök", "lakom"} <= verbs
 
 
+def test_the_pages_show_every_ending_their_questions_ask_for():
+    """Segítenénk and kérnének were asked with -nénk and -nének nowhere on the lesson's
+    pages: only in the endings shown after a miss. The pages list all six persons."""
+    def pages(key):
+        return "\n".join(course.page_plain(p) for p in course.teaching(key))
+
+    would = pages("conditional")
+    for form in ("várnék", "várnál", "várna", "várnánk", "várnátok", "várnának",
+                 "beszélnénk", "beszélnétek", "beszélnének"):
+        assert form in would, form
+    past = pages("past_tense")
+    for form in ("kértek", "kértetek", "tanultak", "tanultatok"):
+        assert form in past, form
+    hints = {e["blank"]: e["hint"] for p in syllabus.load() for e in p.examples
+             if e.get("blank")}
+    assert "-nának or -nének" in hints["kérnének"] and "-nánk or -nénk" in hints["segítenénk"]
+    assert "-ak or -ek" in hints["vártak"] and "-atok or -etek" in hints["voltatok"]
+
+
 def test_no_sentence_is_asked_in_two_lessons():
     """A házban vagyok was a question in lesson 1 and again in lesson 4."""
     taught = {p for lesson in course.load() for p in lesson.points}

@@ -765,16 +765,19 @@
         as I, you, he or she, we, you (several), they.
         - plain: kértem, kértél, kért, kértünk, kértetek, kértek
         - 'the': kértem, kérted, kérte, kértük, kértétek, kérték
-        (kér = ask for, kértem = I asked for.)
+        - with a, o or u: tanultam, tanultál, tanult, tanultunk,
+          tanultatok, tanultak
+        (kér = ask for, kértem = I asked for; tanul = learn.)
 
         Many verbs have a longer he/she plain form. Compare olvasott (he read)
         with olvastam (I read). Verbs ending in -ít, or in a t after a consonant,
         and one-syllable verbs ending in a short vowel and t, take -ott, -ett
         or -ött throughout: tanítottam (I taught), festettem (I painted),
         futottam (I ran). A little word in front, like el- (away), keeps the
-        same pattern: elfutottam (I ran away). Compare szeretett (he or she liked) with szerettem (I liked).
+        same pattern: elfutottam (I ran away). Compare szeretett (he liked)
+        with szerettem (I liked).
 
-        Some common ones are irregular: megy (go) gives ment, jön (come) jött,
+        Some are irregular: megy (go) gives ment, jön (come) jött,
         van (be) volt, eszik (eat) evett but ettem (I ate).
       examples:
         - hu: "Tegnap moziba mentem."
@@ -1030,8 +1033,11 @@
     - title: "Would: -na / -ne"
       text: |
         Would adds -na or -ne (-ná or -né in some forms), then the person
-        ending: várnék (I'd wait), várnál (you'd wait), várna (he'd wait). The plain I form
-        always ends in -nék.
+        ending. In the order I, you, he/she, we, you (several) and they:
+        - vár (wait): várnék, várnál, várna, várnánk, várnátok, várnának
+        - beszél (speak): beszélnék, beszélnél, beszélne, beszélnénk,
+          beszélnétek, beszélnének
+        Várnék is I'd wait. The plain I form always ends in -nék.
 
         It's the polite way to ask: Szeretnék egy kávét (I'd like a coffee;
         szeret = like), Segítenél? (Would you help?).
