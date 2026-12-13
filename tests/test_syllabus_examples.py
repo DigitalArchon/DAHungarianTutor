@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A grammar point's first exercises are made from its own checked examples, without AI:
-a házban / a kertben first. The polite-or-
+a parkban / a liftben first. The polite-or-
 informal point is made only of situations and opens with its first steps."""
 import json
 from datetime import UTC, datetime
@@ -39,7 +39,7 @@ def test_examples_become_exercises_that_come_first(conn):
     first = selector.ready_exercise(conn, item)
     p = json.loads(conn.execute("SELECT payload FROM exercises WHERE id=?",
                                 (first,)).fetchone()[0])
-    assert p["prompt_hu"] == "A ___ vagyok. (ház)" and p["accepted_answers"] == ["házban"]
+    assert p["prompt_hu"] == "A ___ vagyok. (park)" and p["accepted_answers"] == ["parkban"]
     assert "-ban or -ben" in p["task_en"]
     # The writer still writes: the examples aren't its exercises.
     assert factory.ready_count(conn, written=True) == 1
@@ -136,7 +136,7 @@ def test_an_answer_the_grader_accepted_stays_after_a_sync(conn):
 
 
 def test_an_answer_finished_with_hints_doesnt_open_the_next_point(conn):
-    # The answer házban revealed with Tab, then kertben
+    # The answer parkban revealed with Tab, then liftben
     # alone.
     _synced(conn)
     item = _item(conn, "vowel_harmony")

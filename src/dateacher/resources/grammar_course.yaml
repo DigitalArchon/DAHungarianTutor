@@ -71,6 +71,7 @@
           en: "in the restaurant"
           note: "étterem (restaurant) has é and e, so -ben"
     - title: "Mixed words, and endings with three forms"
+      key: three_forms
       text: |
         Some words mix the two kinds. A word with a, á, o, ó, u or ú as well as
         i, í or é usually takes the first form: papír (paper) gives papírban,
@@ -876,6 +877,7 @@
           en: "Are you Hungarian too? (polite, to several people)"
           note: "is = too; magyar = Hungarian, magyarok for several"
     - title: "Your, and polite requests"
+      key: polite_requests
       text: |
         Your, said to ön, takes the his or her ending, since ön goes with the
         he/she forms: az ön autója (your car).

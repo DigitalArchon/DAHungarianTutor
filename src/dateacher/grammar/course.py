@@ -50,6 +50,7 @@ class Page:
     text: str
     examples: tuple[Example, ...] = ()
     practise: tuple[str, ...] = ()            # points asked about straight after it
+    key: str = ""                             # named by exercises needing this later page
 
 
 @dataclass(frozen=True)
@@ -69,7 +70,7 @@ def _lessons(text: str) -> list[Lesson]:
             Page(str(p["title"]), str(p.get("text") or "").strip(),
                  tuple(Example(str(e["hu"]), str(e["en"]), str(e.get("note") or ""))
                        for e in p.get("examples") or []),
-                 tuple(str(k) for k in p.get("practise") or []))
+                 tuple(str(k) for k in p.get("practise") or []), str(p.get("key") or ""))
             for p in entry["pages"])
         out.append(Lesson(n, entry["key"], str(entry["title"]), tuple(entry["points"]),
                           pages))
@@ -102,6 +103,16 @@ def teaching(point: str, lessons: list[Lesson] | None = None) -> list[Page]:
                 start = i + 1
         return list(lesson.pages[start:])
     return []
+
+
+def continuation(point: str, key: str) -> str:
+    """A later teaching page, shown with the first question that needs it."""
+    for lesson in load():
+        if point in lesson.points:
+            for page in lesson.pages:
+                if page.key == key:
+                    return page_plain(page)
+    return ""
 
 
 def blocks(text: str) -> list[tuple[bool, list[str]]]:

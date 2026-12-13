@@ -104,7 +104,7 @@ class Lesson:
     @property
     def assisted(self) -> bool:
         """A reminder gives help just as surely as asking for it with Tab."""
-        return self.hints > 0 or bool(self.reminder)
+        return self.hints > 0 or bool(self.reminder or (self.rule_rest and not self.new_point))
 
     def hint(self) -> str:
         """The exercise's hint first (if any), then one more letter of the answer each time."""
@@ -433,8 +433,16 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
         # "New: ..." here, how the point works below, before the answer.
         headline, introduction = _introduction(g)
         instruction = f"{headline}\n{instruction}"
+    if page := p.get("page"):
+        from .grammar import course
+        if not conn.execute(
+                "SELECT 1 FROM reviews r JOIN exercises x ON x.id=r.exercise_id "
+                "WHERE r.item_id=? AND r.mode='grammar' AND json_extract(x.payload, '$.page')=? "
+                "LIMIT 1", (item_id, page)).fetchone():
+            extra = course.continuation(g["key"], page)
+            introduction = "\n\n".join(filter(None, (introduction, extra)))
     audio = [e["audio_hash"]] if e["audio_hash"] else []
-    if listen and audio and not new_point and e["type"] != "situation":
+    if listen and audio and not new_point and not introduction and e["type"] != "situation":
         full = p.get("full_sentence_hu", "")
         # A change of tense or person has an instruction in prompt_en, not a translation.
         meaning = p.get("prompt_en", "") if e["type"] in (
@@ -1094,7 +1102,11 @@ def _example_again(conn: sqlite3.Connection, item_id: int) -> None:
         return
     conn.execute("UPDATE exercises SET status='ready' WHERE id=(SELECT id FROM exercises "
                  "WHERE item_id=? AND generator_model='syllabus' AND status='used' "
-                 "ORDER BY used_at, id LIMIT 1)", (item_id,))
+                 "AND EXISTS (SELECT 1 FROM items i JOIN grammar_points g ON g.id=i.ref_id, "
+                 "json_each(g.examples) ex WHERE i.id=exercises.item_id AND "
+                 "coalesce(json_extract(ex.value, '$.heard'), json_extract(ex.value, '$.hu'))"
+                 "=json_extract(exercises.payload, "
+                 "'$.full_sentence_hu')) ORDER BY used_at, id LIMIT 1)", (item_id,))
 
 
 def accept_variant(conn: sqlite3.Connection, lesson: Lesson, answer: str) -> None:

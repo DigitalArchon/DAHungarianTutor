@@ -67,7 +67,7 @@ def test_every_lesson_has_questions_without_any_ai(synced):
 def test_later_examples_wait_for_their_page_even_when_an_early_one_is_flagged(synced):
     first = course.load()[0]
     questions, stops = course.practice_plan(synced, first)
-    assert len(questions) == 5 and stops == {1: 2}
+    assert len(questions) == 11 and stops == {1: 2}
     item, exercise = questions[0]
     lessons.flag(synced, None, exercise_id=exercise)
     synced.execute("INSERT INTO exercises(item_id, type, payload, status, created_at) "
@@ -75,7 +75,7 @@ def test_later_examples_wait_for_their_page_even_when_an_early_one_is_flagged(sy
                    (item, json.dumps({"waits_for": ["alma"]})))
     left, stops = course.practice_plan(synced, first)
     assert stops == {1: 1} and left == questions[1:]
-    assert lessons.build(synced, item, exercise_id=left[0][1]).answer_first == "kertben"
+    assert lessons.build(synced, item, exercise_id=left[0][1]).answer_first == "liftben"
 
 
 def test_before_the_course_points_open_by_themselves(synced):
@@ -428,3 +428,88 @@ def test_every_course_question_teaches_and_explains_offline(synced):
         "SELECT id FROM items WHERE kind='form'").fetchone()[0])
     assert drill.explanation == garden.explanation
     assert drill.hint() == garden.hint_text and drill.hint() == "-b…"
+
+
+def test_opening_questions_apply_the_examples_to_new_words(synced):
+    for lesson in course.load():
+        for key in lesson.points:
+            item = course.item_for(synced, key)
+            pages = "\n".join(course.page_plain(p) for p in course.teaching(key)).casefold()
+            for n in range(2):
+                eid = selector.ready_exercise(synced, item)
+                card = lessons.build(synced, item, exercise_id=eid)
+                assert card.new_point == (n == 0)
+                assert card.answer_first.casefold() not in pages, (key, card.hu)
+                assert card.answer_first.casefold() not in card.instruction.casefold()
+                _answer(synced, item, eid)
+            assert key in selector.recalled_points(synced)
+
+
+@pytest.mark.parametrize("row,answer,title", [
+    (0, "buszhoz", "Mixed words, and endings with three forms"),
+    (10, "Kérem, üljön le!", "Your, and polite requests"),
+])
+def test_questions_only_teaches_the_later_page_once(window, row, answer, title):
+    w = window
+    w.list.setCurrentRow(row)
+    w.practise_button.click()
+    while w.current.answer_first != answer:
+        assert title not in w.rule.text()
+        w.answer.setText(w.current.answer_first)
+        w._enter()
+        w._enter()
+    assert w.rule_area.isVisible() and title in w.rule.text()
+    assert answer not in w.rule.text() and w.current.assisted
+    w.answer.setText(answer)
+    w._enter()
+    w._enter()
+    assert not w.rule_area.isVisible()
+
+
+def test_beginner_progression_and_person_coverage(synced):
+    first, second = course.load()[:2]
+    cards = [lessons.build(synced, i, exercise_id=e) for i, e in course.practice(synced, first)]
+    assert all(len(c.hu.split()) <= 4 for c in cards)
+    assert [c.answer_first for c in cards[:5]] == [
+        "parkban", "liftben", "buszhoz", "kerítéshez", "hölgyhöz"]
+    verbs = {lessons.build(synced, i, exercise_id=e).answer_first
+             for i, e in course.practice(synced, second)}
+    assert {"várok", "kérsz", "vár", "várunk", "vártok", "várnak",
+            "ültök", "számolnak", "kérnek"} <= verbs
+
+
+def test_upgraded_exercises_keep_reviews_and_use_new_order(conn):
+    points = syllabus.load()
+    old = next(p for p in points if p.key == "vowel_harmony")
+    old.examples = [e for e in old.examples if e["blank"] in ("házban", "kertben")]
+    old.examples.append(dict(old.examples[0], hu="Most a házban vagyok."))
+    syllabus.sync(conn, points)
+    syllabus.sync_examples(conn, points)
+    item = course.item_for(conn, old.key)
+    retired = conn.execute("SELECT max(id) FROM exercises WHERE item_id=?", (item,)).fetchone()[0]
+    _answer(conn, item, retired)
+    points = syllabus.load()
+    syllabus.sync(conn, points)
+    syllabus.sync_examples(conn, points)
+    assert lessons.build(conn, item).answer_first == "parkban"
+    for pair in course.practice(conn, course.load()[0]):
+        _answer(conn, *pair)
+    assert selector.ready_exercise(conn, item) != retired
+    assert conn.execute("SELECT 1 FROM reviews WHERE exercise_id=?", (retired,)).fetchone()
+
+
+def test_popups_introduce_three_forms_before_dictation_even_after_a_flag(synced):
+    first = course.load()[0]
+    questions = course.practice(synced, first)
+    for pair in questions[:2]:
+        _answer(synced, *pair)
+    item, eid = questions[2]
+    lessons.flag(synced, None, exercise_id=eid)
+    next_id = selector.ready_exercise(synced, item)
+    synced.execute("UPDATE exercises SET audio_hash='clip' WHERE id=?", (next_id,))
+    card = lessons.build(synced, item, exercise_id=next_id, listen=True)
+    assert card.answer_first == "kerítéshez" and card.mode == "grammar"
+    assert "Mixed words" in card.rule_rest and "-höz" in card.rule_rest
+    assert card.assisted
+    _answer(synced, item, next_id)
+    assert not lessons.build(synced, item).rule_rest

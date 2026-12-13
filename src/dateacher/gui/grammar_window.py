@@ -420,7 +420,9 @@ class GrammarWindow(QWidget):
             # Only the guided route has already shown the point's pages.
             lesson.instruction = lesson.instruction.split("\n", 1)[1]
         # A point's pages, already read on the guided route; the endings again after a miss.
-        rule = (lesson.rule_rest if self.questions_only else "") or lesson.reminder
+        if not self.questions_only:
+            lesson.rule_rest = ""
+        rule = lesson.rule_rest or lesson.reminder
         self.rule.setText(rule)
         self.rule_area.verticalScrollBar().setValue(0)
         self.rule_area.setVisible(bool(rule))

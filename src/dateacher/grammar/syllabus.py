@@ -121,7 +121,7 @@ def _reminder(key: str, raw) -> list[dict]:
 
 
 _EXAMPLE_TEXT = ("hu", "en", "blank", "base", "gloss", "task", "situation", "not", "why",
-                 "heard", "heard_en", "name", "hint")
+                 "heard", "heard_en", "name", "hint", "page")
 
 
 def _example(e: dict) -> dict:
@@ -145,6 +145,8 @@ def example_exercise(p: Point, e: dict) -> tuple[str, dict] | None:
               "explanation": e.get("why", ""),
               "content_words": [], "new_words": [], "register": "te", "base_gloss": "",
               "task_en": "", "base_form": ""}
+    if e.get("page"):
+        common["page"] = e["page"]
     also = e.get("also", [])
     key = textnorm.normalize_answer
     if e.get("heard") and e.get("nots") and "respond" in p.exercise_types:
@@ -201,7 +203,9 @@ def _sync_examples(conn: sqlite3.Connection, p: Point, item_id: int, stamp: str)
         got = example_exercise(p, e)
         if got:
             made[got[1]["full_sentence_hu"]] = got
-    for sentence, (kind, payload) in made.items():
+    for position, (sentence, (kind, payload)) in enumerate(made.items()):
+        # Older installs have lower exercise IDs for the old examples.
+        payload["position"] = position
         if sentence in have:
             eid, _, added = have[sentence]
             if added:

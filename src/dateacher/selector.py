@@ -133,10 +133,11 @@ def grammar_accuracy(conn: sqlite3.Connection) -> float | None:
 
 
 # The syllabus's own examples first (checked by hand, and the point's plainest case: a
-# házban / a kertben), then the AI's.
+# parkban / a liftben), then the AI's.
 # One answered wrong first (it was asked: used_at), to try it again; then the syllabus's
 # own examples, then the rest as they were written.
-EXERCISE_ORDER = "ORDER BY (used_at IS NULL), (generator_model != 'syllabus'), id"
+EXERCISE_ORDER = ("ORDER BY (used_at IS NULL), (generator_model != 'syllabus'), "
+                  "json_extract(payload, '$.position'), id")
 
 
 def ready_exercise(conn: sqlite3.Connection, item_id: int) -> int | None:
