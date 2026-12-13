@@ -17,6 +17,36 @@ def test_what_the_ending_typed_says():
     assert "'to (someone, something)'" in endings.feedback("Péterhez", "Péternél")
 
 
+def test_a_word_typed_right_is_never_corrected():
+    """Házról házra járunk ma, with one word too many, was told "Házról means 'off,
+    about' ... for 'onto', it's házra": both words were right, and each was compared
+    with the other."""
+    assert endings.feedback("Házról házra járunk ma.", "Házról házra járunk.") == ""
+    assert endings.mismatch("Házról házra járunk ma.", "Házról házra járunk.") is None
+    assert endings.feedback("Házra házról járunk.", "Házról házra járunk.") == ""   # the order
+    # A wrong ending is still found among words typed right, and beside an extra word.
+    assert endings.mismatch("Ma házról házban járunk.", "Házról házra járunk.") == (
+        "házban", "házra")
+    assert endings.mismatch("A házba megyek a házból.", "A házban megyek a házból.") == (
+        "házba", "házban")
+
+
+def test_a_towns_endings_say_in_to_and_from():
+    """Budapestre for Budapesten was told it "means 'onto' ... for 'on'". Budapest takes
+    the on endings, as the lesson teaches, and there they say to and in."""
+    assert endings.feedback("Budapestre", "Budapesten") == (
+        "Budapestre means 'to Budapest' (-ra/-re); for 'in Budapest', it's Budapesten "
+        "(-on/-en/-ön/-n).")
+    assert endings.feedback("Magyarországon", "Magyarországról") == (
+        "Magyarországon means 'in Hungary' (-on/-en/-ön/-n); for 'from Hungary', it's "
+        "Magyarországról (-ról/-ről).")
+    assert "for 'in Nyíregyháza', it's Nyíregyházán" in endings.feedback(
+        "Nyíregyházában", "Nyíregyházán")
+    # A town that takes -ban/-ben, and a thing, keep the endings' own meanings.
+    assert "means 'onto'" in endings.feedback("Londonra", "Londonban")
+    assert "means 'onto'" in endings.feedback("asztalra", "asztalon")
+
+
 def test_nothing_to_say_when_the_ending_isnt_the_mistake():
     assert endings.feedback("kertben", "kertben") == ""
     assert endings.feedback("ház", "házban") == ""                # no ending typed

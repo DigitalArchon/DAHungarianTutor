@@ -61,8 +61,10 @@ class Lesson:
     exercise_type: str = ""
     base_form: str = ""         # a cloze's dictionary form: typing just the ending works
     # The same for a gap's sentence when it's heard and typed whole: the word the
-    # exercise is about, though nothing marks it in the answer.
+    # exercise is about, though nothing marks it in the answer, and which of the
+    # sentence's words it is, counting from 0 (A várnál várnak has vár twice).
     practises: str = ""
+    practised_at: int | None = None
     hint_text: str = ""         # the exercise's own hint, shown on the first Tab
     ai_task: str = ""           # for the AI grader; empty: exact answers only
     # Graded by the AI even with ai.grade = "translations": a translation, or an answer
@@ -389,6 +391,15 @@ def _framed(conn: sqlite3.Connection, item_id: int, v: sqlite3.Row) -> tuple[str
 BLANK_MARK = "___"
 
 
+def _practised(kind: str, prompt: str, base: str) -> dict:
+    """A gap exercise's word, for its sentence heard and typed whole: its dictionary form
+    and its place among the sentence's words."""
+    if kind not in ("cloze_suffix", "cloze_verb") or BLANK_MARK not in prompt:
+        return {}
+    before = prompt.partition(BLANK_MARK)[0]
+    return {"practises": base, "practised_at": len(_LETTERS.findall(before))}
+
+
 def build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | None,
                   listen: bool = False) -> Lesson:
     lesson = _build_grammar(conn, item_id, exercise_id, listen)
@@ -482,7 +493,7 @@ def _build_grammar(conn: sqlite3.Connection, item_id: int, exercise_id: int | No
             english_answer=False, hu=full, en=meaning,
             explanation=f"{full} = {meaning}" if meaning else full, more=more,
             exercise_id=exercise_id, exercise_type=e["type"], audio=audio,
-            practises=base if e["type"] in ("cloze_suffix", "cloze_verb") else "")
+            **_practised(e["type"], prompt, base))
     return Lesson(
         item_id=item_id, vocab_id=None, mode="grammar", prompt=prompt, audio=audio,
         instruction=instruction.strip(), tag=f"grammar · {title}",
@@ -1105,21 +1116,25 @@ def _sentence_note(conn: sqlite3.Connection | None, lesson: Lesson, typed: str) 
 
     Some words can be read more than one way: várnak is 'they wait' and 'for the
     castle', nagyon 'very' and 'on the big one'. The lesson's grammar point settles it
-    only for the word the exercise practises (the gap's, in a sentence heard); for any
-    other, nothing is said: a lesson on -ban/-ben has verbs in its sentences too. Nor
-    is anything said when the dictionary can't be asked."""
+    only for the word the exercise practises (the gap's, in a sentence heard), found by
+    its place in the sentence: A várnál várnak has vár twice, once as each. For any
+    other word nothing is said: a lesson on -ban/-ben has verbs in its sentences too.
+    Nor is anything said when the dictionary can't be asked."""
     from . import endings
     expected = lesson.accepted[0]
-    pair = _odd_word(typed, expected) or endings.mismatch(typed, expected)
+    odd = _odd_word(typed, expected)
+    pair = odd[:2] if odd else endings.mismatch(typed, expected)
     if pair is None:
         return ""
     mine, theirs = pair
+    # Only a sentence typed word for word says where its odd word stands.
+    practised = odd is not None and odd[2] == lesson.practised_at
     looked = feedback.lookup(mine, theirs)
     if looked is None:
         return ""
     given, wanted = looked
     read = feedback.kinds(wanted)
-    target = (lesson.base_form or lesson.practises).strip().casefold()
+    target = lesson.practises.strip().casefold() if practised else ""
     kind = _point_kind(conn, lesson.point) if conn is not None and lesson.point else ""
 
     def reads_as(base: str, what: str) -> bool:
@@ -1142,13 +1157,14 @@ def _sentence_note(conn: sqlite3.Connection | None, lesson: Lesson, typed: str) 
     return ""
 
 
-def _odd_word(typed: str, expected: str) -> tuple[str, str] | None:
-    """(the word typed, the word expected) when the two answers are the same word for
-    word but for one."""
+def _odd_word(typed: str, expected: str) -> tuple[str, str, int] | None:
+    """(the word typed, the word expected, its place counting from 0) when the two
+    answers are the same word for word but for one."""
     mine, theirs = _LETTERS.findall(typed), _LETTERS.findall(expected)
     if len(mine) != len(theirs):
         return None
-    odd = [(m, t) for m, t in zip(mine, theirs, strict=True) if m.casefold() != t.casefold()]
+    odd = [(m, t, i) for i, (m, t) in enumerate(zip(mine, theirs, strict=True))
+           if m.casefold() != t.casefold()]
     return odd[0] if len(odd) == 1 else None
 
 

@@ -7,6 +7,7 @@ differs from the right one only in its ending is told what each ending says."""
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from . import textnorm
 
@@ -26,6 +27,14 @@ ENDINGS: list[tuple[tuple[str, ...], str]] = [
 ]
 _ALL = sorted(((form, forms, meaning) for forms, meaning in ENDINGS for form in forms),
               key=lambda x: -len(x[0]))
+_LONG = str.maketrans("áé", "ae")
+# Towns that take the 'on' endings, and Hungary itself: there on, onto and off say in, to
+# and from (Budapesten is in Budapest). Others take -ban/-ben like any place: Debrecenben.
+_ON_PLACES = {name.casefold().translate(_LONG): name for name in (
+    "Budapest", "Szeged", "Pécs", "Miskolc", "Kecskemét", "Szolnok", "Székesfehérvár",
+    "Nyíregyháza", "Szombathely", "Békéscsaba", "Kaposvár", "Zalaegerszeg", "Tatabánya",
+    "Szekszárd", "Siófok")} | {"Magyarország".casefold().translate(_LONG): "Hungary"}
+_AT_A_PLACE = {"on": "in", "onto": "to", "off, about": "from"}
 
 
 def _split(word: str) -> tuple[str, str, tuple[str, ...], str] | None:
@@ -45,18 +54,39 @@ def ending(word: str) -> str | None:
     return parts[2][0] if parts else None
 
 
+def _says(parts: tuple[str, str, tuple[str, ...], str]) -> str:
+    """What the word's ending says: "onto", or for one of _ON_PLACES "to Budapest"."""
+    stem, _, _, meaning = parts
+    place = _ON_PLACES.get(stem.translate(_LONG))
+    return f"{_AT_A_PLACE[meaning]} {place}" if place and meaning in _AT_A_PLACE else meaning
+
+
 def _same_stem(a: str, b: str) -> bool:
     """Stems that are one word's: the same, or a final a/e lengthened (iskola/iskolá)."""
-    long = str.maketrans("áé", "ae")
     return textnorm.strip_accents(a) == textnorm.strip_accents(b) or \
-        a.translate(long) == b.translate(long)
+        a.translate(_LONG) == b.translate(_LONG)
+
+
+def _unmatched(words: list[str], others: list[str]) -> list[str]:
+    """The words that aren't in the other sentence as they stand, each counted once."""
+    there = Counter(w.casefold() for w in others)
+    left = []
+    for word in words:
+        if there[word.casefold()] > 0:
+            there[word.casefold()] -= 1
+        else:
+            left.append(word)
+    return left
 
 
 def mismatch(answer: str, expected: str) -> tuple[str, str] | None:
     """(the word typed, the word expected): the first word of the answer whose ending
-    differs from the right answer's on the same word; None if there's none."""
+    differs from the right answer's on the same word; None if there's none. A word typed
+    as the right answer has it is right, and isn't looked at: Házról házra járunk ma
+    has one word too many, not a wrong ending on házról."""
     given = re.findall(r"[\wáéíóöőúüű]+", answer)
     right = re.findall(r"[\wáéíóöőúüű]+", expected)
+    given, right = _unmatched(given, right), _unmatched(right, given)
     for g in given:
         mine = _split(g)
         if not mine:
@@ -79,5 +109,5 @@ def feedback(answer: str, expected: str) -> str:
         return ""
     g, r = pair
     mine, theirs = _split(g), _split(r)
-    return (f"{g[:1].upper() + g[1:]} means '{mine[3]}' (-{'/-'.join(mine[2])}); "
-            f"for '{theirs[3]}', it's {r} (-{'/-'.join(theirs[2])}).")
+    return (f"{g[:1].upper() + g[1:]} means '{_says(mine)}' (-{'/-'.join(mine[2])}); "
+            f"for '{_says(theirs)}', it's {r} (-{'/-'.join(theirs[2])}).")

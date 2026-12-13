@@ -1062,6 +1062,17 @@ def test_a_word_read_two_ways_is_explained_only_where_the_exercise_practises_it(
     assert lessons.ending_note(castle, "A várnál adom.", conn) == (
         "Várnál means 'at (someone's)' (-nál/-nél); for 'to, for (someone)', it's várnak "
         "(-nak/-nek).")
+    # A várnál várnak (they're waiting at the castle) has vár twice, the castle and the
+    # verb. The practised word is the one where the gap was, not any word from vár.
+    at_the_castle = heard(conn, card(conn, "proximity_cases",
+                                     present("várnál", "vár", "A ___ várnak.")))
+    assert (at_the_castle.practises, at_the_castle.practised_at) == ("vár", 1)
+    assert lessons.ending_note(at_the_castle, "A várnál várnál.", conn) == ""
+    assert lessons.ending_note(at_the_castle, "A várnak várnak.", conn) == (
+        "Várnak means 'to, for (someone)' (-nak/-nek); for 'at (someone's)', it's várnál "
+        "(-nál/-nél).")
+    # With a word too many, nothing says which word stands where: no note on either.
+    assert lessons.ending_note(at_the_castle, "A várnál most várnál.", conn) == ""
 
 
 @needs_hunspell
@@ -1086,7 +1097,8 @@ def test_a_word_that_only_ends_like_a_nouns_ending_gets_no_note(conn, tmp_path):
 @pytest.mark.usefixtures("form_dictionary")
 @pytest.mark.parametrize("sentence, typed, note", [
     ("Budapesten lakom.", "Budapestre lakom.",
-     "Budapestre means 'onto' (-ra/-re); for 'on', it's Budapesten (-on/-en/-ön/-n)."),
+     "Budapestre means 'to Budapest' (-ra/-re); for 'in Budapest', it's Budapesten "
+     "(-on/-en/-ön/-n)."),
     ("Évának adom.", "Évánál adom.",
      "Évánál means 'at (someone's)' (-nál/-nél); for 'to, for (someone)', it's Évának "
      "(-nak/-nek)."),

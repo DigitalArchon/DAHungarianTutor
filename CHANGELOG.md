@@ -19,6 +19,11 @@ What each version of DAHungarianTutor brought, newest first.
 - The "would" page lists the forms for all six persons, and the past page
   the endings for verbs like *tanul*, so no question asks for an ending its
   lesson hasn't shown.
+- A word typed correctly is never corrected. *Házról házra járunk ma*, with
+  one word too many, was told *házról* should be *házra*.
+- A wrong ending on *Budapest* or another town that takes the "on" endings
+  is explained as the lesson teaches it: *Budapestre* means "to Budapest",
+  *Budapesten* "in Budapest".
 - Outside the course, grammar points now open in the course's order: "whose",
   "next to" and "bigger" no longer wait until after "would".
 - Pop-up lessons and questions-only practice show the relevant lesson pages
