@@ -353,7 +353,14 @@ needs_hunspell = pytest.mark.skipif(
     morph.checker() is None, reason="no Hunspell (run tools/fetch_hunspell.py)")
 
 
+@pytest.fixture
+def form_dictionary():
+    _, ready = lessons.feedback.start()
+    assert ready.wait(10)
+
+
 @needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
 def test_a_wrong_form_is_told_which_form_it_is(conn, tmp_path):
     """számoltak for számolnak was marked wrong with nothing said: the note on endings
     knew only nouns' cases. The tables of endings say which form was typed."""
@@ -387,6 +394,7 @@ def test_a_wrong_form_is_told_which_form_it_is(conn, tmp_path):
 
 
 @needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
 def test_a_drill_says_which_form_was_typed(conn, tmp_path):
     seed(conn, tmp_path)
     sched = srs.make_scheduler(fuzz=False)
@@ -853,6 +861,7 @@ def test_a_successful_retry_retires_help_but_does_not_count_as_recall(conn, tmp_
 
 
 @needs_hunspell
+@pytest.mark.usefixtures("form_dictionary")
 def test_feedback_checks_the_word_in_the_blank_and_both_present_tables(conn):
     points = syllabus.load()
     syllabus.sync(conn, points)

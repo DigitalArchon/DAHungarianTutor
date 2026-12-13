@@ -53,18 +53,20 @@ def identify(analyses: list[str], base: str, verb: bool) -> Form | None:
 
 
 @cache
-def start() -> Queue:
+def start() -> tuple[Queue, threading.Event]:
     """One daemon owns the dictionary. Loading it never holds up a lesson."""
     requests = Queue(maxsize=1)
+    ready = threading.Event()
 
     def serve():
         checker = morph.checker()
+        ready.set()
         while True:
             words, reply = requests.get()
             reply.put([checker.analyze(w) if checker else [] for w in words])
 
     threading.Thread(target=serve, name="dateacher-forms", daemon=True).start()
-    return requests
+    return requests, ready
 
 
 def check(base: str, typed: str, target: str, verb: bool) -> tuple[Form, Form] | None:
@@ -72,10 +74,13 @@ def check(base: str, typed: str, target: str, verb: bool) -> tuple[Form, Form] |
     A late reply goes only to the abandoned request's queue."""
     if not all(w.isalpha() and len(w) <= 64 for w in (base, typed, target)):
         return None
+    requests, ready = start()
+    if not ready.is_set():
+        return None
     reply = Queue()
     try:
-        start().put_nowait(((typed.casefold(), target.casefold()), reply))
-        given, expected = reply.get(timeout=0.15)
+        requests.put_nowait(((typed.casefold(), target.casefold()), reply))
+        given, expected = reply.get(timeout=0.05)
     except (Empty, Full):
         return None
     a = identify(given, base.casefold(), verb)
