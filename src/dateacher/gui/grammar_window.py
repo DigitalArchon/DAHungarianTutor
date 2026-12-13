@@ -46,9 +46,8 @@ STATE_WORDS = {"new": "not met yet", "learning": "learning", "learned": "learned
 HOW_IT_WORKS = (
     "Read about a point, then try a couple of questions on it while it's fresh. "
     "Afterwards the grammar comes up in your usual lessons, among your words. New "
-    "grammar starts only here. A lesson is done when you've answered every question "
-    "right without help (no hint, no reminder), here or in your usual lessons, or marked "
-    "its grammar Known. A card in your usual lessons tells you when it's time for the "
+    "grammar starts only here. For each point, answer its questions right without help "
+    "(no hint, no reminder) or mark it Known. A card tells you when it's time for the "
     "next one.")
 
 
@@ -236,8 +235,8 @@ class GrammarWindow(QWidget):
         self.title.setText(f"Lesson {lesson.number}: {lesson.title}")
         self.how.setVisible(not course.started(self.conn))
         nxt = self._update_labels(passed)
-        asked, right = course.progress(self.conn, lesson)
-        left = sum(1 for q in asked if q[1] not in right)
+        asked, covered = course.progress(self.conn, lesson)
+        left = len(asked) - len(covered)
         if done:
             status = "Done. Read it again, or practise its questions, whenever you like."
         elif nxt is not None and nxt.key == lesson.key:
@@ -245,16 +244,11 @@ class GrammarWindow(QWidget):
         else:
             status = (f"Lesson {nxt.number} comes first, but you can start here."
                       if nxt is not None else "")
-        if not done and asked and left < len(asked):
-            # Taken, and not done yet: what's left of it.
-            status += (f" {left} of its {len(asked)} questions are still to answer right "
-                       "without help: the lesson is done when none is."
-                       if left != 1 else
-                       f" 1 of its {len(asked)} questions is still to answer right without "
-                       "help: the lesson is done when it is.")
+        self.missed_only = (not done and left > 0 and
+                            (bool(covered) or course.first_attempt(self.conn, lesson) is not None))
+        if self.missed_only:
+            status += f" Answer {left} of {len(asked)} questions without help to finish."
         self.status.setText(status.strip())
-        # A lesson taken and not done: its questions are the ones still to answer right.
-        self.missed_only = not done and bool(asked) and 0 < left < len(asked)
         self.practise_button.setText("Remaining questions" if self.missed_only
                                      else "Just the questions")
         how, days = self._how()
@@ -271,7 +265,7 @@ class GrammarWindow(QWidget):
         every = all(course.is_known(self.conn, key) for key in lesson.points)
         self.all_known_button.setText("Undo all Known" if every else "Mark all Known")
         self.start_button.setText("Read it again" if done else "Start the lesson")
-        self.practise_button.setEnabled(bool(course.practice(self.conn, lesson)))
+        self.practise_button.setEnabled(bool(asked))
         self.stack.setCurrentIndex(OVERVIEW)
 
     def _point_chosen(self, row: int) -> None:

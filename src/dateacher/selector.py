@@ -234,16 +234,21 @@ def lesson_due(conn: sqlite3.Connection, now: datetime, mix: Mix) -> LessonDue |
     """The grammar lesson to send the learner to, or None.
 
     The course's grammar starts in its lessons (tray menu › Grammar lessons), so when a
-    new point's turn would have come here, the next lesson's has: the grammar already
-    met is answered well enough (the accuracy gate), no new grammar was met today, the
-    words are there for another point, and the point's prerequisites have each been
-    recalled without help or marked Known. A lesson taken but not done comes too, from
-    the day after, while it has questions still to answer right."""
+    new point's turn would have come here, the next lesson's has. The limits on
+    introducing new grammar don't prevent a reminder to finish a lesson already
+    attempted, even if the learner hasn't reached all of its points yet."""
     from .grammar import course
     lessons = course.load()
     lesson = course.next_lesson(conn, lessons)
     if lesson is None:
         return None
+    started = course.first_attempt(conn, lesson)
+    if started is not None:
+        if started >= _midnight(now):
+            return None
+        asked, covered = course.progress(conn, lesson)
+        left = len(asked) - len(covered)
+        return LessonDue(lesson, left, len(asked)) if left else None
     accuracy = grammar_accuracy(conn)
     if accuracy is not None and accuracy < mix.accuracy_gate:
         return None
@@ -254,13 +259,7 @@ def lesson_due(conn: sqlite3.Connection, now: datetime, mix: Mix) -> LessonDue |
         f"i.kind='grammar' AND i.ref_id=g.id WHERE g.key IN ({marks}) AND g.known=0 "
         "AND i.suspended=0", lesson.points)}
     unmet = [key for key in lesson.points if key in rows and rows[key][1] is None]
-    if not unmet:
-        if today:
-            return None
-        asked, right = course.progress(conn, lesson)
-        left = sum(1 for q in asked if q[1] not in right)
-        return LessonDue(lesson, left, len(asked)) if left else None
-    if today >= mix.new_grammar_per_day:
+    if not unmet or today >= mix.new_grammar_per_day:
         return None
     introduced = conn.execute(
         "SELECT count(*) FROM items i JOIN grammar_points g ON g.id=i.ref_id "

@@ -150,6 +150,62 @@ def test_a_lesson_is_done_when_every_question_has_been_answered_right(synced):
     assert selector.lesson_due(synced, tomorrow, mix).lesson == second
 
 
+def test_a_struggling_learner_gets_a_reminder_but_no_new_lesson(synced):
+    first = course.load()[0]
+    _words(synced)
+    mix = selector.Mix()
+    for pair in course.practice(synced, first)[:5]:
+        _answer(synced, *pair, text="nem tudom")
+    assert selector.grammar_accuracy(synced) == 0
+    today = db.now()
+    tomorrow = today + timedelta(days=1)
+    assert selector.lesson_due(synced, today, mix) is None
+    due = selector.lesson_due(synced, tomorrow, mix)
+    assert (due.lesson, due.left, due.total) == (first, 11, 11)
+    course.set_known(synced, "vowel_harmony", True)
+    assert selector.lesson_due(synced, tomorrow, mix) is None  # accuracy gate for new material
+
+
+def test_a_partly_attempted_lesson_keeps_its_progress_before_the_next_point(synced):
+    first, second = course.load()[:2]
+    course.finish(synced, first.key)
+    tomorrow = db.now() + timedelta(days=1)
+    for count, pair in enumerate(course.practice(synced, second)[:2], 1):
+        _answer(synced, *pair)
+        # No words met and no "to be" question attempted yet.
+        due = selector.lesson_due(synced, tomorrow, selector.Mix())
+        assert (due.lesson, due.left, due.total) == (second, 23 - count, 23)
+
+
+def test_known_credit_is_per_point_and_reversible(window, synced):
+    w = window
+    first, second, third = course.load()[:3]
+    course.finish(synced, first.key)
+    present = course.item_for(synced, "present_indefinite")
+    questions = course.practice(synced, second)
+    verbs = [pair for pair in questions if pair[0] == present]
+    to_be = [pair for pair in questions if pair[0] != present]
+    w.list.setCurrentRow(1)
+    w.known_button.click()
+    assert course.missed(synced, second) == to_be
+    assert w.practise_button.text() == "Remaining questions"
+    _unaided(synced, *to_be[0])
+    due = selector.lesson_due(synced, db.now() + timedelta(days=1), selector.Mix())
+    assert (due.left, due.total) == (len(to_be) - 1, len(questions))
+    for pair in to_be[1:]:
+        _unaided(synced, *pair)
+    w.refresh()
+    assert "(done)" in w.list.item(1).text() and "(next)" in w.list.item(2).text()
+    assert course.next_lesson(synced, w.lessons) == third
+    assert course.missed(synced, second) == [] and second.key not in course.done(synced)
+    w.known_button.click()
+    assert "(next)" in w.list.item(1).text()
+    assert course.next_lesson(synced, w.lessons) == second
+    assert course.missed(synced, second) == verbs
+    w.practise_button.click()
+    assert w.questions == verbs
+
+
 def test_a_lesson_whose_grammar_is_all_known_counts_as_done(synced):
     lessons_ = course.load()
     second = lessons_[1]                       # the present tense, and to be
@@ -355,8 +411,7 @@ def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(wind
     w.refresh()                                              # back at the lessons
     assert not course.done(synced)
     assert "(next)" in w.list.item(0).text() and "(done)" not in w.list.item(0).text()
-    assert f"1 of its {asked} questions is still to answer right without help" in \
-        w.status.text()
+    assert f"Answer 1 of {asked} questions without help to finish." in w.status.text()
     # Its questions are now the missed ones.
     assert w.practise_button.text() == "Remaining questions"
     w.practise_button.click()

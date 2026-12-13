@@ -219,9 +219,8 @@ class SettingsDialog(QDialog):
         self.gate = _spin(0, 100, round(lr.new_point_accuracy_gate * 100), " %")
         self.words_per_point = _spin(0, 200, lr.words_per_grammar_point, " words met each")
         self.words_per_point.setToolTip(
-            "A new grammar point opens only once you've met this many words for each "
-            "point open, so its exercises are in words you know. Lower it for grammar "
-            "sooner (0: no wait).")
+            "The card for a new grammar lesson waits until you've met this many words "
+            "per point. You can open Grammar lessons yourself at any time.")
         self.early_grammar = _spin(0, 50, lr.early_grammar_per_day, " a day per point")
         self.early_grammar.setToolTip(
             "When no grammar is due, a point you've started is practised ahead of its "
@@ -230,6 +229,8 @@ class SettingsDialog(QDialog):
         learning.addRow("New words", self.new_words)
         learning.addRow("Target recall", self.retention)
         learning.addRow("Grammar share of reviews", self.grammar_ratio)
+        self.gate.setToolTip("Accuracy affects new grammar only. You still get reminders "
+                             "to finish a lesson you've started.")
         learning.addRow("New grammar points", self.new_grammar)
         learning.addRow("…only while grammar accuracy is at least", self.gate)
         learning.addRow("…and once you've met", self.words_per_point)

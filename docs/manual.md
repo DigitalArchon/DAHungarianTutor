@@ -404,15 +404,18 @@ fresh; the remaining questions follow the last page. The lessons work offline.
   your usual lessons, which then practise them. Words keep coming as before, and
   more often than grammar: grammar's share is 30% unless you change it
   (Settings › Learning).
-- A lesson is **done** when you've answered every one of its questions right
-  without help, or marked its grammar Known. An answer with a hint, or with the
+- For each point, answer its questions correctly without help or mark that
+  point **Known**. You can combine the two ways to finish a lesson. Undoing
+  Known brings back any questions on that point you still need to answer
+  independently. An answer with a hint, or with the
   endings or a later page shown beside the question, is practice and doesn't
   count. Choose **Remaining questions** to try again now. A right answer in
   your usual lessons counts too.
 - When it's time for the next lesson, a card among your usual lessons says so,
   with a button that opens it. It comes once a day at most, when you've met
-  enough words for more grammar and have recalled what the lesson builds on. If
-  a lesson you took still has questions to answer right, the card says how many.
+  enough words for more grammar and have recalled what the lesson builds on.
+  Once you've tried a question, the card can remind you from the next day
+  how many are left. Low accuracy holds back new lessons only.
 - If you know a lesson's grammar already, **Mark all Known** on its first page
   marks every point, and the lesson counts as done.
 - **K** on a grammar question marks its point Known, so it isn't asked again,

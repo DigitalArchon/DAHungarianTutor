@@ -166,23 +166,37 @@ def finish(conn: sqlite3.Connection, key: str) -> None:
         db.set_state(conn, DONE, db.dumps(keys + [key]))
 
 
-def progress(conn: sqlite3.Connection, lesson: Lesson) -> tuple[list[tuple[int, int]],
-                                                               set[int]]:
-    """(the lesson's questions, those of them answered right without help at least
-    once). Help is a hint, the endings shown again after a miss, or a later page shown
-    with the question (Lesson.assisted): such an answer is practice, not proof. An answer
-    in the usual lessons counts as one here does; a dictation or a reply doesn't, which
-    is about hearing the sentence, not making the form."""
+def first_attempt(conn: sqlite3.Connection, lesson: Lesson) -> str | None:
+    """When the learner first tried a grammar question on any point of this lesson."""
+    marks = ",".join("?" * len(lesson.points))
+    return conn.execute(
+        "SELECT min(r.answered_at) FROM grammar_points g JOIN items i ON i.ref_id=g.id "
+        "JOIN reviews r ON r.item_id=i.id WHERE i.kind='grammar' AND i.suspended=0 "
+        f"AND g.key IN ({marks}) AND r.mode='grammar' AND r.exercise_id IS NOT NULL",
+        lesson.points).fetchone()[0]
+
+
+def progress(conn: sqlite3.Connection, lesson: Lesson, *, credit_known: bool = True
+             ) -> tuple[list[tuple[int, int]], set[int]]:
+    """The questions and the IDs that count towards completion. An independent
+    correct answer counts permanently. A Known mark covers its own point only
+    while the mark is set, so keep that credit out of the saved completion list."""
     asked = practice(conn, lesson)
-    ids = [exercise for _, exercise in asked]
-    if not ids:
+    if not asked:
         return asked, set()
-    marks = ",".join("?" * len(ids))
+    items = list({item for item, _ in asked})
+    marks = ",".join("?" * len(items))
+    # Use the reviews_item index even on a profile with years of vocabulary reviews.
     right = {r[0] for r in conn.execute(
-        f"SELECT DISTINCT exercise_id FROM reviews WHERE exercise_id IN ({marks}) "
+        f"SELECT DISTINCT exercise_id FROM reviews WHERE item_id IN ({marks}) "
         "AND result IN (?, ?) AND hint_used=0 AND mode NOT IN ('listen', 'respond', 'reply')",
-        (*ids, *RIGHT))}
-    return asked, right
+        (*items, *RIGHT))}
+    known = set()
+    if credit_known:
+        known = {r[0] for r in conn.execute(
+            "SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+            f"WHERE i.id IN ({marks}) AND g.known=1", items)}
+    return asked, {eid for item, eid in asked if eid in right or item in known}
 
 
 def missed(conn: sqlite3.Connection, lesson: Lesson) -> list[tuple[int, int]]:
@@ -199,7 +213,7 @@ def update_done(conn: sqlite3.Connection, lessons: list[Lesson]) -> list[str]:
     for lesson in lessons:
         if lesson.key in keys:
             continue
-        asked, right = progress(conn, lesson)
+        asked, right = progress(conn, lesson, credit_known=False)
         if asked and all(q[1] in right for q in asked):
             new.append(lesson.key)
     if new:
@@ -208,11 +222,19 @@ def update_done(conn: sqlite3.Connection, lessons: list[Lesson]) -> list[str]:
 
 
 def passed(conn: sqlite3.Connection, lessons: list[Lesson]) -> set[str]:
-    """The lessons done: every question answered right without help (update_done), or
-    every point marked Known, for as long as it is."""
+    """Include lessons finished by a mix of independent answers and Known marks."""
     known = {r[0] for r in conn.execute("SELECT key FROM grammar_points WHERE known=1")}
-    return set(done(conn)) | {lesson.key for lesson in lessons
-                              if lesson.points and set(lesson.points) <= known}
+    keys = set(done(conn))
+    for lesson in lessons:
+        if lesson.key in keys or known.isdisjoint(lesson.points):
+            continue
+        if known.issuperset(lesson.points):
+            keys.add(lesson.key)
+        else:
+            asked, covered = progress(conn, lesson)
+            if asked and len(covered) == len(asked):
+                keys.add(lesson.key)
+    return keys
 
 
 def next_lesson(conn: sqlite3.Connection, lessons: list[Lesson]) -> Lesson | None:
@@ -330,6 +352,7 @@ def practice_plan(conn: sqlite3.Connection, lesson: Lesson, per_point: int | Non
 
 
 __all__ = ["Lesson", "Page", "Example", "load", "done", "started", "finish", "next_lesson",
-           "open_points", "set_known", "is_known", "point_state", "progress", "missed",
+           "open_points", "set_known", "is_known", "point_state", "first_attempt",
+           "progress", "missed",
            "update_done", "passed", "practice", "practice_plan",
            "course_points", "item_for"]
