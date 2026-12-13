@@ -1127,3 +1127,43 @@ def test_opened_again_it_moves_on_from_a_lesson_that_is_done(window, synced):
     w.start_button.click()
     w.reopened()
     assert w.list.currentRow() == 0 and w.stack.currentIndex() == 1
+
+
+def _grammar_answers(conn, item, n, when, result="correct"):
+    for _ in range(n):
+        conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, result, mode) "
+                     "VALUES(?, ?, ?, ?, 'grammar')", (item, db.iso(when), db.iso(when), result))
+
+
+def test_the_next_lessons_card_comes_when_grammar_has_gone_right_for_a_week(synced):
+    """Paced by the words met alone, the next lesson waited 17 days for a learner whose
+    new words had slowed, every grammar answer right meanwhile."""
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0, new_grammar_per_day=9)
+    first, second = course.load()[:2]
+    _phrases(synced, 10)                                   # enough for the first, not more
+    item = course.item_for(synced, "vowel_harmony")
+    for pair in course.practice(synced, first):
+        _unaided(synced, *pair)
+    course.update_done(synced, course.load())
+    began = db.now()
+    synced.execute("UPDATE items SET introduced_at=? WHERE id=?", (db.iso(began), item))
+    assert selector.lesson_due(synced, began, mix) is None            # 10 cards, 20 needed
+    # A week on, with nothing answered since: no sign of how it's going.
+    synced.execute("DELETE FROM reviews WHERE id NOT IN (SELECT min(id) FROM reviews "
+                   "UNION SELECT max(id) FROM reviews)")
+    week = began + timedelta(days=8)
+    assert not selector.grammar_steady(synced, week, mix)
+    assert selector.lesson_due(synced, week, mix) is None
+    # Five answers in the week, four right: steady at the gate (80%).
+    _grammar_answers(synced, item, 4, week - timedelta(days=2))
+    _grammar_answers(synced, item, 1, week - timedelta(days=1), "wrong")
+    assert selector.grammar_steady(synced, week, mix)
+    assert selector.lesson_due(synced, week, mix).lesson == second
+    # Not while it's going badly, nor within a week of a point begun.
+    _grammar_answers(synced, item, 1, week - timedelta(days=1), "wrong")
+    assert not selector.grammar_steady(synced, week, mix)
+    synced.execute("DELETE FROM reviews WHERE id=(SELECT max(id) FROM reviews)")
+    synced.execute("UPDATE items SET introduced_at=? WHERE id=?",
+                   (db.iso(week - timedelta(days=3)), item))
+    assert not selector.grammar_steady(synced, week, mix)
+    assert selector.lesson_due(synced, week, mix) is None

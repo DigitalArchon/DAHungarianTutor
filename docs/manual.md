@@ -448,7 +448,9 @@ fresh; the remaining questions follow the last page. The lessons work offline.
   with a button that opens it. It comes once a day at most, when you've met
   ten words or phrases for each point begun and the next one (so the first
   lesson's card comes after your first ten cards) and have recalled what the
-  lesson builds on.
+  lesson builds on. It also comes, whatever the words, once the grammar you've
+  begun has gone right for a week: no new point in the last seven days, and at
+  least five grammar answers in them, 80% right.
   Once you've tried a question, the card can remind you from the next day
   how many are left. Low accuracy holds back new lessons only.
 - If you know a lesson's grammar already, **Mark all Known** on its first page
@@ -525,8 +527,10 @@ lessons, which were written and checked by hand.
 Before you ever see an exercise the AI wrote:
 
 1. **The writer** builds it from words you know, in any form, and the tenses and
-   endings you've learned so far. A word you know is one marked Known, or one
-   you've remembered as long as Settings › Learning says (7 days at first). It
+   endings you've learned so far. A word you know is one marked Known, one
+   you've remembered as long as Settings › Learning says (7 days at first), or
+   one you're learning and have got right the last three times, past its first
+   day. It
    starts once you know 5 nouns and verbs: greetings and set phrases don't
    count, as sentences can't be built on them (the commonest words, like
    *van*, *megy* and *jön*, are always free). Until then your grammar practice

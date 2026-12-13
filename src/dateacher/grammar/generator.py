@@ -169,23 +169,36 @@ class Generated:
 
 
 MIN_VOCABULARY = 60       # below this many words met, the core vocabulary tops it up
+# A word being learned counts as one to build on once its last GOING_WELL answers were
+# right, without help, and it has left its first day's steps (remembered SETTLED_DAYS).
+GOING_WELL = 3
+SETTLED_DAYS = 1.0
+# For a word v: how many of its last GOING_WELL answers were right, unaided.
+RIGHT_RUN = (
+    "(SELECT count(*) FROM (SELECT r.result, r.hint_used FROM reviews r JOIN items ri ON "
+    "ri.id=r.item_id WHERE ri.kind='vocab' AND ri.ref_id=v.id AND r.result IN "
+    "('correct','variant','accent','understood','wrong') ORDER BY r.id DESC "
+    f"LIMIT {GOING_WELL}) last WHERE last.result IN ('correct','variant') AND "
+    "last.hint_used=0)")
 
 
 def _vocabulary(conn: sqlite3.Connection, known_days: float, limit: int,
                 top_up: bool = True, learning: bool = True) -> list[sqlite3.Row]:
-    """Known words first (marked Known, or stable for known_days: design §5.3), then,
+    """Known words first (marked Known, stable for known_days: design §5.3, or being
+    learned and going well: GOING_WELL), then,
     with `learning`, words being learned, most stable first. Words never met only with
     `top_up`, for a beginner who has met fewer than MIN_VOCABULARY: the first in learning
     order. A conversation takes all three: it needs words to start from. A grammar
     exercise takes only the known words (learning=False, top_up=False): it's built from
     words the learner knows, as Settings › Learning says."""
     rows = conn.execute(
-        """SELECT v.key, v.hu, v.en, v.hu_variants, v.known, v.intro_order, v.pos,
+        f"""SELECT v.key, v.hu, v.en, v.hu_variants, v.known, v.intro_order, v.pos,
                   (SELECT max(json_extract(i.fsrs_state, '$.stability')) FROM items i
                    WHERE i.kind='vocab' AND i.ref_id=v.id AND i.fsrs_state IS NOT NULL)
-                  AS stability
+                  AS stability, {RIGHT_RUN} AS right_run
            FROM study_vocab v WHERE v.kind='word'""").fetchall()
-    known = [r for r in rows if r["known"] or (r["stability"] or 0) >= known_days]
+    known = [r for r in rows if r["known"] or (r["stability"] or 0) >= known_days
+             or ((r["stability"] or 0) >= SETTLED_DAYS and r["right_run"] >= GOING_WELL)]
     if not learning:
         return known[:limit]
     being_learned = sorted((r for r in rows if r not in known and r["stability"] is not None),

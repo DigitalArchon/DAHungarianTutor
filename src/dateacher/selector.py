@@ -265,6 +265,30 @@ def cards_met(conn: sqlite3.Connection) -> int:
         "i.fsrs_state IS NOT NULL))").fetchone()[0]
 
 
+STEADY_DAYS = 7         # the grammar begun has "gone right for a while" after this long
+
+
+def grammar_steady(conn: sqlite3.Connection, now: datetime, mix: Mix) -> bool:
+    """The grammar begun has gone right for a week: no point was begun in the last
+    STEADY_DAYS, and of the grammar answers in them (ACCURACY_MIN_REVIEWS at least, not
+    dictations or reply cards) the gate's share were right. Then the next lesson's turn
+    has come whatever the words met: paced by them alone, a learner whose new words had
+    slowed waited 17 days for the next lesson with every grammar answer right."""
+    since = db.iso(now - timedelta(days=STEADY_DAYS))
+    if conn.execute(
+            "SELECT 1 FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE "
+            "i.kind='grammar' AND g.opens_with='[]' AND i.introduced_at > ? LIMIT 1",
+            (since,)).fetchone():
+        return False
+    results = [r[0] for r in conn.execute(
+        "SELECT r.result FROM reviews r JOIN items i ON i.id=r.item_id WHERE i.kind='grammar' "
+        "AND r.result IN ('correct','variant','accent','understood','wrong') "
+        "AND r.mode NOT IN ('listen', 'respond', 'reply') AND r.answered_at > ?", (since,))]
+    if len(results) < ACCURACY_MIN_REVIEWS:
+        return False
+    return sum(r in ("correct", "variant") for r in results) / len(results) >= mix.accuracy_gate
+
+
 def recalled_points(conn: sqlite3.Connection) -> set[str]:
     """Grammar points answered right at least once after their introduction (whose first
     exercise comes with the rule), without a hint: only these are prerequisites met. An
@@ -327,7 +351,8 @@ def lesson_due(conn: sqlite3.Connection, now: datetime, mix: Mix) -> LessonDue |
     The course's grammar starts in its lessons (tray menu › Grammar lessons), so when a
     new point's turn would have come here, the next lesson's has: once words_per_point
     words and phrases are met (cards_met) for each of the course's points begun, this
-    one included, so the first lesson's card comes after the first ten cards. The limits
+    one included, so the first lesson's card comes after the first ten cards; or once
+    the grammar begun has gone right for a week (grammar_steady). The limits
     on introducing new grammar don't prevent a reminder to finish a lesson already
     attempted, even if the learner hasn't reached all of its points yet."""
     from .grammar import course
@@ -358,7 +383,8 @@ def lesson_due(conn: sqlite3.Connection, now: datetime, mix: Mix) -> LessonDue |
         "SELECT count(*) FROM items i JOIN grammar_points g ON g.id=i.ref_id "
         "WHERE i.kind='grammar' AND i.suspended=0 AND g.known=0 "
         "AND i.introduced_at IS NOT NULL AND g.opens_with='[]'").fetchone()[0]
-    if cards_met(conn) < mix.words_per_point * (introduced + 1):
+    if (cards_met(conn) < mix.words_per_point * (introduced + 1)
+            and not grammar_steady(conn, now, mix)):
         return None
     met = recalled_points(conn) | {
         r[0] for r in conn.execute("SELECT key FROM grammar_points WHERE known=1")}

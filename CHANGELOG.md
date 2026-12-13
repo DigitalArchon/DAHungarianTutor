@@ -70,6 +70,13 @@ What each version of DAHungarianTutor brought, newest first.
   instead of about 55 (on the machine they were timed on): the app's own
   recordings are no longer flushed to the disk one by one but together, and
   the step that matches words to their notes looks each one up directly.
+- The card for the next grammar lesson also comes once the grammar you've
+  begun has gone right for a week, whatever the number of words met. Paced by
+  words alone, a learner whose new words had slowed waited 17 days for the
+  next lesson with every grammar answer right.
+- The AI builds its exercises on words you're learning as well: one whose
+  last three answers were right, past its first day, counts like a word
+  marked Known or remembered for a week.
 - New words now keep a share of each day's cards: at least 15%, up to the
   day's number, even while reviews are waiting (Settings › Learning). Reviews
   used to come first without limit, and after the first few days every card

@@ -226,8 +226,9 @@ class SettingsDialog(QDialog):
         self.words_per_point = _spin(0, 200, lr.words_per_grammar_point, " words met each")
         self.words_per_point.setToolTip(
             "The card for a new grammar lesson waits until you've met this many words "
-            "or phrases per point, the next one included. You can open Grammar lessons "
-            "yourself at any time.")
+            "or phrases per point, the next one included, or until the grammar you've "
+            "begun has gone right for a week. You can open Grammar lessons yourself at "
+            "any time.")
         self.early_grammar = _spin(0, 50, lr.early_grammar_per_day, " a day per point")
         self.early_grammar.setToolTip(
             "When no grammar is due, a point you've started is practised ahead of its "
@@ -253,7 +254,8 @@ class SettingsDialog(QDialog):
         learning.addRow("New sentences from them", self.new_sentences)
         self.known_days = _spin(1, 365, lr.known_vocab_stability_days, " days")
         self.known_days.setToolTip("Grammar exercises are built from words you know: those "
-                                   "marked Known, and those you've remembered this long.")
+                                   "marked Known, those you've remembered this long, and "
+                                   "those you're learning and got right the last three times.")
         learning.addRow("A word counts as known after", self.known_days)
         self.grammar_known = QComboBox()
         self.grammar_known.addItem("marked Known, or remembered as long as a word",

@@ -857,6 +857,44 @@ def test_the_writer_waits_for_enough_known_words_and_says_so(conn, tmp_path, mon
     assert "nouns and verbs you know: 0 so far, they start at 5" in f.status
 
 
+def test_a_word_being_learned_and_got_right_is_one_to_build_on(conn, tmp_path):
+    """The writer built only on words marked Known or remembered a week. A word whose
+    last three answers were right, past its first day, counts too; a miss takes it out."""
+    seed(conn, tmp_path)
+    item, vocab = conn.execute("SELECT i.id, i.ref_id FROM items i JOIN vocab v ON v.id=i.ref_id "
+                               "WHERE v.key='kert' AND i.direction='hu_en'").fetchone()
+    conn.execute("UPDATE items SET fsrs_state='{\"stability\": 2.0}' WHERE id=?", (item,))
+
+    def answered(result, hint=0):
+        conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, result, hint_used) "
+                     "VALUES(?, 'x', 'x', ?, ?)", (item, result, hint))
+
+    for _ in range(2):
+        answered("correct")
+    assert "kert" not in generator.known_words(conn)             # two right: not yet
+    before = factory_stamp(conn)
+    answered("correct")
+    assert "kert" in generator.known_words(conn) and generator.known_count(conn) == 1
+    assert generator.known_nouns_and_verbs(conn) == 1
+    assert factory_stamp(conn) != before                         # the checks are run again
+    answered("correct", hint=1)                                   # with a hint: not unaided
+    assert "kert" not in generator.known_words(conn)
+    for _ in range(3):
+        answered("correct")
+    assert "kert" in generator.known_words(conn)
+    answered("wrong")
+    assert "kert" not in generator.known_words(conn)
+    for _ in range(3):
+        answered("correct")
+    conn.execute("UPDATE items SET fsrs_state='{\"stability\": 0.3}' WHERE id=?", (item,))
+    assert "kert" not in generator.known_words(conn)             # still in its first day
+
+
+def factory_stamp(conn):
+    from dateacher.grammar import factory
+    return factory.known_stamp(conn, 7)
+
+
 def test_greetings_known_dont_start_the_writer_nouns_and_verbs_do(conn, tmp_path, monkeypatch):
     """With the first greetings marked Known and nothing else, the writer began: 19 of
     its 20 sentences opened Igen, Nem, Bocsánat, Szia or Köszönöm ("Bocsánat, mi nem

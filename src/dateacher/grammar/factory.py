@@ -644,12 +644,13 @@ def known_stamp(conn: sqlite3.Connection, known_days: float) -> tuple:
     """Which words the learner knows, in short: it changes when one is learned or marked
     Known, or unmarked (a change of the words themselves, an import, changes it too). The
     sums of the ids and of their squares stand for which words they are."""
+    stable = ("EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND i.ref_id=v.id AND "
+              "json_extract(i.fsrs_state, '$.stability') >= ?)")
     return tuple(conn.execute(
         "SELECT count(*), total(v.id), total(v.id * v.id), max(v.updated_at) FROM study_vocab v "
-        "WHERE v.kind='word' "
-        "AND (v.known=1 OR EXISTS (SELECT 1 FROM items i WHERE i.kind='vocab' AND "
-        "i.ref_id=v.id AND json_extract(i.fsrs_state, '$.stability') >= ?))",
-        (known_days,)).fetchone())
+        f"WHERE v.kind='word' AND (v.known=1 OR {stable} OR ({stable} AND "
+        f"{generator.RIGHT_RUN} >= {generator.GOING_WELL}))",
+        (known_days, generator.SETTLED_DAYS)).fetchone())
 
 
 def troubled_points(conn: sqlite3.Connection) -> list[int]:
