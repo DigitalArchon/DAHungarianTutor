@@ -74,3 +74,14 @@ def test_feedback_and_variants():
     assert feedback(find("látok"), "om")[0] == "set"
     assert feedback(find("láttad"), "tál")[0] == "set"
     assert feedback(find("mentem"), "megytem")[0] == "form"
+
+
+def test_additional_contexts_share_the_checked_answers():
+    from dateacher.grammar.verbs import contexts
+
+    assert len(contexts()) == 12 * 6
+    for f in contexts():
+        assert pair(f).person == f.person
+        assert f.word == table(f)[f.person].word
+        assert "___" in f.gap and f.english
+        assert feedback(f, pair(f).word)[0] == "set"

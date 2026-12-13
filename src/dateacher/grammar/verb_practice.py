@@ -15,6 +15,7 @@ from . import course
 from .verbs import (
     PEOPLE,
     Form,
+    contexts,
     feedback,
     forms,
     pair,
@@ -169,14 +170,17 @@ def _quick(progress: Progress, n: int, day: int, rng: random.Random) -> list[For
     return picks
 
 
+def _contrasts(n: int, person: int, rng: random.Random) -> list[Form]:
+    plain_pairs = [f for f in stage_forms(9) if person in (-1, f.person)]
+    later = [f for f in contexts() if person in (-1, f.person)]
+    pairs = _draw(plain_pairs, n // 4, rng) + _draw(later, n // 2 - n // 4, rng)
+    return [row for f in pairs for row in rng.sample([f, pair(f)], 2)]
+
+
 def _learn(stage: int, n: int, rng: random.Random) -> list[Form]:
     pool = list(stage_forms(stage))
-    if stage == 10:
-        first = _draw([f for f in pool if f.stage == 9], n // 2, rng)
-        return [row for f in first for row in rng.sample([f, pair(f)], 2)]
     if stage == 1:
-        pool = pool[:3]  # tanul, beszél, ül first
-        return pool + _draw(list(stage_forms(1)), n - 3, rng)
+        return pool[:3] + _draw(pool[3:], n - 3, rng)
     # Cover each new person before interleaving earlier material.
     first = [rng.choice([f for f in pool if f.person == p])
              for p in sorted({f.person for f in pool})]
@@ -229,7 +233,10 @@ class Session:
         o, rng = self.options, self.rng
         n = o.size or 20
         pool = self.progress.met()
-        if o.mode == "learn":
+        if o.mode in ("learn", "stage") and o.stage == 10:
+            pool = list(stage_forms(10))
+            targets = _contrasts(n, o.person, rng)
+        elif o.mode == "learn":
             targets = _learn(o.stage, n, rng)
             pool = [f for f in forms() if f.stage <= o.stage]
         elif o.mode == "quick":
@@ -242,6 +249,10 @@ class Session:
             elif o.mode == "weak":
                 pool = self.progress.weak()
             targets = _draw([f for f in pool if o.person in (-1, f.person)], n, rng)
+            if o.mode == "weak":
+                trouble = [f for f in pool if f.base in self.progress.records[f.skill].trouble]
+                if trouble:
+                    targets[::2] = _draw(trouble, n // 2, rng)
         if not targets:
             raise ValueError("No matching forms. Choose a different person or verb.")
         self.pool = pool
@@ -259,6 +270,8 @@ class Session:
     @property
     def current(self) -> Question | None:
         if not self.pending and not self.options.size:
+            if self.options.mode == "weak" and not self.progress.weak():
+                return None
             self._batch()
         return self.pending[0] if self.pending else None
 
@@ -291,7 +304,7 @@ class Session:
                 self.pending.append(Question(f, "type", retry=True))
         o = self.options
         if (o.mode == "learn" and o.stage not in self.progress.done
-                and self.asked >= (o.size or 20) and self.unaided >= 0.8 * self.asked):
+                and self.asked >= (o.size or 10) and self.unaided >= 0.8 * self.asked):
             self.progress.done.append(o.stage)
         return correct, note
 

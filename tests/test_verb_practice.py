@@ -110,3 +110,21 @@ def test_opt_in_only_for_reviewable_grammar(conn):
     item = conn.execute("SELECT id FROM items WHERE kind='form'").fetchone()[0]
     drill = lessons.build_form(conn, item)
     assert f.word in drill.accepted and f.english in drill.instruction
+
+
+def test_contrasts_mix_articles_and_other_clues_for_one_person():
+    s = Session(Progress(), Options("stage", 10, person=4), random.Random(12))
+    assert all(q.form.person == 4 and q.form.time == "Present" for q in s.pending)
+    assert any(q.form not in stage_forms(9) and q.form.stage == 9 for q in s.pending)
+    play(s)
+    assert s.unaided == 10
+
+
+def test_unlimited_weak_drill_finishes_when_no_weak_patterns_remain():
+    p = Progress()
+    p.record(stage_forms(1)[0], "vowel", True, 50)
+    s = Session(p, Options("weak", style="type", size=0))
+    for _ in range(20):
+        s.answer(s.current.form.word)
+    assert not p.weak()
+    assert s.current is None

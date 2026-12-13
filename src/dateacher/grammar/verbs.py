@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from importlib import resources
 
@@ -42,7 +42,8 @@ TEACHING = (
     "olvassa (reads it) and nézzük (we watch it). Type the letters missing on screen.",
     "Look at the thing the person sees, reads or asks for. Egy buszt (a bus) goes with "
     "látok. A buszt (the bus) goes with látom. Names, this one, that one and things "
-    "belonging to someone also take the second set. Try both sentences in each pair.",
+    "belonging to someone also take the second set. So does an understood it, as in "
+    "Már látom (I can see it now).",
     "When I do something to you (te or ti), use -lak or -lek. Látlak means I see you, "
     "szeretlek means I love you. Tanítalak and értelek have an extra vowel.",
     "For the past, add -t or -tt and then show who. Tanultam means I learned and "
@@ -96,6 +97,15 @@ class Form:
         if self.stage == 16:
             return "Must" if "kell" in self.gap else "Can"
         return TITLES[self.stage - 1]
+
+    @property
+    def time(self) -> str:
+        # Keep the choice of ending open. Only the sentence gives away a specific object.
+        if self.stage <= 11:
+            return "Present"
+        if self.stage <= 13:
+            return "Past"
+        return self.family
 
     @property
     def skill(self) -> str:
@@ -181,6 +191,19 @@ def stage_forms(stage: int) -> tuple[Form, ...]:
     if stage == 17:
         return forms()
     return tuple(f for f in forms() if f.stage == stage)
+
+
+@cache
+def contexts() -> tuple[Form, ...]:
+    rows = resources.files("dateacher.resources").joinpath("verb_contexts.tsv")
+    result = []
+    for line in rows.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            continue
+        base, gap, english = line.split("\t")
+        result.extend(replace(f, gap=gap, english=_english(english, 9, f.person))
+                      for f in stage_forms(9) if f.base == base)
+    return tuple(result)
 
 
 def feedback(f: Form, answer: str, reverse: bool = False) -> tuple[str, str]:

@@ -328,6 +328,8 @@ class VerbWindow(QWidget):
             f"{sum(r.weak for r in self.progress.records.values())} patterns need work")
         self.preview.setText(examples(rows) if rows else "")
         self.preview.setVisible(bool(rows))
+        if mode == "learn":
+            self.intro.setText(self.intro.text() + " Advance with 80% right without help.")
         self.progress_label.setVisible(bool(pool) and mode != "test")
         if pool and mode != "test":
             self.progress_label.setText("<b>Progress</b> · Last ten first attempts per ending"
@@ -355,8 +357,7 @@ class VerbWindow(QWidget):
             (f" of {s.options.size}" if s.options.size else "")))
         # In a contrast pair the learner must choose the set, even in the hint.
         contrast = s.options.mode in ("learn", "stage") and s.options.stage == 10
-        family = "Present" if contrast else f.family
-        self.cue.setText(f"{family}   ·   {f.base} ({f.gloss})"
+        self.cue.setText(f"{f.time}   ·   {f.base} ({f.gloss})"
                          + ("" if q.reverse else f"   ·   {f.who}"))
         self.meaning.setText(f.english if not q.reverse else "")
         self.prompt.setText(q.prompt)
@@ -507,7 +508,9 @@ class VerbWindow(QWidget):
         self.open_question(f"{f.base} → {f.word}", ask.Chat(
             f"{f.who}, {f.family}. {self.full} ({self.meaning.text() or f.english})\n"
             f"Task: {self.prompt.text()}. Accepted forms: {', '.join(f.words)}.\n"
-            f"Learner answered: {self.given[:100]}. {self.note.text()}"))
+            f"Learner answered: {self.given[:100]}. {self.note.text()}\n"
+            f"Right without help on this pattern in the last ten attempts: "
+            f"{self.progress.records[f.skill].accuracy}%."))
 
     def finish(self):
         self.release()
