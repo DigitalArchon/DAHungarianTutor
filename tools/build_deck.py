@@ -1420,6 +1420,8 @@ def export(gathered: list[dict], limit: int) -> None:
         credit(row["id"], row["examples"])
     if uncredited:
         raise SystemExit("Tatoeba examples that can't be credited:\n" + "\n".join(uncredited))
+    import plain_words
+    plain_words.reword_deck(rows)          # no grammar-book words in what a learner reads
     head = {"deck": "DAHungarianTutor", "version": hashlib.sha256(
                 json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16],
             "licence": "CC BY-SA 4.0", "credits": DECK_CREDITS}
@@ -1472,6 +1474,8 @@ def append(gathered: list[dict], replaces: list[str]) -> None:
     if problems:
         print("Not added (fix them and append again):\n  " + "\n  ".join(problems))
     head["replaces"] = sorted(set(head.get("replaces", [])) | set(replaces))
+    import plain_words
+    plain_words.reword_deck(rows)
     head["version"] = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True)
                                      .encode()).hexdigest()[:16]
     DECK.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in [head, *rows]),

@@ -740,6 +740,8 @@ def apply(pdf: Path | None, paid) -> int:
         recordings = prune_audio(deck[1:])
         if recordings:
             report.append(f"deck: {recordings} recordings no card plays any more, left out")
+        import plain_words
+        plain_words.reword_deck(deck[1:])
         deck[0]["version"] = _version(deck[1:])
         DECK.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in deck), "utf-8")
         credits = RESOURCES / "deck_credits.txt"
@@ -749,6 +751,8 @@ def apply(pdf: Path | None, paid) -> int:
     fsi = _lines(FSI)
     n, stale = apply_fsi(fsi[1:], corrections("fsi"))
     if n:
+        import plain_words
+        plain_words.reword_fsi(fsi[1:])
         fsi[0]["version"] = _version(fsi[1:])
         FSI.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in fsi), "utf-8")
     report.append(f"fsi: {n} corrected, {len(stale)} changed since review {stale[:5]}")
@@ -771,6 +775,8 @@ def apply(pdf: Path | None, paid) -> int:
         head, rows = lines[0], lines[1:]
         n, stale = apply_phrasebook(rows, corrections("phrasebook"), phrasebook.read(pdf))
         if n:
+            import plain_words
+            plain_words.reword_phrasebook(rows)
             PHRASEBOOK.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n"
                                           for r in [head, *rows]), "utf-8")
         report.append(f"phrasebook: {n} corrected, {len(stale)} changed since review")

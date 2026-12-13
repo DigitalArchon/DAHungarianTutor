@@ -56,6 +56,16 @@ What each version of DAHungarianTutor brought, newest first.
   lesson.
 - **Grammar lessons** in the tray menu opens the next lesson when the one
   you were on is done, not the finished one.
+- Cards no longer use grammar-book words: 144 said "infinitive",
+  "accusative", "imperative" and the like, in 225 places. They now say what
+  the grammar lessons say: "to eat (the -ni form)", "őt (object)", "command
+  form". Words from the FSI course that showed a label as part of the
+  Hungarian (*azt (accusative)*, *adjon (imperative)*) show the word alone.
+  Your progress on them is kept.
+- *három hete* (three weeks ago) no longer comes between seven and eight. A
+  phrase follows its words, and it was placed there for *hét*; among the
+  first steps, only a phrase that uses its words as their cards have them
+  goes in.
 - **Mark all Known** on a grammar lesson's first page marks every point of the
   lesson.
 - With an AI key, the AI now writes extra exercises only for grammar you've met

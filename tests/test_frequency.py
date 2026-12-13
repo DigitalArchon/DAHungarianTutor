@@ -169,3 +169,24 @@ def test_everyday_words_a_beginner_needs_are_a1():
     levels = frequency.levels()
     assert all(levels.get(w) == 0 for w in build_word_levels.EVERYDAY)
     assert {"pályaudvar", "fodrász", "tegnapelőtt", "esernyő"} <= set(build_word_levels.EVERYDAY)
+
+
+def test_a_phrase_that_bends_a_first_step_word_stays_out_of_the_first_steps():
+    """három hete (three weeks ago) came between seven and eight, for hét: a phrase goes
+    right after its words, and hete is hét. Among the first steps only a phrase of
+    words as their cards have them goes in (Köszönöm, igen.)."""
+    E = frequency.Entry
+
+    def entries(bent):
+        return [E("három", step=0), E("hét", step=1), E("nyolc", step=2), E("ház", rank=300),
+                E("három hete", rank=900, phrase=True, after=("három", "hét"), bent=bent)]
+
+    assert [e.key for e in frequency.arrange(entries(False))] == [
+        "három", "hét", "három hete", "nyolc", "ház"]
+    assert [e.key for e in frequency.arrange(entries(True))] == [
+        "három", "hét", "nyolc", "ház", "három hete"]
+    # After a word that isn't a first step, a bent form still follows its words.
+    later = [E("kert", rank=200), E("nagy", rank=100),
+             E("nagy kertek", rank=900, phrase=True, after=("nagy", "kert"), bent=True),
+             E("ház", rank=300)]
+    assert [e.key for e in frequency.arrange(later)] == ["nagy", "kert", "nagy kertek", "ház"]

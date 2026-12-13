@@ -719,6 +719,8 @@ def with_fixes_by_hand(rows: list[dict]) -> list[dict]:
 
 
 def write(rows: list[dict]) -> None:
+    import plain_words
+    plain_words.reword_fixes(rows)         # no grammar-book words in what a learner reads
     OUT.write_text("".join(json.dumps(pack_fix(r), ensure_ascii=False, sort_keys=True)
                            + "\n" for r in rows), "utf-8")
 

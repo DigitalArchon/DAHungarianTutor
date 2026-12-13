@@ -350,6 +350,8 @@ def export(rows: list[phrasebook.Row]) -> None:
         # these in tools/phrasebook_reviewed.jsonl, without the book's words.
         raise SystemExit("These repeat the book's words; nothing was written:\n  "
                          + "\n  ".join(dict.fromkeys(copied)))
+    import plain_words
+    plain_words.reword_phrasebook(out[1:])     # no grammar-book words in a card's note
     FIXES.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in out), "utf-8")
     print(f"exported fixes for {kept} rows ({left} left as the book has them) to "
           f"{FIXES.relative_to(ROOT)}")

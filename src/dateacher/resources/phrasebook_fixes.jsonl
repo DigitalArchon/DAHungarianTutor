@@ -220,13 +220,13 @@
 {"row": "7ebfc40d0eac24ab", "cards": [{"forms": [[0, 1, 2, 3]], "en": "It's minus two degrees.", "note": "fok = degree. Literally 'minus two degree is'."}]}
 {"row": "fc3b333033bae5c6", "cards": [{"forms": [[0, 1, 2, 3], [1, 2, 3]], "note": "Piacra = to the market (-ra = to/onto)."}]}
 {"row": "8523d1f014dc72d9", "cards": [{"forms": [[0, 1, 2]], "en": "Sometimes I travel to Budapest.", "note": "Budapestre: -re = to. Budapest takes -ra/-re for 'to', and so do some other Hungarian towns, but many take -ba/-be (Debrecenbe = to Debrecen)."}]}
-{"row": "a77cebf866aa4ddf", "cards": [{"forms": [[0, 1, 2]], "note": "After szeretek (I like), Hungarian uses the infinitive, ending in -ni: takarítani means 'to clean'."}]}
+{"row": "a77cebf866aa4ddf", "cards": [{"forms": [[0, 1, 2]], "note": "After szeretek (I like), Hungarian uses the verb's 'to' form, ending in -ni: takarítani means 'to clean'."}]}
 {"row": "ceef9ccc71f79fed", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'Isn't there your mood to go into the theatre?' Nincs = there isn't, kedved = your mood. Informal (te). A friendly way to invite someone.", "en_parts": [[0, 1], "fancy", [4, 7]], "en_check": "d324bc32"}]}
 {"row": "76b6a841961957e0", "cards": [{"forms": [[0, 1, 2]], "note": "Öt (five) + csillag (star) + -os = five-star. Szállodában = in a hotel (-ban = in)."}]}
 {"row": "407aea0dad809dc0", "cards": [{"forms": [[0, 1]], "note": "Ráér = to have time, to be free. Informal (te). Péntek (Friday) + -en = on Friday."}]}
 {"row": "469794acb44f6227", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'I regularly go to the swimming pool.' Járok is used for going somewhere habitually."}]}
 {"row": "204205a424c217d5", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], "note": "From ráér (to have time): after nem (not) the prefix rá moves behind the verb. Egész nap = all day."}]}
-{"row": "735b9a6296c21e9b", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Tudok + infinitive = I can. Táncolni = to dance."}]}
+{"row": "735b9a6296c21e9b", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Tudok + a -ni form = I can. Táncolni = to dance."}]}
 {"row": "e04cabf2cf2604fd", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Hungarian uses a double negative: soha (never) + nem (not). Konditerem = gym; -be = into."}]}
 {"row": "92331e6a31cfe244", "cards": [{"forms": [[0, 1, 2]], "note": "Double negative: soha (never) + nem (not).", "en_parts": [[0, 3]], "en_check": "33ae45a1"}, {"forms": [[3, 4, 5]], "en": "I'm always doing something.", "note": "Valamit = something, with the object ending -t."}]}
 {"row": "3114f3ced8d7a5ea", "cards": [{"forms": [[0, 1, 2, 3, 4, 5]], "note": "After sok (many) the noun stays singular: szálloda (hotel), not szállodák. Tenger (sea) + part (shore) = seaside.", "en_parts": [[0, 1], "lots of family-friendly", [5, 7], "coast."], "en_check": "8ef3c36d"}]}
@@ -299,7 +299,7 @@
 {"row": "cc30bfd40e7760f6", "cards": [{"forms": [[0, 1, 2]], "note": "Literally 'I organised a big party.' rendez = organise, buli = party (informal)."}]}
 {"row": "5b1d5d70d7e5e0dd", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6]], "note": "néz ki = look (appear); literally 'looks out'. Hungarian says 'this the table': ez az asztal."}]}
 {"row": "25c3a7a00036043a", "cards": [{"forms": [[0, 1, 2, 3]], "note": "édesanya = mother, literally 'sweet mother'. -m = my, -at marks the object."}]}
-{"row": "d9cd11f5ebfe4385", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "tudok + infinitive = I can. háziállat = pet, literally 'house animal'. Literally '...because small is my flat.'", "en_parts": [[0, 7], 9], "en_check": "443a1427"}]}
+{"row": "d9cd11f5ebfe4385", "cards": [{"forms": [[0, 1, 2, 3, 4, 5, 6, 7]], "note": "tudok + a -ni form = I can. háziállat = pet, literally 'house animal'. Literally '...because small is my flat.'", "en_parts": [[0, 7], 9], "en_check": "443a1427"}]}
 {"row": "b92d039695d46765", "cards": [{"forms": [[0, 1]], "note": "Literally 'There is no pet of mine.' Hungarian has no verb 'have': nincs = there isn't."}]}
 {"row": "003d09e44fa5ca1f", "cards": [{"forms": [[0, 1, 2, 3]], "note": "Literally 'Long ago there were two cats of mine.' After két (two) the noun stays singular: macska (cat)."}]}
 {"row": "cf46913b68a4114f", "cards": [{"forms": [[0, 1]], "note": "rokon = relative; -nál = at someone's place, like French 'chez'."}]}

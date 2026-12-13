@@ -255,6 +255,10 @@ def main() -> int:
     # Then the corrections of the card review (tools/review_cards.py).
     import review_cards
     review_cards.apply_fsi(rows, review_cards.corrections("fsi"))
+    # Last: no grammar-book words in what a learner reads, nor a label in the Hungarian
+    # shown ("azt (accusative)" is shown as azt).
+    import plain_words
+    plain_words.reword_fsi(rows)
     head = {"deck": DECK, "version": hashlib.sha256(json.dumps(
                 rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16],
             "licence": "public domain", "credits": CREDITS}

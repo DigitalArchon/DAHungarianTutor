@@ -46,7 +46,7 @@ from . import db, textnorm
 from .grammar import morph
 from .tts.cache import word_text
 
-VERSION = "frequency-8"          # part of db state "word_order": bump to reorder again
+VERSION = "frequency-9"          # part of db state "word_order": bump to reorder again
 LEVELS = ("A1", "A2", "B1", "B2", "C1")
 # A word with no level in the table: its level from its rank (blended).
 LEVEL_BY_RANK = (800, 2000, 5000, 10000)
@@ -269,6 +269,8 @@ class Entry:
     # A phrase made only of word cards: their keys. It comes right after the last of
     # them (Mi ez? right after ez), so a word gets used as soon as it's met.
     after: tuple = ()
+    # One of those words is in another form in it than on its card (három hete: hét's).
+    bent: bool = False
 
 
 def arrange(entries: list[Entry]) -> list[Entry]:
@@ -330,10 +332,18 @@ def arrange(entries: list[Entry]) -> list[Entry]:
 
 def _after_their_words(ordered: list[Entry]) -> list[Entry]:
     """Each phrase made only of word cards right after the last of them (not a first
-    step, which keeps its place, nor a course lesson's, which keeps its lesson)."""
+    step, which keeps its place, nor a course lesson's, which keeps its lesson). Nor
+    does one go in among the first steps with a word in a form its card doesn't have:
+    három hete (three weeks ago) came between seven and eight, for hét."""
     fixed = {e.key for e in ordered if not (e.after and e.step is None and not e.lesson)}
+    place = {e.key: n for n, e in enumerate(ordered)}
+
+    def among_first_steps(e: Entry) -> bool:
+        last = ordered[max(place[k] for k in e.after)]
+        return e.bent and last.step is not None
+
     movable = {id(e) for e in ordered if e.after and e.step is None and not e.lesson
-               and all(k in fixed for k in e.after)}
+               and all(k in fixed for k in e.after) and not among_first_steps(e)}
     stay = [e for e in ordered if id(e) not in movable]
     index = {e.key: n for n, e in enumerate(stay)}
     slots: dict[int, list[Entry]] = {}
@@ -347,20 +357,23 @@ def _after_their_words(ordered: list[Entry]) -> list[Entry]:
     return out
 
 
-def _words_of(h: morph.Hunspell | None, hu: str, cards: dict[str, object]) -> tuple:
-    """The word cards a phrase is made of (by their keys), or () if any word of it has
-    none: a name or a placeholder (valamit) doesn't count."""
+def _words_of(h: morph.Hunspell | None, hu: str,
+              cards: dict[str, object]) -> tuple[tuple, bool]:
+    """(the word cards a phrase is made of, by their keys; whether one of them is in
+    another form in it than on its card). No cards, (), if any word of it has none: a
+    name or a placeholder (valamit) doesn't count."""
     words = morph.words(word_text(hu))
-    found = []
+    found, bent = [], False
     for i, w in enumerate(words):
         if _PLACEHOLDER.match(w) or (i > 0 and w[:1].isupper()):
             continue
         candidates = [w.lower()] + ([x for x, _ in readings(h, w)] if h is not None else [])
-        hit = next((cards[c] for c in candidates if c in cards), None)
+        hit = next((c for c in candidates if c in cards), None)
         if hit is None:
-            return ()
-        found.append(hit)
-    return tuple(dict.fromkeys(found)) if len(found) > 1 else ()
+            return (), False
+        bent = bent or hit != w.lower()
+        found.append(cards[hit])
+    return (tuple(dict.fromkeys(found)), bent) if len(found) > 1 else ((), False)
 
 
 def order(conn: sqlite3.Connection, h: morph.Hunspell | None) -> list[int]:
@@ -379,10 +392,10 @@ def order(conn: sqlite3.Connection, h: morph.Hunspell | None) -> list[int]:
             continue
         rank, phrase = entry_rank(h, hu)
         phrase = phrase or kind == "phrase"
+        after, bent = _words_of(h, hu, cards) if phrase else ((), False)
         entries.append(Entry(vid, rank=rank, level=entry_level(h, hu), phrase=phrase,
                              step=steps.get(textnorm.normalize_answer(hu)),
-                             lesson=guide.get(vid), old=old,
-                             after=_words_of(h, hu, cards) if phrase else ()))
+                             lesson=guide.get(vid), old=old, after=after, bent=bent))
     return [e.key for e in arrange(entries)]
 
 
