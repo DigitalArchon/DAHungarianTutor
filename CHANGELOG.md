@@ -6,15 +6,22 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## Not released yet
 
-- **Verb endings** practises on sentences people say. *Egy kulcsot találok*
-  (I find a key), *Magasan repülök* (I fly high) and three others became
-  *Nem találok taxit* (I can't find a taxi), *Holnap Londonba repülök* (I'm
-  flying to London tomorrow) and *Nem mondok semmit* (I'm not saying
-  anything); *felel* (answer) is taken out.
-- **New sentence with AI** in Verb endings writes something you could say,
-  without *én* or *te* at the front, as the trainer teaches. A sentence is no
-  longer thrown away over the writer's explanation, which you don't see, or
-  over a spelling the trainer doesn't teach.
+- **Welcome** brings the AI key, offline voice and add-ons together on the
+  first start. Try a lesson as soon as the cards are ready or finish setup
+  later in Settings.
+- **Verb endings** has four new everyday examples. Compare *Nem találok taxit*
+  (I can't find a taxi) with *Nem találom a taxit* (I can't find the taxi).
+  Try *Holnap Londonba repülök* (I'm flying to London tomorrow) and *Nem
+  mondok semmit* (I'm not saying anything). The taxi and travel examples
+  ask questions when you practise addressing someone.
+- **Saved practice** keeps your progress and uses the revised examples.
+  The trainer drops one verb, *felel* (answer). Its old drills are paused
+  and mistakes on it no longer keep an ending in **My weak endings**.
+- **New sentence with AI** asks for everyday sentences and leaves out
+  pronouns unless needed for contrast. The checker sees the same person
+  and time as you. Both models’ suggested answers are checked against the
+  trainer’s forms. A hidden explanation or an extra spelling such as *mégy*
+  no longer costs you a usable sentence.
 
 ## 1.0.0b4 (fourth public beta)
 

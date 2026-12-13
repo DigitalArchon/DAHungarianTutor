@@ -41,7 +41,8 @@ The providers are **Anthropic** (`https://api.anthropic.com`), **NanoGPT**
 (`https://nano-gpt.com/api/v1`) and **OpenRouter** (`https://openrouter.ai/api/v1`). Their
 addresses are written into the app: there is no setting to change them, and
 `ANTHROPIC_BASE_URL`, `ANTHROPIC_CUSTOM_HEADERS` and the like in your environment are
-ignored. A provider is never contacted until you add its key (Settings › AI), and then only
+ignored. A provider is never contacted until you add its key on the welcome
+page or in Settings › AI, and then only
 for the roles that use it (see the manual's
 [AI keys, models and what they cost](manual.md#ai-keys-models-and-what-they-cost)).
 
@@ -64,7 +65,8 @@ What each role sends, with your key:
 In **Verb endings**, **New sentence with AI** calls the exercise writer with
 the grammar and familiar words described above, the target verb and form, one
 sentence to avoid repeating and up to three verbs with the kinds of mistakes
-you made on that pattern. The second model checks the result when available.
+you made on that pattern. When available, the second model checks the sentence
+and answers with the person, time and verb meaning shown on screen.
 The tutor marks the answer locally. **Ask a question** sends the exercise, your answer
 and question, the feedback and your recent accuracy on that pattern to the
 explainer. The trainer keeps progress in your profile and discards generated
@@ -111,8 +113,9 @@ when you restart the app.
 
 ### Downloads
 
-- **Piper and its voices**, only once you say yes (at the first start, or **Download** in
-  Settings › Audio). Piper comes from its GitHub release
+- **Piper and its voices** download only when you choose **Download voice**
+  on the welcome page or **Download Piper and the voices** in Settings › Audio.
+  Piper comes from its GitHub release
   (`https://github.com/rhasspy/piper/releases/download/2023.11.14-2/…`), each voice from
   Hugging Face (`https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/hu/hu_HU/…`).
   Both sites hand the file over from their own storage servers. Every file has its SHA-256

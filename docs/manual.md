@@ -134,7 +134,8 @@ Nothing else: Python, Qt and everything the app uses are inside the AppImage.
    terminal, the same is `chmod +x DAHungarianTutor-<version>-x86_64.AppImage`.
 4. Start it: double-click it (if your file manager asks whether to run or open
    the file, choose *Run*), or run `./DAHungarianTutor-<version>-x86_64.AppImage`
-   in a terminal. It goes to the tray, and the first lesson comes by itself.
+   in a terminal. On the first start, the welcome page opens while the tutor
+   prepares your cards.
 
 An AppImage manager such as Gear Lever or AppImageLauncher can also add it to
 your applications menu; it isn't needed.
@@ -163,17 +164,27 @@ To run it from the source instead, see [docs/building.md](building.md).
 
 ## The first start
 
-- DAHungarianTutor's own deck and the FSI course are installed. There's nothing
-  to import.
-- It asks whether to download **Piper**, the offline voice that reads words and
-  sentences that have no recording ([Speech](#speech)). Nothing is downloaded
-  without a yes.
-- Without an AI key, everything about vocabulary works, and so does grammar,
-  from the grammar lessons and their own checked questions (about two hundred),
-  the alphabet and the scripted café scene. With a key, the AI writes extra
-  exercises on the grammar you've met, grades free answers, explains cards and
-  plays conversations ([AI keys](#ai-keys-models-and-what-they-cost)). The first
-  start says this once.
+![Welcome page with an AI provider and key field, Download voice, Explore add-ons, Finish and Start a lesson](screenshots/welcome.png)
+
+The welcome page opens once for a new learner. While the tutor prepares
+its word deck and the FSI course, you can choose any of these options.
+
+- **AI tutor** gives you feedback on answers, explanations, extra exercises
+  and conversations. Pick your provider, paste its API key and choose
+  **Save key**. The key goes into your desktop's keyring. The provider
+  charges for use. You can test or remove the key in **Settings › AI**.
+  See [AI keys, models and costs](#ai-keys-models-and-what-they-cost).
+- **Download voice** gets [Piper](#speech) and a Hungarian voice, about
+  90 MB in all. You can watch the progress or cancel the download.
+- **Explore add-ons** shows where to get recordings, stories and dialogues.
+  Choose the folder with your files and select **Import from this folder**.
+  **Back to welcome** returns to the other choices.
+
+Choose **Start a lesson** once the cards are ready, or **Finish** to let
+lessons come automatically. You can also close the page. Downloads and imports
+you started continue while the app runs. Find them in **Settings › Audio**
+and **Settings › Add-ons**. Words, grammar lessons, alphabet practice and
+the scripted café scene are available without a key.
 
 ## Lessons
 
@@ -616,6 +627,10 @@ person. **Practise a verb** lets you find a verb by its Hungarian name.
   round adds reviews only for completed grammar lessons. It skips Known points
   and forms already scheduled.
 
+On upgrade from the fourth beta, saved drills from the trainer get the new
+examples. The tutor pauses old *felel* drills and clears outstanding mistakes
+on that verb. You keep your scores, completed stages and lesson history.
+
 The built-in questions work offline. For sound, choose a voice in **Settings ›
 Audio**. With an AI key, **New sentence with AI** can put a written question
 in a fresh context once you've met that topic in Grammar lessons and know five
@@ -873,12 +888,13 @@ then import their marks, all in one go.
 ## Speech
 
 **Piper** reads aloud, on your computer and offline, whatever has no recording:
-words, sentences, conversations. It's downloaded the first time you say yes
-(about 25 MB, and 63 MB per voice, each file pinned by its checksum), with the
-voices chosen in Settings › Audio: Imre by default, the clearest of the three
-(Anna and Berta mispronounce more). The download shows its progress and can be
-cancelled; "Not now" leaves the download button in Settings › Audio. Speech is
-made ahead of time for the words due soon, so a lesson never waits for it.
+words, sentences, conversations. Choose **Download voice** on the welcome
+page or download it from **Settings › Audio**. Piper takes about 25 MB
+and each voice about 63 MB. The tutor checks each file against its checksum.
+The default voice is Imre, the clearest of the three. You can also choose
+Anna and Berta in Settings, though they mispronounce more words.
+You can follow the progress and cancel the download. Speech is made ahead
+of time for the words due soon, so a lesson never waits for it.
 Abbreviations are said in full (*pl.* as *például*).
 
 Sound goes to your system's default output, and follows it when you switch (to
@@ -944,8 +960,9 @@ is spoken once and kept, whichever engine says it.
 
 ![Settings, AI: a box for each provider's key with Test and Remove, what each role uses and which key it needs, and the model chosen for each role](screenshots/settings-ai.png)
 
-Keys live in your desktop's keyring (Settings › AI), never in a file. A locked
-keyring is only asked to unlock for something you did (Save, Test, an answer to
+Keys saved from the welcome page or Settings › AI live in your desktop's
+keyring, never in a file. A locked keyring is only asked to unlock for
+something you did (Save, Test, an answer to
 grade, Explain, a conversation), never by work in the background. The providers
 are Anthropic, NanoGPT and OpenRouter. Settings › AI lists each role, the key it
 needs and whether it's there, with **Test** and **Remove** for each key, and the

@@ -57,6 +57,10 @@ study.
 
 ## Get it
 
+On the [first start](docs/manual.md#the-first-start), the welcome page
+lets you add an AI key, download the offline Hungarian voice and import
+add-ons. You can start a lesson there or leave any of the setup for later.
+
 **Windows 11 (x64 preview)** — Download
 `DAHungarianTutor-<version>-win-x64-Setup.exe`. The installer isn't signed, so
 Windows doesn't know who published it and warns you before it runs: right-click
@@ -85,8 +89,8 @@ that holds everything it needs: there's nothing else to install.
    - **Cinnamon** (Nemo), **MATE** (Caja): *Permissions* tab, *Allow executing
      file as program*;
    - **Xfce** (Thunar): *Permissions* tab, *Allow this file to run as a program*.
-3. Double-click it (if your file manager asks, choose *Run*). It goes to the
-   tray, and the first lesson comes by itself.
+3. Double-click it (if your file manager asks, choose *Run*). After the
+   welcome page, the tutor stays in the tray and lessons come automatically.
 
 In a terminal, the same is:
 
