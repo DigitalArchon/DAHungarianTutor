@@ -554,12 +554,36 @@ def test_the_tray_icon_is_drawn_for_small_panels_and_paused_isn_t_a_grey_square(
     from PySide6.QtCore import QSize
 
     from dateacher.gui import tray_icon
-    small = tray_icon.icon(3, 10).pixmap(QSize(22, 22))
+    small = tray_icon.icon(3).pixmap(QSize(22, 22))
     assert small.width() == 22
-    paused = tray_icon.draw(22, 0, 10, paused=True).toImage()
+    paused = tray_icon.draw(22, 0, paused=True).toImage()
     assert paused.pixelColor(21, 0).alpha() == 0         # a corner the logo doesn't reach
-    few, lots = tray_icon.badge_colour(2, 10), tray_icon.badge_colour(7, 10)
+    few, lots = tray_icon.badge_colour(2), tray_icon.badge_colour(7)
     assert _contrast(few, lots) >= 2.5                   # more than hue tells them apart
+
+
+def test_silenced_the_tray_icon_has_its_own_mark_and_the_logo_doesn_t_fade(qapp):
+    from dateacher.gui import tray_icon
+    for size in tray_icon.SIZES:
+        plain = tray_icon.draw(size).toImage()
+        silenced = tray_icon.draw(size, silenced=True).toImage()
+        paused = tray_icon.draw(size, paused=True).toImage()
+        corner = [(x, y) for x in range(size // 2) for y in range(size // 2)]
+        # The mark: top left, where the pause mark goes, and not the same as it.
+        assert any(silenced.pixel(x, y) != plain.pixel(x, y) for x, y in corner)
+        assert any(silenced.pixel(x, y) != paused.pixel(x, y) for x, y in corner)
+        # Lessons still fall due: the rest of the logo is as it always is.
+        far = (size * 3 // 4, size // 3)
+        assert silenced.pixel(*far) == plain.pixel(*far)
+    # Paused (or studying) comes first: no lesson falls due then.
+    both = tray_icon.draw(22, paused=True, silenced=True).toImage()
+    assert both == tray_icon.draw(22, paused=True).toImage()
+
+
+def test_the_badge_counts_past_ninety_nine(qapp):
+    from dateacher.gui import tray_icon
+    assert tray_icon.draw(64, 150).toImage() != tray_icon.draw(64, 99).toImage()
+    assert tray_icon.draw(22, 150).toImage() == tray_icon.draw(22, 12).toImage()  # 9+
 
 
 # -- words, stats ------------------------------------------------------------------------

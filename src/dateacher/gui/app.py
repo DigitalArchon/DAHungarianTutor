@@ -257,7 +257,7 @@ class Controller(QObject):
 
         self.tray = QSystemTrayIcon(tray_icon.icon(), self)
         self.tray.setToolTip(APP_NAME)
-        self.tray_look = (0, cfg.schedule.debt_cap, False, theme.current())  # what it shows
+        self.tray_look = (0, False, False, theme.current())  # what it shows
         self.tray.setContextMenu(self._menu())
         self.tray.activated.connect(self._tray_clicked)
         self.tray.show()
@@ -382,7 +382,7 @@ class Controller(QObject):
         tip = f"{APP_NAME}\n{summary}"
         if tip != self.tray.toolTip():
             self.tray.setToolTip(tip)
-        look = (owed, self.cfg.schedule.debt_cap, bool(paused) or self._occupied(),
+        look = (owed, bool(paused) or self._occupied(), silenced is not None,
                 theme.current())                         # its colours are the theme's
         if look != self.tray_look:
             self.tray_look = look
@@ -635,7 +635,7 @@ class Controller(QObject):
         self.waiting = ""
         self.next_at = self._schedule_next()
         try:
-            debt.add(self.conn, None, False, self.cfg.schedule.debt_cap)
+            debt.add(self.conn, None, False)
         except sqlite3.OperationalError as exc:
             log.info("held-back lesson not counted: %s", exc)
         self._update_tooltip()
@@ -853,7 +853,7 @@ class Controller(QObject):
             return                               # said for today: nothing is owed
         try:
             debt.add(self.conn, lesson.item_id, lesson.mode in ("new", "read"),
-                     self.cfg.schedule.debt_cap, exercise=lesson.exercise_id,
+                     exercise=lesson.exercise_id,
                      phrase=lesson.vocab_id if lesson.mode == "phrase" else None)
         except sqlite3.OperationalError:
             return

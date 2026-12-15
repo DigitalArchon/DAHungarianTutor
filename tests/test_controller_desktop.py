@@ -300,12 +300,12 @@ def test_silenced_lessons_wait_in_the_tray_to_catch_up_on(ctl):
         assert not c.window.isVisible() and debt.count(c.conn) == owed
         assert c.next_at > c.next_at.now().astimezone()   # the next one is drawn as usual
     assert fake.checks == 0                  # nothing to show: the desktop isn't asked
-    assert c.tray_look[0] == 3 and not c.tray_look[2]     # a badge of 3, not faded
+    assert c.tray_look[:3] == (3, False, True)    # a badge of 3, not faded, the bell
     c.lesson_now()                           # the learner catches up whenever they like
     assert c.window.isVisible() and debt.count(c.conn) == 2
     c._finished()
     c.unsilence_action.trigger()
-    assert db.get_state(c.conn, "silenced_until") == ""
+    assert db.get_state(c.conn, "silenced_until") == "" and not c.tray_look[2]
     _due(c)
     assert c.window.isVisible() and fake.checks == 1
 

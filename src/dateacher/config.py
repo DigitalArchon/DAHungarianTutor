@@ -37,8 +37,8 @@ class Schedule:
     snooze_minutes: int = 10
     # Idle (no input) this long, or the screen locked: lessons wait for you.
     idle_pause_minutes: int = 5
-    # Snoozed or held-back lessons kept at most; older ones are dropped quietly.
-    debt_cap: int = 10
+    # (debt_cap, the most snoozed lessons kept, went after 1.0.0b6: all are kept now. An
+    # old config's value is ignored, and gone at the next save.)
 
 
 @dataclass
@@ -171,9 +171,6 @@ class Config:
         if not 1 <= s.idle_pause_minutes <= 24 * 60:
             problems.append("schedule.idle_pause_minutes must be 1-1440")
             s.idle_pause_minutes = Schedule.idle_pause_minutes
-        if not 0 <= s.debt_cap <= 100:
-            problems.append("schedule.debt_cap must be 0-100")
-            s.debt_cap = Schedule.debt_cap
         lr = self.learning
         if not 0 <= lr.new_words_per_day <= 500:
             problems.append("learning.new_words_per_day must be 0-500")

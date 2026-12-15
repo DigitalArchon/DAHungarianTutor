@@ -56,18 +56,16 @@ def test_slow_players_share_one_timeout(monkeypatch):
     assert probe.decide(activity, 5) == "show"            # slow players don't hold it back
 
 
-def test_debt_cap_and_order(conn):
+def test_debt_order_and_nothing_dropped(conn):
     for item in range(1, 6):
-        debt.add(conn, item, False, cap=3)
-    assert [e["item"] for e in debt.load(conn)] == [3, 4, 5]
-    debt.add(conn, 4, False, cap=3)                 # already owed: not twice
-    assert debt.count(conn) == 3
-    assert debt.pop(conn)["item"] == 3
-    debt.add(conn, None, False, cap=3)
-    debt.add(conn, None, False, cap=3)              # placeholders do add up
-    assert [e["item"] for e in debt.load(conn)] == [5, None, None]
-    debt.add(conn, 9, True, cap=0)
-    assert debt.count(conn) == 0
+        debt.add(conn, item, False)
+    debt.add(conn, 4, False)                        # already owed: not twice
+    assert [e["item"] for e in debt.load(conn)] == [1, 2, 3, 4, 5]
+    assert debt.pop(conn)["item"] == 1
+    for _ in range(40):                             # a long silence: all of it is kept
+        debt.add(conn, None, False)                 # placeholders do add up
+    assert debt.count(conn) == 44
+    assert [e["item"] for e in debt.load(conn)][:5] == [2, 3, 4, 5, None]
 
 
 def test_hotkey_parsing():

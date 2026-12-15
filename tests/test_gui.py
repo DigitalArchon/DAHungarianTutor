@@ -543,8 +543,8 @@ def test_hotkey_and_tray_paths_show_the_window_at_once(busy):
 
 def test_tray_icon_badge(qapp):
     from dateacher.gui import tray_icon
-    assert not tray_icon.icon(0).isNull() and not tray_icon.icon(3, 10).isNull()
-    assert tray_icon.badge_colour(2, 10) != tray_icon.badge_colour(7, 10)
+    assert not tray_icon.icon(0).isNull() and not tray_icon.icon(3).isNull()
+    assert tray_icon.badge_colour(2) != tray_icon.badge_colour(7)
 
 
 # -- M3: grammar lessons and AI grading -------------------------------------------------------

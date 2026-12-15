@@ -62,6 +62,15 @@ def test_bad_values_fall_back_to_defaults(tmp_path):
     assert cfg.ui.autoplay_audio is True
 
 
+def test_an_old_limit_on_snoozed_lessons_is_ignored_and_gone_at_the_next_save(tmp_path):
+    path = tmp_path / "c.toml"
+    path.write_text('[schedule]\nsnooze_minutes = 15\ndebt_cap = 3\n')
+    cfg = config.load(path)
+    assert cfg.schedule.snooze_minutes == 15 and not hasattr(cfg.schedule, "debt_cap")
+    config.save(cfg, path)
+    assert "debt_cap" not in path.read_text() and config.load(path) == cfg
+
+
 @pytest.mark.parametrize("voices", ["[]", "[1, 2]", '[["hu_HU-imre-medium"]]', '["", "x"]'])
 def test_voices_that_arent_names_fall_back_to_the_default(tmp_path, voices):
     path = tmp_path / "c.toml"

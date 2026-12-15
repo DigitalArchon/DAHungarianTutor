@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Snooze debt (design doc §3.3).
 
-Each snooze adds that lesson to the debt; Do Not Disturb adds a placeholder
-for one held back. The next lesson to pop up is taken from the debt first.
-Above the cap, the oldest is dropped quietly: debt nags, it never becomes a
-wall. Kept in the state table, so it survives a restart.
+Each snooze adds that lesson to the debt; Do Not Disturb and a silence add a
+placeholder for one held back. The next lesson to pop up is taken from the debt
+first. Nothing is dropped: a silence of half a day is caught up on afterwards, and
+the tray's badge says how many there are. Kept in the state table, so it survives
+a restart.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ def save(conn: sqlite3.Connection, entries: list[dict]) -> None:
     db.set_state(conn, KEY, db.dumps(entries))
 
 
-def add(conn: sqlite3.Connection, item_id: int | None, new: bool, cap: int,
+def add(conn: sqlite3.Connection, item_id: int | None, new: bool,
         exercise: int | None = None, phrase: int | None = None) -> int:
     """`phrase`: a useful phrase (a vocab id), which comes back as itself."""
     entries = load(conn)
@@ -42,7 +43,6 @@ def add(conn: sqlite3.Connection, item_id: int | None, new: bool, cap: int,
         if phrase is not None:
             entry["phrase"] = phrase
         entries.append(entry)
-    entries = entries[-cap:] if cap > 0 else []
     save(conn, entries)
     return len(entries)
 
