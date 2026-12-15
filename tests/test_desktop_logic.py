@@ -12,10 +12,14 @@ from dateacher.desktop.x11 import parse_hotkey
 
 @pytest.mark.parametrize("activity,expected", [
     (probe.Activity(), "show"),
-    (probe.Activity(fullscreen=True), "notify"),
-    (probe.Activity(inhibited=True), "notify"),
-    (probe.Activity(dnd=True, fullscreen=True), "queue"),
+    (probe.Activity(fullscreen=True), "wait"),
+    (probe.Activity(inhibited=True), "show"),               # a video in a window
+    (probe.Activity(inhibited=True, idle_ms=30 * 60_000), "show"),  # watching, not away
+    (probe.Activity(inhibited=True, fullscreen=True), "wait"),
+    (probe.Activity(dnd=True, fullscreen=True), "wait"),    # Plasma's DND for fullscreen
+    (probe.Activity(dnd=True), "queue"),
     (probe.Activity(locked=True, dnd=True), "wait"),
+    (probe.Activity(locked=True, inhibited=True), "wait"),
     (probe.Activity(idle_ms=6 * 60_000), "wait"),
     (probe.Activity(idle_ms=4 * 60_000), "show"),
 ])

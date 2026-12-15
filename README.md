@@ -14,9 +14,9 @@ study.
 ## What it does
 
 - **Lessons that come to you.** A small window pops up in a corner of your
-  screen at random gaps through the day. It waits while you're away, comes as a
-  quiet notification during a film or a game, and stays out of the way while you
-  study in another of its windows.
+  screen at random gaps through the day. It waits while you're away or something
+  is fullscreen (a film, a game) and comes once you're back, and stays out of the
+  way while you study in another of its windows.
 - **Its own deck, ready to go.** Over 4,100 words in the order a learner needs
   them, after the first steps (greetings, please and thank you, ordering a
   coffee), each with a clear meaning, its endings, notes and real example

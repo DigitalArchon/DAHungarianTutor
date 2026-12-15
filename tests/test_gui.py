@@ -478,40 +478,32 @@ def _due(c):
     c._tick()
 
 
-def test_fullscreen_sends_a_notification_instead(busy):
-    c, fake = busy
-    fake.activity = probe.Activity(fullscreen=True)
-    _due(c)
-    assert not c.window.isVisible()
-    assert fake.sent_notes and fake.sent_notes[0][1].startswith("New word: ")
-    assert c.notified and c.notified[0] == 101
-    fake.action.emit(101, "answer")
-    assert c.window.isVisible() and fake.sent_notes[0][1].endswith(c.lesson.prompt)
-
-
-def test_notification_snooze_and_dismiss_become_debt(busy):
-    c, fake = busy
-    fake.activity = probe.Activity(inhibited=True)
-    _due(c)
-    fake.action.emit(101, "snooze")
-    assert debt.count(c.conn) == 1 and c.notified is None
-    _due(c)
-    fake.closed.emit(102, 2)        # dismissed by the user
-    assert debt.count(c.conn) == 1  # the same lesson again: still one debt
-
-
-def test_unanswered_notification_escalates_once_nothing_is_fullscreen(busy):
+def test_fullscreen_holds_the_lesson_until_it_ends(busy):
     from datetime import timedelta
     c, fake = busy
-    fake.activity = probe.Activity(fullscreen=True)
+    fake.activity = probe.Activity(fullscreen=True, dnd=True)   # Plasma adds DND
     _due(c)
-    nid, lesson, at = c.notified
-    c.notified = (nid, lesson, at - timedelta(minutes=50))
-    c._tick()                                   # still fullscreen: keeps waiting
-    assert not c.window.isVisible() and c.notified
-    fake.activity = probe.Activity(fullscreen=False)
+    assert not c.window.isVisible() and not fake.sent_notes
+    assert debt.count(c.conn) == 0                  # waiting, not held back for later
+    assert "waiting until fullscreen ends" in c.tray.toolTip()
+    c.recheck_at -= timedelta(minutes=1)
+    c._tick()                                       # still fullscreen a minute later
+    assert not c.window.isVisible()
+    fake.activity = probe.Activity()
+    c._tick()                                       # ended, but not a minute yet
+    assert not c.window.isVisible()
+    c.recheck_at -= timedelta(minutes=1)
     c._tick()
-    assert c.window.isVisible() and fake.closed_ids == [nid] and c.notified is None
+    assert c.window.isVisible() and not fake.sent_notes
+    assert "waiting" not in c.tray.toolTip()
+
+
+def test_a_video_in_a_window_does_not_hold_the_lesson_back(busy):
+    c, fake = busy
+    # Nothing touched for half an hour, but a video keeps the screensaver off.
+    fake.activity = probe.Activity(inhibited=True, idle_ms=30 * 60_000)
+    _due(c)
+    assert c.window.isVisible() and not fake.sent_notes
 
 
 def test_do_not_disturb_queues_silently(busy):

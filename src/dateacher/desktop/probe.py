@@ -2,11 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What the user is doing right now, and what that means for a lesson.
 
-  locked, or idle for a while  -> wait until they're back
+  locked, or idle for a while  -> wait until they're back (a video playing, which blocks
+                                  the screensaver, means they're watching, not away)
+  fullscreen                   -> wait until it ends, then show the window
   Do Not Disturb               -> queue it silently (the tray shows the count)
-  fullscreen, or something     -> a notification instead of the window
-  blocking the screensaver
-  (a video, most games)
   otherwise                    -> show the lesson window
 
 The D-Bus questions run on a worker thread (probe_dbus); the X11 ones on
@@ -56,13 +55,16 @@ def desktop_kind() -> str:
 
 
 def decide(a: Activity, idle_pause_minutes: int) -> str:
-    """show | notify | wait | queue"""
-    if a.locked or (a.idle_ms is not None and a.idle_ms >= idle_pause_minutes * 60_000):
+    """show | wait | queue
+
+    Fullscreen comes before Do Not Disturb: Plasma turns Do Not Disturb on for
+    fullscreen windows, and the lesson should come once that ends, not be held back."""
+    away = (a.idle_ms is not None and a.idle_ms >= idle_pause_minutes * 60_000
+            and not a.inhibited)
+    if a.locked or away or a.fullscreen:
         return "wait"
     if a.dnd:
         return "queue"
-    if a.fullscreen or a.inhibited:
-        return "notify"
     return "show"
 
 

@@ -378,17 +378,18 @@ Before a lesson pops up, DAHungarianTutor checks what you're doing:
 
 | You're… | The lesson… |
 |---|---|
-| away (idle for 5 minutes) or the screen is locked | waits until you're back |
-| in Do Not Disturb (Plasma also turns this on for fullscreen windows) | is held back quietly; the tray icon shows how many |
-| fullscreen, or watching something that blocks the screensaver | arrives as a notification with **Answer now** and **Snooze**. Left unanswered for 45 minutes, it becomes the window once nothing is fullscreen (if your active hours end first, or the desktop doesn't confirm the notification within 10 seconds, it's snoozed instead) |
+| away (idle for 5 minutes) or the screen is locked | waits until you're back. A video playing in a window counts as watching, not away: the lesson pops up as usual |
+| watching or playing something fullscreen | waits, and pops up within about a minute after you leave fullscreen. The tray's tooltip says a lesson is waiting |
+| in Do Not Disturb | is held back quietly; the tray icon shows how many |
 | using a study window (grammar lessons, alphabet, conversation practice, a story, a question about a card) | waits while you use it, and for 10 minutes after you switch to another window. A recording or a story still playing counts too. A study window left open and untouched (minimised, or on another workspace) no longer holds lessons back |
 | anything else | pops up in its corner |
 
-**On Windows**, click the notification to answer. To snooze, press **Esc**
-in the lesson. Windows can hide notifications during a game or film. The tutor
-checks for a locked screen, inactivity, fullscreen windows, presentations and
-quiet time. It cannot reliably detect the Windows **Do not disturb** switch.
-Use **Pause** in the tray menu to keep lesson windows away.
+**On Windows**, the tutor checks for a locked screen, inactivity, fullscreen
+windows, presentations and quiet time. It can't tell when a video plays in a
+window, so after 5 minutes without the mouse or keyboard a lesson waits until
+you touch one. It cannot reliably detect the Windows **Do not disturb** switch.
+Use **Pause** in the tray menu to keep lesson windows away. To snooze, press
+**Esc** in the lesson.
 
 Snoozed and held-back lessons come first: the next lesson is taken from them,
 and the tray icon shows a yellow badge that turns red as they grow. Past 10, the

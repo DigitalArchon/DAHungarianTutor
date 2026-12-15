@@ -4,11 +4,9 @@
 other windows together.
 
 When a lesson is due, the desktop is checked first (gui/desktop.py):
-  show    -> the lesson window
-  notify  -> a notification with [Answer now] [Snooze] (fullscreen, a video);
-             left unanswered for escalate_after_minutes, it becomes the window
-             once nothing is fullscreen
-  wait    -> screen locked or user idle: tried again on the next tick
+  show    -> the lesson window (also while a video plays in a window)
+  wait    -> fullscreen, screen locked or user away: tried again a minute later,
+             so the window comes soon after fullscreen ends
   queue   -> Do Not Disturb: held back as debt, the tray shows how many
 Snoozed lessons are debt too, and the next lesson is taken from the debt first.
 """
@@ -158,7 +156,8 @@ class Controller(QObject):
         self.paused = self._load_pause()
         self._next_at = self._restore_next()
         self.last_tick_at = now_local()
-        self.recheck_at: datetime | None = None   # after "locked or away", look again then
+        self.recheck_at: datetime | None = None   # after "wait", look again then
+        self.waiting = ""          # why a due lesson waits, for the tray: "" when it doesn't
         self.last_notes: list[str] = []
         # A lesson sent as a notification: (notification id, lesson, when).
         self.notified: tuple[int, lessons.Lesson, datetime] | None = None
@@ -353,6 +352,8 @@ class Controller(QObject):
             when = "Reminders paused while you study"
         elif self.notified:
             when = "A lesson is waiting in your notifications"
+        elif self.waiting and now_local() >= self.next_at:
+            when = f"A lesson is waiting {self.waiting}"
         else:
             when = f"Next lesson around {self.next_at.strftime('%H:%M')}"
         status = (f"{when} · {c['due']} due · "
@@ -599,8 +600,14 @@ class Controller(QObject):
             return
         if action == "wait":
             self.recheck_at = now_local() + WAIT_RECHECK
+            waiting = ("until fullscreen ends" if activity.fullscreen and not activity.locked
+                       else "until you're back")
+            if waiting != self.waiting:
+                self.waiting = waiting
+                self._update_tooltip()
             return                                 # tried again in a while
         self.recheck_at = None
+        self.waiting = ""
         self.next_at = self._schedule_next()
         if action == "queue":
             try:

@@ -10,9 +10,9 @@ from dateacher.gui.desktop import Desktop
 
 
 @pytest.mark.parametrize("state,idle,covered,choice", [
-    (1, 0, False, "wait"), (2, 0, False, "notify"), (3, 0, False, "notify"),
-    (4, 0, True, "queue"), (5, 0, False, "show"), (6, 0, False, "queue"),
-    (5, 0, True, "notify"), (5, 900_000, True, "wait"),
+    (1, 0, False, "wait"), (2, 0, False, "wait"), (3, 0, False, "wait"),
+    (4, 0, False, "queue"), (4, 0, True, "wait"), (5, 0, False, "show"),
+    (6, 0, False, "queue"), (5, 0, True, "wait"), (5, 900_000, False, "wait"),
 ])
 def test_notification_state(state, idle, covered, choice):
     assert probe.decide(windows.activity(state, idle, covered), 5) == choice
