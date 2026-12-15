@@ -4,6 +4,26 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## 1.0.0b8 (eighth public beta)
+
+- **Grammar lessons: Mark complete.** On a lesson's first page, beside Mark
+  all Known. Use it when you've studied a lesson and want to be quizzed on
+  it: the lesson counts as done and its points start coming up for review
+  in your usual lessons straight away. **Known** still means a point is
+  never asked again. **Undo complete** takes the mark back.
+- **New grammar could stop for good.** New grammar waits while fewer than
+  80% of your recent grammar answers are right. Answers on a point you then
+  marked Known still counted, and since that point is never asked again,
+  they could never be made up. Points marked Known or taken out of lessons
+  no longer count.
+- **Next says when only extra practice is left.** Once you've met the day's
+  new words and nothing is due, Next brings back cards you've already met,
+  ahead of their time. A line under the lesson now says so, once a day, with
+  when the next review is due and where to get more new words
+  (Settings › Learning › New words).
+- **Fewer repeats in extra practice.** It picks among the cards you haven't
+  seen for longest, so the same few no longer come back every few cards.
+
 ## 1.0.0b7 (seventh public beta)
 
 - **Silence, beside Pause in the tray menu.** For 1 hour, 3 hours, until
