@@ -93,6 +93,7 @@ STUDY_IDLE_SECONDS = 10 * 60         # a study window left alone this long stops
 GRAMMAR_SHARE = "grammar_share_b4"   # state: the move to the new default was looked at
 OLD_GRAMMAR_SHARE = 0.7              # learning.grammar_ratio's default until 1.0.0b4
 REVIEWS_WAITING_DAY = "reviews_waiting_day"   # state: the day the catch-up line was shown
+PRACTICE_ONLY_DAY = "practice_only_day"       # ...and the line that only practice is left
 WELCOME = "welcome_seen"
 ALPHABET_MUTED = "alphabet_muted"    # state: "1" when letter names aren't said by themselves
 PAUSED = "paused_until"              # state: a time, "indefinitely", or "" when not paused
@@ -748,12 +749,15 @@ class Controller(QObject):
             return lessons.build(self.conn, item, new=bool(owed.get("new")))
         return None
 
-    def _fresh_lesson(self) -> lessons.Lesson | None:
+    def _mix(self) -> selector.Mix:
         lr = self.cfg.learning
-        mix = selector.Mix(lr.new_words_per_day, lr.grammar_ratio, lr.new_grammar_per_day,
-                           lr.new_point_accuracy_gate, lr.course_ratio,
-                           lr.new_sentences_per_day, lr.words_per_grammar_point,
-                           lr.early_grammar_per_day, lr.new_word_share)
+        return selector.Mix(lr.new_words_per_day, lr.grammar_ratio, lr.new_grammar_per_day,
+                            lr.new_point_accuracy_gate, lr.course_ratio,
+                            lr.new_sentences_per_day, lr.words_per_grammar_point,
+                            lr.early_grammar_per_day, lr.new_word_share)
+
+    def _fresh_lesson(self) -> lessons.Lesson | None:
+        mix = self._mix()
         card = self._lesson_card(mix)
         if card is not None:
             return card
@@ -830,7 +834,7 @@ class Controller(QObject):
                 self.window.show_known(True)
         if lesson.display_only:
             # Nothing to answer: Next at once.
-            self.window.set_next(self._owed(), self._catch_up())
+            self._set_next()
         # Heard as it's shown: a card you answer by ear, and anything new (a word or a
         # sentence met for the first time is heard before it's typed).
         if lesson.mode in ("listen", "respond", "phrase", "read", "new"):
@@ -854,6 +858,44 @@ class Controller(QObject):
                     + selector.due_now(self.conn, db.now()))
         except sqlite3.OperationalError:
             return 0
+
+    def _set_next(self) -> None:
+        """Next's count, and a line under the lesson when there's something to say about
+        what Next gives: a lot of reviews waiting, or only practice of cards met."""
+        owed = self._owed()
+        self.window.set_next(owed, self._catch_up() or (self._practice_only() if not owed
+                                                        else ""))
+
+    def _practice_only(self) -> str:
+        """Once a day, when nothing is due and today's new words have all been met: a line
+        that says Next brings back cards already met, ahead of their time. Without it, a
+        learner pressing Next met the same dozen cards six times each and thought the
+        app was stuck."""
+        try:
+            day = phrase.today(now_local())
+            if self._state(PRACTICE_ONLY_DAY) == day:
+                return ""
+            now = db.now()
+            mix = self._mix()
+            if not selector.practice_only(self.conn, now, mix):
+                return ""
+            due = selector.next_due(self.conn)
+        except sqlite3.OperationalError:
+            return ""
+        self._remember(PRACTICE_ONLY_DAY, day)
+        n = mix.new_words_per_day
+        done = (f"You've met all {n} of today's new words" if n > 1
+                else "You've met today's new word" if n else "New words are set to 0 a day")
+        when = ""
+        if due is not None:
+            local = due.astimezone(now_local().tzinfo)
+            when = (f" The next review is due at {local:%H:%M}."
+                    if local.date() == now_local().date() else
+                    " The next review is due tomorrow." if local.date()
+                    == (now_local() + timedelta(days=1)).date() else "")
+        return (f"{done}, and nothing is due now: Next brings back cards you've already "
+                f"met, ahead of their time, so the same few come round often.{when} For "
+                "more new words, raise New words in Settings › Learning.")
 
     def _catch_up(self) -> str:
         """Once a day, when more than a day's worth of reviews is waiting: a line under
@@ -1161,7 +1203,7 @@ class Controller(QObject):
             return
         lessons.question_open(self, None)       # answered and explained
         self.window.show_result(answered, self.lesson.mode, gave_up=model == "dont_know")
-        self.window.set_next(self._owed(), self._catch_up())
+        self._set_next()
         if self.cfg.ui.autoplay_audio:
             self.audio.replay()                 # the speaker heard before the answer
         self._update_tooltip()

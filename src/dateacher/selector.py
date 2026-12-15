@@ -525,6 +525,22 @@ def due_now(conn: sqlite3.Connection, now: datetime) -> int:
                                 (stamp,)).fetchone()[0]
 
 
+def next_due(conn: sqlite3.Connection) -> datetime | None:
+    """When the next of what due_now counts comes due (None: nothing studied yet)."""
+    stamps = [conn.execute(f"SELECT min(i.due_at) {base} AND i.fsrs_state IS NOT NULL"
+                           ).fetchone()[0] for base in _BASE.values()]
+    stamps.append(conn.execute(f"SELECT min(i.due_at) {_FORM}").fetchone()[0])
+    times = [datetime.fromisoformat(s) for s in stamps if s]
+    return min(times) if times else None
+
+
+def practice_only(conn: sqlite3.Connection, now: datetime, mix: Mix) -> bool:
+    """Nothing due and the day's new words all met: what comes next is practice ahead of
+    time, among the few cards met lately."""
+    return (introduced_today(conn, now) >= mix.new_words_per_day
+            and due_now(conn, now) == 0)
+
+
 def counts(conn: sqlite3.Connection, now: datetime) -> dict[str, int]:
     due = due_now(conn, now)
     words = conn.execute("SELECT count(*) FROM study_vocab WHERE kind != 'letter'").fetchone()[0]

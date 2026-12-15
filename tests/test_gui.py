@@ -2222,6 +2222,56 @@ def test_a_lot_of_reviews_waiting_is_said_once_a_day_with_what_to_do(ctl, tmp_pa
     assert ctl.window.catch_up.isVisible()
 
 
+def test_next_says_when_only_practice_of_cards_met_is_left(ctl):
+    ctl.cfg.learning.grammar_ratio = 0.0                 # words only: no grammar lesson's card
+    ctl.cfg.learning.new_words_per_day = 1
+    line = ctl.window.catch_up
+
+    def answer():
+        ctl.window.answer.setText(ctl.lesson.answer_first)
+        ctl.window._enter()
+        assert ctl.window.answered
+
+    assert ctl.show_lesson() and ctl.lesson.mode == "new"
+    answer()
+    assert not line.isVisible()                          # its recall is due straight away
+    ctl.window._next()
+    assert ctl.lesson.mode != "new"
+    answer()
+    said = line.text()
+    assert line.isVisible() and line.wordWrap()
+    assert said.startswith("You've met today's new word, and nothing is due now: Next "
+                           "brings back cards you've already met, ahead of their time")
+    assert "The next review is due at " in said or "due tomorrow" in said
+    assert said.endswith("raise New words in Settings › Learning.")
+    ctl.window._next()                                   # said for today
+    answer()
+    assert not line.isVisible()
+    ctl.conn.execute("DELETE FROM state WHERE key='practice_only_day'")   # another day
+    ctl.cfg.learning.new_words_per_day = 5                # new words left: nothing to say
+    ctl.window._next()
+    answer()
+    assert not line.isVisible()
+
+
+def test_practice_only_needs_nothing_due_and_no_new_words_left(conn, tmp_path):
+    importer.import_notes(conn, [core100(1, "kutya", "dog")], NoMedia(), tmp_path / "media")
+    now = db.now()
+    mix = selector.Mix(new_words_per_day=1)
+    assert not selector.practice_only(conn, now, mix) and selector.next_due(conn) is None
+    item = conn.execute("SELECT id FROM items WHERE kind='vocab' AND direction='hu_en'"
+                        ).fetchone()[0]
+    lesson = lessons.build(conn, item, new=True)
+    lesson.shown_at = now
+    lessons.record(conn, lesson, lesson.answer_first, srs.make_scheduler(fuzz=False), now)
+    assert not selector.practice_only(conn, now, mix)    # the other way round is due now
+    conn.execute("UPDATE items SET due_at=? WHERE kind='vocab'",
+                 (db.iso(now + timedelta(hours=2)),))
+    assert selector.practice_only(conn, now, mix)
+    assert selector.next_due(conn) == (now + timedelta(hours=2)).replace(microsecond=0)
+    assert not selector.practice_only(conn, now, selector.Mix(new_words_per_day=2))
+
+
 def test_muting_the_letter_names_is_remembered(ctl):
     ctl.show_alphabet()
     w = ctl.alphabet_window
