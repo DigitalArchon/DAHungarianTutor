@@ -2272,6 +2272,46 @@ def test_practice_only_needs_nothing_due_and_no_new_words_left(conn, tmp_path):
     assert not selector.practice_only(conn, now, selector.Mix(new_words_per_day=2))
 
 
+def test_practice_message_waits_for_new_material_and_an_actual_review(ctl, tmp_path):
+    from dateacher import paths
+    from dateacher.courses import store
+    from dateacher.grammar import course as grammar
+    from test_course_flow import course
+
+    _ready_for_grammar(ctl)
+    now = db.now()
+    mix = ctl._mix()
+    assert not selector.practice_only(ctl.conn, now, mix)  # zero new words, no cards met
+    ctl.conn.execute("UPDATE items SET fsrs_state=?, due_at=? WHERE kind='vocab'",
+                     (srs.introduce(now).to_json(), db.iso(now + timedelta(hours=2))))
+    assert not ctl._practice_only()                       # lesson 1's card is next
+    assert not db.get_state(ctl.conn, grammar.CARD_DAY)
+    assert ctl._next_lesson().mode == lessons.LESSON_CARD
+    assert selector.practice_only(ctl.conn, now, mix)
+
+    store.save(ctl.conn, course(tmp_path), paths.media_dir())
+    ctl.conn.execute("UPDATE texts SET coverage=1")
+    assert not ctl._practice_only()                       # new sentences still available
+    sentence = ctl._next_lesson()
+    assert sentence.mode == "read"
+    ctl.cfg.learning.new_sentences_per_day = 0
+    ctl._present(sentence)
+    assert not ctl.window.catch_up.isVisible()           # still to record on Next
+    assert ctl._practice_only()                          # the daily notice wasn't spent
+
+
+def test_a_new_grammar_question_can_follow_the_last_new_word(ctl):
+    _ready_for_grammar(ctl, words=0)
+    now = db.now()
+    ctl.conn.execute("UPDATE items SET fsrs_state=?, due_at=? WHERE kind='vocab'",
+                     (srs.introduce(now).to_json(), db.iso(now + timedelta(hours=2))))
+    for greeting in ("szia", "jó napot"):
+        ctl.conn.execute("INSERT INTO vocab(key, hu, en, known, created_at, updated_at) "
+                         "VALUES(?, ?, 'hello', 1, 'x', 'x')", (greeting, greeting))
+    assert not ctl._practice_only()
+    assert ctl._next_lesson().point == "polite_or_informal"
+
+
 def test_muting_the_letter_names_is_remembered(ctl):
     ctl.show_alphabet()
     w = ctl.alphabet_window

@@ -427,6 +427,13 @@ def least_recent(conn: sqlite3.Connection, item_ids: list[int]) -> list[int]:
     return sorted(item_ids, key=lambda i: (seen.get(i) is not None, seen.get(i) or ""))
 
 
+def _new_course(conn: sqlite3.Connection, now: datetime, mix: Mix, skip: int) -> int | None:
+    from .courses import progress
+    if progress.introduced_today(conn, _midnight(now)) >= mix.new_sentences_per_day:
+        return None
+    return progress.next_new(conn, skip)
+
+
 def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
               exclude: int | None = None, rng: random.Random | None = None) -> Choice | None:
     """The next lesson: something due (catching up comes first), else something new
@@ -467,10 +474,7 @@ def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
             item = _new_grammar(conn, now, mix, skip)
             return Choice(item, True, "new", "grammar") if item else None
         if kind == "course":
-            from .courses import progress
-            if progress.introduced_today(conn, _midnight(now)) >= mix.new_sentences_per_day:
-                return None
-            item = progress.next_new(conn, skip)
+            item = _new_course(conn, now, mix, skip)
             return Choice(item, True, "new", "course") if item else None
         if introduced_today(conn, now) >= mix.new_words_per_day:
             return None
@@ -556,11 +560,22 @@ def next_due(conn: sqlite3.Connection) -> datetime | None:
     return min(times) if times else None
 
 
-def practice_only(conn: sqlite3.Connection, now: datetime, mix: Mix) -> bool:
-    """Nothing due and the day's new words all met: what comes next is practice ahead of
-    time, among the few cards met lately."""
-    return (introduced_today(conn, now) >= mix.new_words_per_day
-            and due_now(conn, now) == 0)
+def practice_only(conn: sqlite3.Connection, now: datetime, mix: Mix,
+                  exclude: int | None = None) -> bool:
+    """Only early reviews can follow. Grammar and course material have their own
+    daily limits, and with no eligible card Next would just close the window."""
+    if introduced_today(conn, now) < mix.new_words_per_day or due_now(conn, now):
+        return False
+    skip = exclude if exclude is not None else -1
+    # Even on the last try, next_item skips the last item and never drills a form early.
+    if not any(conn.execute(f"SELECT 1 {base} AND i.fsrs_state IS NOT NULL "
+                            "AND i.id != ? LIMIT 1", (skip,)).fetchone()
+               for base in _BASE.values()):
+        return False
+    if conn.execute("SELECT 1 FROM texts LIMIT 1").fetchone() and (
+            _new_course(conn, now, mix, skip) is not None):
+        return False
+    return _new_grammar(conn, now, mix, skip) is None
 
 
 def counts(conn: sqlite3.Connection, now: datetime) -> dict[str, int]:

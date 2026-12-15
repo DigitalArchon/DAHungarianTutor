@@ -863,8 +863,11 @@ class Controller(QObject):
         """Next's count, and a line under the lesson when there's something to say about
         what Next gives: a lot of reviews waiting, or only practice of cards met."""
         owed = self._owed()
-        self.window.set_next(owed, self._catch_up() or (self._practice_only() if not owed
-                                                        else ""))
+        message = self._catch_up()
+        # A new sentence is only recorded on Next, when its dictation can become due.
+        if not message and not owed and self.lesson.mode != "read":
+            message = self._practice_only()
+        self.window.set_next(owed, message)
 
     def _practice_only(self) -> str:
         """Once a day, when nothing is due and today's new words have all been met: a line
@@ -877,7 +880,10 @@ class Controller(QObject):
                 return ""
             now = db.now()
             mix = self._mix()
-            if not selector.practice_only(self.conn, now, mix):
+            if not selector.practice_only(self.conn, now, mix, self.last_item):
+                return ""
+            if (mix.grammar_ratio > 0 and self._state(grammar_course.CARD_DAY) != day
+                    and selector.lesson_due(self.conn, now, mix) is not None):
                 return ""
             due = selector.next_due(self.conn)
         except sqlite3.OperationalError:
