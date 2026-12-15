@@ -342,7 +342,7 @@ class Controller(QObject):
     def _update_tooltip(self) -> None:
         try:
             c = selector.counts(self.conn, db.now())
-            owed = debt.count(self.conn)
+            owed = len(self._queue())
         except sqlite3.OperationalError:
             return
         self._show_what_can_be_used()
@@ -637,9 +637,11 @@ class Controller(QObject):
         self.waiting = ""
         self.next_at = self._schedule_next()
         try:
-            debt.add(self.conn, None, False)
+            entries = self._queue()
+            debt.append(entries, None, False)
+            self._remember(debt.KEY, db.dumps(entries))
         except sqlite3.OperationalError as exc:
-            log.info("held-back lesson not counted: %s", exc)
+            log.info("could not read held-back lessons: %s", exc)
         self._update_tooltip()
 
     # -- lessons -------------------------------------------------------------------------
@@ -665,6 +667,9 @@ class Controller(QObject):
             self._present(lesson)
         return lesson is not None
 
+    def _queue(self) -> list[dict]:
+        return debt.load(self.conn, self.unsaved_state.get(debt.KEY))
+
     def _next_lesson(self) -> lessons.Lesson | None:
         """The morning's useful phrase (once, after the morning), the oldest debt, then
         what the selector picks (what's due first)."""
@@ -674,84 +679,102 @@ class Controller(QObject):
                 vid = phrase.choose(self.conn, now_local())
                 if vid is not None:
                     return lessons.build_phrase(self.conn, vid)
-            while (owed := debt.pop(self.conn)) is not None:
-                item = owed.get("item")
-                if item is None:
-                    break                            # a held-back placeholder: pick fresh
-                if owed.get("phrase") is not None:
-                    known = self.conn.execute("SELECT known FROM study_vocab WHERE id=?",
-                                              (owed["phrase"],)).fetchone()
-                    if known is None or known[0]:
-                        continue                     # gone, or marked Known since
-                    try:
-                        return lessons.build_phrase(self.conn, owed["phrase"])
-                    except (LookupError, TypeError):
-                        continue                     # the word has gone
-                kind = self.conn.execute("SELECT kind FROM items WHERE id=?",
-                                         (item,)).fetchone()
-                if kind is None:
-                    continue
-                if kind[0] in ("grammar", "form") and not selector.can_resume(
-                        self.conn, item, kind[0]):
-                    continue
-                if kind[0] == "form":
-                    try:
-                        return lessons.build(self.conn, item)
-                    except (LookupError, TypeError):
-                        continue                     # the drill's form has gone
-                if kind[0] == "grammar":
-                    exercise = owed.get("exercise")
-                    usable = self.conn.execute(
-                        f"SELECT 1 FROM exercises e WHERE e.id=? AND e.item_id=? "
-                        f"AND {selector.USABLE}", (exercise, item)).fetchone()
-                    try:
-                        return lessons.build(
-                            self.conn, item,
-                            exercise_id=exercise if usable else None)
-                    except LookupError:
-                        continue                 # nothing ready for it any more
-                if kind[0] in ("sentence", "question"):
-                    try:
-                        return lessons.build(self.conn, item, new=bool(owed.get("new")))
-                    except (LookupError, TypeError):
-                        continue                 # the course has gone
-                # A word taken out of lessons or flagged since it was snoozed waits too.
-                row = self.conn.execute(
-                    "SELECT v.known FROM items i JOIN study_vocab v ON v.id=i.ref_id WHERE i.id=? "
-                    "AND i.suspended=0 AND v.kind!='letter' AND NOT EXISTS "
-                    "(SELECT 1 FROM flags f WHERE f.vocab_id=v.id AND f.resolution IS NULL)",
-                    (item,)).fetchone()
-                if row is not None and not row[0]:
-                    return lessons.build(self.conn, item, new=bool(owed.get("new")))
-            lr = self.cfg.learning
-            mix = selector.Mix(lr.new_words_per_day, lr.grammar_ratio, lr.new_grammar_per_day,
-                               lr.new_point_accuracy_gate, lr.course_ratio,
-                               lr.new_sentences_per_day, lr.words_per_grammar_point,
-                               lr.early_grammar_per_day, lr.new_word_share)
-            card = self._lesson_card(mix)
-            if card is not None:
-                return card
-            choice = selector.next_item(self.conn, db.now(), mix, exclude=self.last_item,
-                                        rng=self.rng)
-            if choice is None:
-                return None
-            if self.factory and choice.kind == "grammar":
-                self.factory.poke()              # one used: make the next
-            listen = (not choice.new and not choice.needs_recall
-                      and self.cfg.tts.listening_share > 0
-                      and self.rng.random() < self.cfg.tts.listening_share)
-            if listen and choice.kind == "grammar":
-                # Dictation never counts as recalling the rule. Even at 100% listening
-                # the learner must get a chance to unlock the following points.
-                key = self.conn.execute(
-                    "SELECT g.key FROM grammar_points g JOIN items i ON i.ref_id=g.id "
-                    "WHERE i.id=?", (choice.item_id,)).fetchone()[0]
-                listen = key in selector.recalled_points(self.conn)
-            return lessons.build(self.conn, choice.item_id, new=choice.new,
-                                 exercise_id=choice.exercise_id, listen=listen)
+            entries = self._queue()
+            for index, owed in enumerate(entries):
+                if owed.get("item") is None:
+                    # A held-back slot only counts once there's something to show.
+                    lesson = self._fresh_lesson()
+                    if lesson is None:
+                        return None
+                else:
+                    lesson = self._snoozed_lesson(owed)
+                    if lesson is None:
+                        continue
+                self._remember(debt.KEY, db.dumps(entries[index + 1:]))
+                return lesson
+            if entries:  # every snoozed item has gone or is no longer eligible
+                self._remember(debt.KEY, "[]")
+            return self._fresh_lesson()
         except sqlite3.OperationalError as exc:
             log.info("no lesson now: %s", exc)
             return None
+
+    def _snoozed_lesson(self, owed: dict) -> lessons.Lesson | None:
+        item = owed["item"]
+        if owed.get("phrase") is not None:
+            known = self.conn.execute("SELECT known FROM study_vocab WHERE id=?",
+                                      (owed["phrase"],)).fetchone()
+            if known is None or known[0]:
+                return None                     # gone, or marked Known since
+            try:
+                return lessons.build_phrase(self.conn, owed["phrase"])
+            except (LookupError, TypeError):
+                return None                     # the word has gone
+        kind = self.conn.execute("SELECT kind FROM items WHERE id=?",
+                                 (item,)).fetchone()
+        if kind is None:
+            return None
+        if kind[0] in ("grammar", "form") and not selector.can_resume(
+                self.conn, item, kind[0]):
+            return None
+        if kind[0] == "form":
+            try:
+                return lessons.build(self.conn, item)
+            except (LookupError, TypeError):
+                return None                     # the drill's form has gone
+        if kind[0] == "grammar":
+            exercise = owed.get("exercise")
+            usable = self.conn.execute(
+                f"SELECT 1 FROM exercises e WHERE e.id=? AND e.item_id=? "
+                f"AND {selector.USABLE}", (exercise, item)).fetchone()
+            try:
+                return lessons.build(
+                    self.conn, item,
+                    exercise_id=exercise if usable else None)
+            except LookupError:
+                return None                 # nothing ready for it any more
+        if kind[0] in ("sentence", "question"):
+            try:
+                return lessons.build(self.conn, item, new=bool(owed.get("new")))
+            except (LookupError, TypeError):
+                return None                 # the course has gone
+        # A word taken out of lessons or flagged since it was snoozed waits too.
+        row = self.conn.execute(
+            "SELECT v.known FROM items i JOIN study_vocab v ON v.id=i.ref_id WHERE i.id=? "
+            "AND i.suspended=0 AND v.kind!='letter' AND NOT EXISTS "
+            "(SELECT 1 FROM flags f WHERE f.vocab_id=v.id AND f.resolution IS NULL)",
+            (item,)).fetchone()
+        if row is not None and not row[0]:
+            return lessons.build(self.conn, item, new=bool(owed.get("new")))
+        return None
+
+    def _fresh_lesson(self) -> lessons.Lesson | None:
+        lr = self.cfg.learning
+        mix = selector.Mix(lr.new_words_per_day, lr.grammar_ratio, lr.new_grammar_per_day,
+                           lr.new_point_accuracy_gate, lr.course_ratio,
+                           lr.new_sentences_per_day, lr.words_per_grammar_point,
+                           lr.early_grammar_per_day, lr.new_word_share)
+        card = self._lesson_card(mix)
+        if card is not None:
+            return card
+        choice = selector.next_item(self.conn, db.now(), mix, exclude=self.last_item,
+                                    rng=self.rng)
+        if choice is None:
+            return None
+        if self.factory and choice.kind == "grammar":
+            self.factory.poke()              # one used: make the next
+        listen = (not choice.new and not choice.needs_recall
+                  and self.cfg.tts.listening_share > 0
+                  and self.rng.random() < self.cfg.tts.listening_share)
+        if listen and choice.kind == "grammar":
+            # Dictation never counts as recalling the rule. Even at 100% listening
+            # the learner must get a chance to unlock the following points.
+            key = self.conn.execute(
+                "SELECT g.key FROM grammar_points g JOIN items i ON i.ref_id=g.id "
+                "WHERE i.id=?", (choice.item_id,)).fetchone()[0]
+            listen = key in selector.recalled_points(self.conn)
+        return lessons.build(self.conn, choice.item_id, new=choice.new,
+                             exercise_id=choice.exercise_id, listen=listen)
 
     def _lesson_card(self, mix: selector.Mix) -> lessons.Lesson | None:
         """The card that says which grammar lesson is next, when its turn has come
@@ -827,7 +850,7 @@ class Controller(QObject):
             lr = self.cfg.learning
             phrase_owed = lr.phrase_of_the_day and phrase.due(self.conn, now_local(),
                                                                lr.morning)
-            return (debt.count(self.conn) + int(bool(phrase_owed))
+            return (len(self._queue()) + int(bool(phrase_owed))
                     + selector.due_now(self.conn, db.now()))
         except sqlite3.OperationalError:
             return 0
@@ -854,9 +877,11 @@ class Controller(QObject):
         if lesson.mode == lessons.LESSON_CARD:
             return                               # said for today: nothing is owed
         try:
-            debt.add(self.conn, lesson.item_id, lesson.mode in ("new", "read"),
-                     exercise=lesson.exercise_id,
-                     phrase=lesson.vocab_id if lesson.mode == "phrase" else None)
+            entries = self._queue()
+            debt.append(entries, lesson.item_id, lesson.mode in ("new", "read"),
+                        exercise=lesson.exercise_id,
+                        phrase=lesson.vocab_id if lesson.mode == "phrase" else None)
+            self._remember(debt.KEY, db.dumps(entries))
         except sqlite3.OperationalError:
             return
         self.next_at = now_local() + timedelta(minutes=self.cfg.schedule.snooze_minutes)

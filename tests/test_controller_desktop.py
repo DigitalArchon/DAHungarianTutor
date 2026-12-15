@@ -132,19 +132,44 @@ def test_newest_state_wins_when_saved_later(ctl, locked_db):
     assert db.get_state(c.conn, "paused_until") == ""
 
 
-def test_do_not_disturb_while_an_import_holds_the_database(ctl):
+@pytest.mark.parametrize("mode", ["silence", "dnd"])
+def test_held_back_lessons_while_an_import_holds_the_database(ctl, locked_db, mode):
     c, fake = ctl
     _impatient(c)
-    fake.activity = probe.Activity(dnd=True)
-    c.next_at = c.next_at - timedelta(days=1)
-    c._remember("x")                                 # a write still waiting: no new attempt
-    c.state_retry.start()
-    other = sqlite3.connect(paths.database_file(), isolation_level=None)
-    other.execute("BEGIN IMMEDIATE")
-    c._tick()                                        # no error; the lesson is just not owed
-    other.execute("ROLLBACK")
-    other.close()
+    if mode == "silence":
+        c.silence(1)
+    else:
+        fake.activity = probe.Activity(dnd=True)
+    _due(c)
+    _due(c)
     assert not c.window.isVisible() and debt.count(c.conn) == 0
+    assert c.tray_look[0] == 2
+    locked_db.execute("ROLLBACK")
+    c._save_state()
+    assert debt.count(c.conn) == 2
+    c.lesson_now()
+    assert c.window.isVisible() and debt.count(c.conn) == 1
+
+
+def test_snooze_and_catch_up_during_an_import_survive_restart(ctl, locked_db, qapp):
+    c, _ = ctl
+    _impatient(c)
+    c.cfg.learning.grammar_ratio = 0
+    c.silence("indefinitely")
+    _due(c)
+    _due(c)
+    c.lesson_now()
+    item = c.lesson.item_id
+    c._snooze()
+    assert c.tray_look[0] == 2
+    locked_db.execute("ROLLBACK")
+    c._save_state()
+    again = _controller(qapp)
+    try:
+        assert again.tray_look[:3] == (2, False, True)
+        assert [e["item"] for e in debt.load(again.conn)] == [None, item]
+    finally:
+        _close(again)
 
 
 def test_the_first_start_answer_is_kept_while_an_import_runs(ctl, locked_db):
@@ -317,6 +342,19 @@ def test_a_lesson_found_due_just_before_silencing_is_held_back(ctl):
     c.purpose = "due"                        # the check that was running when it began
     c._checked(probe.Activity())
     assert not c.window.isVisible() and debt.count(c.conn) == 1
+
+
+def test_catching_up_only_counts_a_lesson_that_can_be_shown(ctl):
+    c, _ = ctl
+    c.silence(1)
+    _due(c)
+    c.cfg.learning.grammar_ratio = 0
+    c.cfg.learning.new_words_per_day = 0
+    c.lesson_now()
+    assert not c.window.isVisible() and debt.count(c.conn) == 1
+    c.cfg.learning.new_words_per_day = 1
+    c.lesson_now()
+    assert c.window.isVisible() and debt.count(c.conn) == 0
 
 
 def test_a_silence_that_has_ended_lets_lessons_come(ctl):
