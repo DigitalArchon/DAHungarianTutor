@@ -4,6 +4,23 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## 1.0.0b6 (sixth public beta)
+
+- **Lessons come while you watch something in a window.** A video playing
+  used to turn a lesson into a notification that was easy to miss, and five
+  minutes without touching the mouse counted as being away. Now only
+  fullscreen holds a lesson back, and it pops up within about a minute of
+  leaving fullscreen. The tray icon's tooltip says when one is waiting.
+- **No more lesson notifications**, and so no setting **Notification
+  becomes the window after**. Do Not Disturb still holds lessons back
+  quietly, and a locked screen or being away still makes them wait.
+- **Grammar lessons can be read straight through.** **Read it** on a
+  lesson's first page goes through its pages without questions and on into
+  the next lesson. In a lesson you've started, **Skip the questions** at a
+  stop carries on reading; the questions wait on the lesson's first page.
+  A finished lesson's button now says **Take it again**, since it asks the
+  questions.
+
 ## 1.0.0b5 (fifth public beta)
 
 - **Welcome** brings the AI key, offline voice and add-ons together on the
