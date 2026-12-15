@@ -518,6 +518,8 @@ class Controller(QObject):
         if jump > CLOCK_JUMP:
             # The clock was set back (time sync at login): the gap keeps its length.
             self._next_at -= jump
+            if self.recheck_at is not None:
+                self.recheck_at -= jump
         occupied = self._occupied()
         if occupied != self.was_occupied:      # a study window stopped (or started) counting
             self.was_occupied = occupied

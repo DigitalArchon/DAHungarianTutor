@@ -206,6 +206,21 @@ def test_a_clock_set_back_does_not_delay_the_lesson(ctl):
     assert not c.window.isVisible()
 
 
+def test_fullscreen_recheck_survives_clock_rollback(ctl, monkeypatch):
+    c, fake = ctl
+    now = app_module.now_local()
+    monkeypatch.setattr(app_module, "now_local", lambda: now)
+    fake.activity = probe.Activity(fullscreen=True)
+    _due(c)
+    now -= timedelta(hours=1)
+    fake.activity = probe.Activity(fullscreen=False)
+    c._tick()
+    assert c.recheck_at == now + app_module.WAIT_RECHECK
+    now += app_module.WAIT_RECHECK
+    c._tick()
+    assert c.window.isVisible()
+
+
 @pytest.mark.parametrize(("show", "window"), [
     ("show_conversation", "conversation_window"), ("show_grammar", "grammar_window"),
     ("show_courses", "course_window"), ("show_alphabet", "alphabet_window"),
