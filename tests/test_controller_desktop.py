@@ -30,8 +30,10 @@ class FakeDesktop(Desktop):
     def __init__(self):
         super().__init__(start_service=False)
         self.activity = probe.Activity()
+        self.checks = 0
 
     def check(self):
+        self.checks += 1
         self.checked.emit(self.activity)
         return True
 
@@ -277,6 +279,81 @@ def test_indefinite_pause_survives_restart_until_resumed(ctl, qapp):
         assert db.get_state(again.conn, "paused_until") == ""
         _due(again)
         assert again.window.isVisible()
+    finally:
+        _close(again)
+
+
+# -- silence: lessons fall due but wait in the tray ------------------------------------
+
+def _menu_item(c, menu: str, item: str):
+    sub = next(a.menu() for a in c.tray.contextMenu().actions() if a.text() == menu)
+    return next(a for a in sub.actions() if a.text() == item)
+
+
+def test_silenced_lessons_wait_in_the_tray_to_catch_up_on(ctl):
+    c, fake = ctl
+    _menu_item(c, "Sile&nce", "For &3 hours").trigger()
+    assert "Silenced until" in c.tray.toolTip() and "lessons wait in the tray" in c.tray.toolTip()
+    assert c.unsilence_action.isEnabled() and not c.resume_action.isEnabled()
+    for owed in (1, 2, 3):
+        _due(c)                              # nothing would hold it back but the silence
+        assert not c.window.isVisible() and debt.count(c.conn) == owed
+        assert c.next_at > c.next_at.now().astimezone()   # the next one is drawn as usual
+    assert fake.checks == 0                  # nothing to show: the desktop isn't asked
+    assert c.tray_look[0] == 3 and not c.tray_look[2]     # a badge of 3, not faded
+    c.lesson_now()                           # the learner catches up whenever they like
+    assert c.window.isVisible() and debt.count(c.conn) == 2
+    c._finished()
+    c.unsilence_action.trigger()
+    assert db.get_state(c.conn, "silenced_until") == ""
+    _due(c)
+    assert c.window.isVisible() and fake.checks == 1
+
+
+def test_a_lesson_found_due_just_before_silencing_is_held_back(ctl):
+    c, fake = ctl
+    c.next_at = c.next_at - timedelta(days=1)
+    c.silence(1)
+    c.purpose = "due"                        # the check that was running when it began
+    c._checked(probe.Activity())
+    assert not c.window.isVisible() and debt.count(c.conn) == 1
+
+
+def test_a_silence_that_has_ended_lets_lessons_come(ctl):
+    c, _fake = ctl
+    c.silence(1)
+    c.silenced = c.silenced - timedelta(hours=2)          # an hour after it ended
+    assert c._active_silence() is None
+    _due(c)
+    assert c.window.isVisible() and debt.count(c.conn) == 0
+
+
+def test_silence_survives_a_restart_and_pause_replaces_it(ctl, qapp):
+    c, _fake = ctl
+    _menu_item(c, "Sile&nce", "&Indefinitely").trigger()
+    again = _controller(qapp)
+    try:
+        assert again._active_silence() == "indefinitely"
+        assert "Silenced: lessons wait in the tray" in again.tray.toolTip()
+        _due(again)
+        assert not again.window.isVisible() and debt.count(again.conn) == 1
+        again.pause(1)                       # one or the other, never both
+        assert again._active_silence() is None and again._active_pause() is not None
+        assert db.get_state(again.conn, "silenced_until") == ""
+        again.silence(None)                  # until tomorrow
+        assert again._active_pause() is None and again._active_silence() is not None
+        assert db.get_state(again.conn, "paused_until") == ""
+        assert db.get_state(again.conn, "silenced_until") == again.silenced.isoformat()
+    finally:
+        _close(again)
+
+
+def test_a_malformed_silence_is_not_a_silence(ctl, qapp):
+    c, _fake = ctl
+    db.set_state(c.conn, "silenced_until", "after lunch")
+    again = _controller(qapp)
+    try:
+        assert again._active_silence() is None
     finally:
         _close(again)
 

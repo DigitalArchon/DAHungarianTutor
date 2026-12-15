@@ -9,6 +9,9 @@ When a lesson is due, the desktop is checked first (gui/desktop.py):
              so the window comes soon after fullscreen ends
   queue   -> Do Not Disturb: held back as debt, the tray shows how many
 Snoozed lessons are debt too, and the next lesson is taken from the debt first.
+Silenced (tray menu), a due lesson is held back as debt without asking the desktop:
+nothing pops up, and the learner catches up from the tray afterwards. Paused, nothing
+is due at all.
 """
 
 from __future__ import annotations
@@ -92,6 +95,8 @@ OLD_GRAMMAR_SHARE = 0.7              # learning.grammar_ratio's default until 1.
 REVIEWS_WAITING_DAY = "reviews_waiting_day"   # state: the day the catch-up line was shown
 WELCOME = "welcome_seen"
 ALPHABET_MUTED = "alphabet_muted"    # state: "1" when letter names aren't said by themselves
+PAUSED = "paused_until"              # state: a time, "indefinitely", or "" when not paused
+SILENCED = "silenced_until"          # state: the same, for a silence
 
 
 Pause = datetime | Literal["indefinitely"]
@@ -153,6 +158,7 @@ class Controller(QObject):
         self.state_retry = QTimer(self, singleShot=True, interval=STATE_RETRY_MS)
         self.state_retry.timeout.connect(self._save_state)
         self.paused = self._load_pause()
+        self.silenced = self._load_pause(SILENCED)
         self._next_at = self._restore_next()
         self.last_tick_at = now_local()
         self.recheck_at: datetime | None = None   # after "wait", look again then
@@ -279,6 +285,15 @@ class Controller(QObject):
         pause.addAction("&Indefinitely", lambda: self.pause("indefinitely"))
         pause.addSeparator()
         self.resume_action = pause.addAction("&Resume now", self.resume)
+        # Lessons still fall due, but wait in the tray instead of popping up.
+        silence = menu.addMenu("Sile&nce")
+        for label, hours in (("For &1 hour", 1), ("For &3 hours", 3),
+                             ("Until &tomorrow", None), ("&Indefinitely", "indefinitely")):
+            act = QAction(label, self)
+            act.triggered.connect(lambda _=False, h=hours: self.silence(h))
+            silence.addAction(act)
+        silence.addSeparator()
+        self.unsilence_action = silence.addAction("&Resume now", self.resume)
         menu.addSeparator()
         # Shown only when there is something in them (_show_what_can_be_used): a phrase
         # not marked Known, a course's stories and dialogues once one is imported.
@@ -332,10 +347,15 @@ class Controller(QObject):
             return
         self._show_what_can_be_used()
         paused = self._active_pause()
+        silenced = self._active_silence()
         if paused == "indefinitely":
             when = "Paused indefinitely"
         elif paused:
             when = f"Paused until {paused.strftime('%a %H:%M')}"
+        elif silenced == "indefinitely":
+            when = "Silenced: lessons wait in the tray"
+        elif silenced:
+            when = f"Silenced until {silenced.strftime('%a %H:%M')}: lessons wait in the tray"
         elif self._occupied():
             when = "Reminders paused while you study"
         elif self.waiting and now_local() >= self.next_at:
@@ -371,6 +391,7 @@ class Controller(QObject):
             self.main_window.set_status(summary)
         self.status_action.setText(status)
         self.resume_action.setEnabled(paused is not None)
+        self.unsilence_action.setEnabled(silenced is not None)
         stopped = self.factory is not None and self.factory.stopped()
         ai_line = ("Grammar paused until tomorrow: AI calls kept failing (Settings › AI)"
                    if stopped else roles.status_line(self.cfg.ai, ai_keys.peek))
@@ -446,8 +467,9 @@ class Controller(QObject):
             return kept
         return self._schedule_next()
 
-    def _load_pause(self) -> Pause | None:
-        value = self._state("paused_until")
+    def _load_pause(self, key: str = PAUSED) -> Pause | None:
+        """A pause or a silence (`key`) kept from before a restart."""
+        value = self._state(key)
         if value == "indefinitely":
             return "indefinitely"
         if not value:
@@ -455,29 +477,51 @@ class Controller(QObject):
         try:
             return datetime.fromisoformat(value).astimezone()
         except ValueError:
-            log.warning("paused_until %r isn't a time: not paused", value)
+            log.warning("%s %r isn't a time: not in effect", key, value)
             return None
 
+    @staticmethod
+    def _in_effect(until: Pause | None) -> Pause | None:
+        return until if until == "indefinitely" or (until and until > now_local()) else None
+
     def _active_pause(self) -> Pause | None:
-        paused = self.paused
-        return paused if paused == "indefinitely" or (paused and paused > now_local()) else None
+        return self._in_effect(self.paused)
+
+    def _active_silence(self) -> Pause | None:
+        return self._in_effect(self.silenced)
+
+    def _until(self, hours: int | Literal["indefinitely"] | None) -> Pause:
+        if hours == "indefinitely":
+            return "indefinitely"
+        now = now_local()
+        return (now + timedelta(hours=hours) if hours is not None
+                else trigger.tomorrow_morning(now, self.cfg.schedule.active_hours,
+                                              self.cfg.learning.morning))
+
+    @staticmethod
+    def _stored(until: Pause | None) -> str:
+        return "" if until is None else until if until == "indefinitely" else until.isoformat()
 
     def pause(self, hours: int | Literal["indefinitely"] | None) -> None:
-        if hours == "indefinitely":
-            self.paused = "indefinitely"
-            value = "indefinitely"
-        else:
-            now = now_local()
-            self.paused = (now + timedelta(hours=hours) if hours is not None
-                           else trigger.tomorrow_morning(now, self.cfg.schedule.active_hours,
-                                                         self.cfg.learning.morning))
-            value = self.paused.isoformat()
-        self._remember("paused_until", value)
+        """No timed lessons at all. Ends a silence."""
+        self.paused, self.silenced = self._until(hours), None
+        self._remember(PAUSED, self._stored(self.paused))
+        self._remember(SILENCED, "")
+        self._update_tooltip()
+
+    def silence(self, hours: int | Literal["indefinitely"] | None) -> None:
+        """Timed lessons still fall due, but are held back in the tray (the debt) instead
+        of popping up, to catch up on afterwards. Ends a pause."""
+        self.silenced, self.paused = self._until(hours), None
+        self._remember(SILENCED, self._stored(self.silenced))
+        self._remember(PAUSED, "")
         self._update_tooltip()
 
     def resume(self) -> None:
-        self.paused = None
-        self._remember("paused_until", "")
+        """Ends a pause or a silence."""
+        self.paused = self.silenced = None
+        self._remember(PAUSED, "")
+        self._remember(SILENCED, "")
         self.next_at = self._schedule_next()
         self._update_tooltip()
 
@@ -531,6 +575,9 @@ class Controller(QObject):
                 self.next_at = self._schedule_next()
                 self._update_tooltip()
                 return
+            if self._active_silence():
+                self._hold_back()            # the desktop needn't be asked: nothing shows
+                return
             if self.recheck_at and now < self.recheck_at:
                 return                       # it had to wait a moment ago: not every tick
             self._check("due")
@@ -561,6 +608,8 @@ class Controller(QObject):
         if now_local() < self.next_at:
             # A lesson came by the hotkey or tray while the check ran: no longer due.
             return
+        if self._active_silence():
+            action = "queue"                       # silenced while the check ran
         if action == "wait":
             self.recheck_at = now_local() + WAIT_RECHECK
             waiting = ("until fullscreen ends" if activity.fullscreen and not activity.locked
@@ -569,18 +618,26 @@ class Controller(QObject):
                 self.waiting = waiting
                 self._update_tooltip()
             return                                 # tried again in a while
+        if action == "queue":
+            self._hold_back()
+            return
         self.recheck_at = None
         self.waiting = ""
         self.next_at = self._schedule_next()
-        if action == "queue":
-            try:
-                debt.add(self.conn, None, False, self.cfg.schedule.debt_cap)
-            except sqlite3.OperationalError as exc:
-                log.info("held-back lesson not counted: %s", exc)
-        else:
-            lesson = self._next_lesson()
-            if lesson:
-                self._present(lesson, unbidden=True)
+        lesson = self._next_lesson()
+        if lesson:
+            self._present(lesson, unbidden=True)
+        self._update_tooltip()
+
+    def _hold_back(self) -> None:
+        """The due lesson goes into the debt (the tray's badge) instead of popping up."""
+        self.recheck_at = None
+        self.waiting = ""
+        self.next_at = self._schedule_next()
+        try:
+            debt.add(self.conn, None, False, self.cfg.schedule.debt_cap)
+        except sqlite3.OperationalError as exc:
+            log.info("held-back lesson not counted: %s", exc)
         self._update_tooltip()
 
     # -- lessons -------------------------------------------------------------------------
