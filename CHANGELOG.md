@@ -4,34 +4,30 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## Unreleased
-
-- On Wayland desktops other than Plasma, which don't say what is
-  fullscreen, the tutor asks running media players: one that says it's
-  fullscreen holds the lesson back. Otherwise the lesson comes.
-- A video counts as watching, not being away, when its player says it's
-  playing. Something that only keeps the screen awake no longer does.
-- A waiting lesson stays on schedule when the clock is set back.
-- **Skip the questions** works on the last page of a grammar lesson too.
-  Answers you've already given still count.
-- Windows settings explain how to open a lesson from the tray icon.
-
 ## 1.0.0b6 (sixth public beta)
 
 - **Lessons come while you watch something in a window.** A video playing
   used to turn a lesson into a notification that was easy to miss, and five
   minutes without touching the mouse counted as being away. Now only
   fullscreen holds a lesson back, and it pops up within about a minute of
-  leaving fullscreen. The tray icon's tooltip says when one is waiting.
+  leaving fullscreen. The tray icon's tooltip says when one is waiting. A
+  video counts as watching when its player says it's playing; something
+  that only keeps the screen awake no longer does.
+- **Fullscreen on other Wayland desktops.** GNOME and other Wayland
+  desktops besides Plasma don't tell apps what is fullscreen, so the tutor
+  asks the media players that are running: one that says it's fullscreen
+  holds the lesson back. Otherwise the lesson comes.
 - **No more lesson notifications**, and so no setting **Notification
   becomes the window after**. Do Not Disturb still holds lessons back
-  quietly, and a locked screen or being away still makes them wait.
+  quietly, and a locked screen or being away still makes them wait. On
+  Windows, Settings explains how to open a lesson from the tray icon.
 - **Grammar lessons can be read straight through.** **Read it** on a
   lesson's first page goes through its pages without questions and on into
   the next lesson. In a lesson you've started, **Skip the questions** at a
-  stop carries on reading; the questions wait on the lesson's first page.
-  A finished lesson's button now says **Take it again**, since it asks the
-  questions.
+  stop, the last one too, carries on reading; answers you've given count,
+  and the rest wait on the lesson's first page. A finished lesson's button
+  now says **Take it again**, since it asks the questions.
+- A lesson waiting for you stays on schedule when the clock is set back.
 
 ## 1.0.0b5 (fifth public beta)
 
