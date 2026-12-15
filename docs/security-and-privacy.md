@@ -300,7 +300,7 @@ Another program can't make DAHungarianTutor do more than show a lesson or show y
   are taken only from the desktop's own portal.
 
 When deciding whether to show a lesson on Linux, the tutor can ask running
-media players on the local session bus whether they're playing and whether
+media players on your session bus whether they're playing and whether
 they're fullscreen. It requests no titles or media addresses and sends no
 playback commands.
 

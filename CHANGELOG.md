@@ -6,10 +6,11 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## Unreleased
 
-- On Linux, the tutor checks running media players when the desktop can't
-  tell whether a video is fullscreen. Lessons wait if playback or a screen
-  kept awake leaves that uncertain. Keeping the screen awake alone no
-  longer overrides the time you set for being away.
+- On Wayland desktops other than Plasma, which don't say what is
+  fullscreen, the tutor asks running media players: one that says it's
+  fullscreen holds the lesson back. Otherwise the lesson comes.
+- A video counts as watching, not being away, when its player says it's
+  playing. Something that only keeps the screen awake no longer does.
 - A waiting lesson stays on schedule when the clock is set back.
 - **Skip the questions** works on the last page of a grammar lesson too.
   Answers you've already given still count.

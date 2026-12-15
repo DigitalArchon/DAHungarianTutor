@@ -13,8 +13,9 @@ from dateacher.desktop.x11 import parse_hotkey
 @pytest.mark.parametrize("activity,expected", [
     (probe.Activity(), "show"),
     (probe.Activity(fullscreen=True), "wait"),
-    (probe.Activity(inhibited=True), "wait"),             # fullscreen unknown
-    (probe.Activity(playing=True), "wait"),
+    (probe.Activity(inhibited=True), "show"),             # fullscreen unknown: shown
+    (probe.Activity(playing=True), "show"),
+    (probe.Activity(playing=True, inhibited=True, idle_ms=1_800_000), "show"),  # watching
     (probe.Activity(inhibited=True, fullscreen=False), "show"),
     (probe.Activity(inhibited=True, fullscreen=False, idle_ms=1_800_000), "wait"),
     (probe.Activity(playing=True, fullscreen=False, idle_ms=1_800_000), "wait"),
@@ -51,7 +52,8 @@ def test_slow_players_share_one_timeout(monkeypatch):
     activity = probe.Activity(inhibited=True)
     probe._players(None, activity, check_fullscreen=True)
     assert elapsed == pytest.approx(probe.PLAYER_BUDGET)
-    assert not activity.playing and probe.decide(activity, 5) == "wait"
+    assert not activity.playing and activity.fullscreen is None
+    assert probe.decide(activity, 5) == "show"            # slow players don't hold it back
 
 
 def test_debt_cap_and_order(conn):

@@ -496,17 +496,12 @@ def test_a_video_in_a_window_does_not_hold_the_lesson_back(busy):
     assert c.window.isVisible()
 
 
-def test_unknown_fullscreen_waits_until_the_player_reports_a_window(busy):
-    from datetime import timedelta
+def test_a_lesson_comes_when_the_desktop_cannot_tell_what_is_fullscreen(busy):
+    """Wayland outside Plasma: no window says it's fullscreen, so nothing holds it back."""
     c, fake = busy
     fake.activity = probe.Activity(inhibited=True, playing=True)
     _due(c)
-    assert "may be fullscreen" in c.tray.toolTip()
-    assert not c.window.isVisible() and debt.count(c.conn) == 0
-    fake.activity.fullscreen = False
-    c.recheck_at -= timedelta(minutes=1)
-    c._tick()
-    assert c.window.isVisible()
+    assert c.window.isVisible() and "waiting" not in c.tray.toolTip()
 
 
 def test_do_not_disturb_queues_silently(busy):

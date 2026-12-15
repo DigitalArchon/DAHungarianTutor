@@ -226,8 +226,8 @@ def test_wayland_player_fullscreen_and_idle(bus, monkeypatch, kind):
             a.idle_ms = 9 * 60_000
             return a
 
-        a = check()
-        assert a.playing and a.fullscreen is None and probe.decide(a, 5) == "wait"
+        a = check()                 # the player doesn't say: watching, and shown
+        assert a.playing and a.fullscreen is None and probe.decide(a, 5) == "show"
         properties[probe.MPRIS, "Fullscreen"] = ("b", True)
         a = check()
         assert a.fullscreen is True and probe.decide(a, 5) == "wait"
@@ -235,7 +235,7 @@ def test_wayland_player_fullscreen_and_idle(bus, monkeypatch, kind):
         a = check()
         assert a.fullscreen is False and probe.decide(a, 5) == "show"
         properties[probe.MPRIS + ".Player", "PlaybackStatus"] = ("s", "Paused")
-        a = check()
+        a = check()                 # paused, and nothing touched for 9 minutes: away
         assert not a.playing and probe.decide(a, 5) == "wait"
         assert all(path == "/org/mpris/MediaPlayer2" and flags & MessageFlag.no_auto_start
                    and body in properties for path, flags, body in calls)
@@ -255,7 +255,7 @@ def test_another_windowed_player_cannot_hide_fullscreen(bus):
     second.start()
     try:
         a = probe.probe_dbus("other", wayland=True)
-        assert a.playing and a.fullscreen is None and probe.decide(a, 5) == "wait"
+        assert a.playing and a.fullscreen is None and probe.decide(a, 5) == "show"
         second.value = lambda msg: ("b", True) if msg.body[1] == "Fullscreen" else get(msg)
         a = probe.probe_dbus("other", wayland=True)
         assert a.fullscreen is True and probe.decide(a, 5) == "wait"

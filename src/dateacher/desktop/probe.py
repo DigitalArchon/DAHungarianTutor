@@ -9,8 +9,9 @@
   otherwise                    -> show the lesson window
 
 The D-Bus questions run on a worker thread (probe_dbus); the X11 ones on
-the GUI thread (x11.py). If fullscreen is unknown during playback or while
-the screen is held awake, wait and check again.
+the GUI thread (x11.py). Where the desktop can't say what is fullscreen
+(Wayland outside Plasma), running media players are asked. Anything that can't
+be found out is None, and None never stops a lesson.
 """
 
 from __future__ import annotations
@@ -46,10 +47,6 @@ class Activity:
     notes: list[str] = field(default_factory=list)
     playing: bool = False
 
-    @property
-    def possible_fullscreen(self) -> bool:
-        return self.fullscreen is None and (self.playing or bool(self.inhibited))
-
 
 def desktop_kind() -> str:
     if os.name == "nt":
@@ -71,7 +68,7 @@ def decide(a: Activity, idle_pause_minutes: int) -> str:
     # A background job can hold the screen awake. Require playback as well.
     watching = a.inhibited and a.playing
     away = a.idle_ms is not None and a.idle_ms >= idle_pause_minutes * 60_000 and not watching
-    if a.locked or away or a.fullscreen or a.possible_fullscreen:
+    if a.locked or away or a.fullscreen:
         return "wait"
     if a.dnd:
         return "queue"

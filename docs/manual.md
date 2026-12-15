@@ -378,17 +378,17 @@ Before a lesson pops up, DAHungarianTutor checks what you're doing:
 
 | You're… | The lesson… |
 |---|---|
-| away (idle for 5 minutes) or the screen is locked | waits until you're back. On Linux, a player reporting playback while the screen is kept awake can let lessons continue during a windowed video |
+| away (idle for 5 minutes) or the screen is locked | waits until you're back. A video playing in a window counts as watching, not away, when its player tells the desktop it's playing (browsers and most video players do) |
 | watching or playing something fullscreen | waits, and pops up within about a minute after you leave fullscreen. The tray's tooltip says a lesson is waiting |
 | in Do Not Disturb | is held back quietly; the tray icon shows how many |
 | using a study window (grammar lessons, alphabet, conversation practice, a story, a question about a card) | waits while you use it, and for 10 minutes after you switch to another window. A recording or a story still playing counts too. A study window left open and untouched (minimised, or on another workspace) no longer holds lessons back |
 | anything else | pops up in its corner |
 
-**On Linux**, the tutor checks fullscreen directly on X11 and KDE Plasma
-Wayland. When the desktop can't tell, the tutor asks running media players.
-If something is playing or keeping the screen awake and fullscreen is still
-uncertain, the lesson waits and checks again in about a minute. You can
-always choose **Lesson now** from the tray.
+**On Linux**, the tutor sees fullscreen windows on X11 and on KDE Plasma.
+Other Wayland desktops, GNOME among them, don't tell apps which window is
+fullscreen: there the tutor asks the media players that are running, and a
+player that says it's fullscreen holds the lesson back. If nothing says so,
+the lesson comes. Use **Pause** in the tray menu before a film to be sure.
 
 **On Windows**, the tutor checks for a locked screen, inactivity, fullscreen
 windows, presentations and quiet time. It can't tell when a video plays in a
@@ -1119,9 +1119,9 @@ From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`
 ## Known limitations
 
 - **Wayland outside KDE**: the desktop places windows itself, so the lesson
-  window may not appear in the corner you chose. If an app gives no sign
-  of fullscreen or playback and lets the screen go to sleep, the tutor
-  can miss a fullscreen window. Use **Pause** to avoid interruptions.
+  window may not appear in the corner you chose, and a fullscreen window is
+  seen only when its media player says so: a lesson can pop up over a film
+  or game. Use **Pause** in the tray menu to avoid that.
 - **Idle on KDE Wayland**: Plasma doesn't share idle time with apps on Wayland,
   so there "away" means the screen is locked.
 - **Windows: an unsigned installer.** Windows warns before it runs, and Smart

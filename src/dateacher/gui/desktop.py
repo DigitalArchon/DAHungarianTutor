@@ -245,7 +245,7 @@ class Desktop(QObject):
                         kwin.unload(self.service.conn)
                 finally:
                     done.set()
-            # Commands run in order: a notification being closed goes before this.
+            # Commands run in order: whatever was asked before goes before this.
             self.service.submit(last)
             if self.service.is_alive():
                 done.wait(QUIT_LIMIT)    # tidy up if the bus answers quickly; never wait more
