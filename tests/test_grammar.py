@@ -530,6 +530,26 @@ def test_daily_grammar_limit_and_accuracy_gate(conn, tmp_path):
     assert not selector.next_item(conn, NOW, mix(new_grammar_per_day=2)).new
 
 
+def test_misses_on_a_point_marked_known_dont_keep_new_grammar_shut(conn, tmp_path):
+    seed(conn, tmp_path)
+    vh = add_ready(conn, "vowel_harmony")
+    conn.execute("UPDATE items SET fsrs_state='{}', due_at=?, introduced_at=? WHERE id=?",
+                 (db.iso(NOW + timedelta(days=3)), db.iso(NOW), vh))
+    for result in ("wrong", "correct", "correct", "correct", "wrong", "correct", "wrong"):
+        conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, result) "
+                     "VALUES(?, ?, ?, ?)", (vh, db.iso(NOW), db.iso(NOW), result))
+    assert selector.grammar_accuracy(conn) < 0.8
+    conn.execute("UPDATE grammar_points SET known=1 WHERE key='vowel_harmony'")
+    # Never asked again, so its misses could never be made up: they no longer count.
+    assert selector.grammar_accuracy(conn) is None
+    add_ready(conn, "case_inessive")                    # vowel harmony, Known, opens it
+    c = selector.next_item(conn, NOW, mix(new_grammar_per_day=2))
+    assert c.kind == "grammar" and c.new
+    conn.execute("UPDATE grammar_points SET known=0 WHERE key='vowel_harmony'")
+    conn.execute("UPDATE items SET suspended=1 WHERE id=?", (vh,))   # taken out of lessons
+    assert selector.grammar_accuracy(conn) is None
+
+
 def test_ratio_mixes_grammar_and_vocab(conn, tmp_path):
     seed(conn, tmp_path)
     vh = add_ready(conn, "vowel_harmony")

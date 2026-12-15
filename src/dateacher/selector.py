@@ -183,9 +183,13 @@ def grammar_introduced_today(conn: sqlite3.Connection, now: datetime) -> int:
 
 def grammar_accuracy(conn: sqlite3.Connection) -> float | None:
     """How well recent grammar went. Not counting dictations: a miss there is about
-    hearing, not the grammar point."""
+    hearing, not the grammar point. Nor a point marked Known or taken out of lessons: it
+    isn't asked again, so its misses could never be made up, and new grammar stayed shut
+    for good (a learner's first point, missed twice and then marked Known)."""
     results = [r[0] for r in conn.execute(
-        "SELECT r.result FROM reviews r JOIN items i ON i.id=r.item_id WHERE i.kind='grammar' "
+        "SELECT r.result FROM reviews r JOIN items i ON i.id=r.item_id "
+        "JOIN grammar_points g ON g.id=i.ref_id WHERE i.kind='grammar' "
+        "AND g.known=0 AND i.suspended=0 "
         "AND r.result IN ('correct','variant','accent','understood','wrong') "
         "AND r.mode NOT IN ('listen', 'respond', 'reply') "
         "ORDER BY r.id DESC LIMIT ?", (ACCURACY_WINDOW,))]

@@ -220,8 +220,11 @@ def test_a_struggling_learner_gets_a_reminder_but_no_new_lesson(synced):
     assert selector.lesson_due(synced, today, mix) is None
     due = selector.lesson_due(synced, tomorrow, mix)
     assert (due.lesson, due.left, due.total) == (first, 11, 11)
-    course.set_known(synced, "vowel_harmony", True)
+    course.finish(synced, first.key)
     assert selector.lesson_due(synced, tomorrow, mix) is None  # accuracy gate for new material
+    # Marked Known, the point isn't asked again: its misses no longer hold the next back.
+    course.set_known(synced, "vowel_harmony", True)
+    assert selector.lesson_due(synced, tomorrow, mix).lesson != first
 
 
 def test_a_partly_attempted_lesson_keeps_its_progress_before_the_next_point(synced):
