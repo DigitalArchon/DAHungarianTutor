@@ -449,7 +449,9 @@ class GrammarWindow(QWidget):
         self.text.setText(page_html(page))
         self.reading.verticalScrollBar().setValue(0)
         self.back_button.setEnabled(self.page_index > 0)
-        self.read_on_button.setVisible(not self.reading_only and self._stopping())
+        final_questions = last and self.question < len(self.questions)
+        self.read_on_button.setVisible(not self.reading_only and
+                                       (self._stopping() or final_questions))
         if self.reading_only:
             if not last:
                 self.on_button.setText("Next page")
@@ -459,8 +461,7 @@ class GrammarWindow(QWidget):
         elif self._stopping():
             self.on_button.setText("Try a few questions")
         elif last:
-            self.on_button.setText("Finish with questions" if self.question < len(self.questions)
-                                   else "Done")
+            self.on_button.setText("Finish with questions" if final_questions else "Done")
         else:
             self.on_button.setText("Next page")
         self.stack.setCurrentIndex(PAGE)

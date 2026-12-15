@@ -1258,3 +1258,29 @@ def test_a_lesson_started_can_be_read_on_past_its_questions(window, synced):
     w.list.setCurrentRow(0)
     assert w.practise_button.isEnabled()
     assert w.start_button.text() == "Start the lesson"
+
+
+@pytest.mark.parametrize("row", [0, -1])
+def test_skip_final_questions_keeps_earlier_answers(window, synced, row):
+    w = window
+    lesson = w.lessons[row]
+    w.list.setCurrentRow(w.lessons.index(lesson))
+    w.start_button.click()
+    for index in range(len(lesson.pages) - 1):
+        assert w.page_index == index
+        w.on_button.click()
+        for _ in range(w.stops.get(index, 0) - w.question):
+            w.answer.setText(w.current.accepted[0])
+            w._enter()
+            w._enter()
+    assert w.on_button.text() == "Finish with questions"
+    assert w.read_on_button.isVisible()
+    remaining = course.missed(synced, lesson)
+    assert 0 < len(remaining) < len(w.questions)
+    w.read_on_button.click()
+    if row == 0:
+        assert w.lesson == w.lessons[1] and w.reading_only and w.page_index == 0
+    else:
+        assert w.lesson == lesson and w.stack.currentIndex() == 0
+    assert course.missed(synced, lesson) == remaining
+    assert lesson.key not in course.passed(synced, w.lessons)
