@@ -49,8 +49,8 @@ HOW_IT_WORKS = (
     "Afterwards the grammar comes up in your usual lessons, among your words. New "
     "grammar starts only here. To finish a point, answer its questions right without help "
     "or mark it Known. Only Known stops reviews. Studied a lesson "
-    "and want its questions in your usual lessons? Choose Mark complete. A card tells you "
-    "when it's time for the next one. To read a lesson without questions, choose Read it, "
+    "and want its questions in your usual lessons? Choose Mark lesson complete. A card tells "
+    "you when it's time for the next one. To read a lesson without questions, choose Read it, "
     "or a page from its list.")
 
 
@@ -209,16 +209,17 @@ class GrammarWindow(QWidget):
         self.points.setWordWrap(True)
         self.points.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.points.currentRowChanged.connect(self._point_chosen)
-        self.known_button = QPushButton("Mark Known")
-        self.known_button.setToolTip("Known: its questions don't come up in your lessons; "
-                                     "you can still practise it here")
+        # The point chosen in the list above it; the lesson's own marks are by the status.
+        self.known_button = QPushButton("Mark point Known")
+        self.known_button.setToolTip("The point chosen above is Known: its questions don't "
+                                     "come up in your lessons; you can still practise it here")
         self.known_button.clicked.connect(self._toggle_known)
-        self.all_known_button = QPushButton("Mark all Known")
+        self.all_known_button = QPushButton("Mark lesson Known")
         self.all_known_button.setToolTip("You know this lesson's grammar already: every "
                                          "point is marked Known, and the lesson counts as "
                                          "done")
         self.all_known_button.clicked.connect(self._toggle_all_known)
-        self.complete_button = QPushButton("Mark complete")
+        self.complete_button = QPushButton("Mark lesson complete")
         self.complete_button.clicked.connect(self._toggle_complete)
         self.start_button = QPushButton("Start the lesson")
         self.start_button.setDefault(True)
@@ -237,16 +238,20 @@ class GrammarWindow(QWidget):
         buttons.addWidget(self.read_button)
         buttons.addWidget(self.practise_button)
         buttons.addStretch(1)
-        # Beside the points they mark, so the lesson's own buttons fit a narrow window.
-        known = QHBoxLayout()
-        known.addWidget(self.complete_button)
-        known.addStretch(1)
-        known.addWidget(self.known_button)
-        known.addWidget(self.all_known_button)
+        # The whole lesson's marks, under the line that says where it stands; the point's
+        # under the list it marks. (All three in one row read as one choice.)
+        marks = QHBoxLayout()
+        marks.addWidget(self.complete_button)
+        marks.addWidget(self.all_known_button)
+        marks.addStretch(1)
+        point = QHBoxLayout()
+        point.addStretch(1)
+        point.addWidget(self.known_button)
         lay = QVBoxLayout(page)
         lay.addWidget(self.title)
         lay.addWidget(self.how)
         lay.addWidget(self.status)
+        lay.addLayout(marks)
         # Any page of any lesson, to read whenever it's wanted: a lesson's pages could
         # only be reached through its questions, even one marked Known.
         self.pages = QListWidget()
@@ -260,7 +265,7 @@ class GrammarWindow(QWidget):
         reading.setWordWrap(True)
         lay.addWidget(QLabel("What it teaches", objectName="heading"))
         lay.addWidget(self.points, 1)
-        lay.addLayout(known)
+        lay.addLayout(point)
         lay.addWidget(reading)
         lay.addWidget(self.pages, 1)
         lay.addLayout(buttons)
@@ -317,10 +322,11 @@ class GrammarWindow(QWidget):
         self.points.setCurrentRow(0)
         self.pages.clear()
         self.pages.addItems([f"{n}. {page.title}" for n, page in enumerate(lesson.pages, 1)])
-        self.all_known_button.setText("Undo all Known" if every else "Mark all Known")
+        self.all_known_button.setText("Undo lesson Known" if every else "Mark lesson Known")
         # Done by its answers or Known marks: nothing to mark or undo.
         self.complete_button.setVisible(by_hand or not done)
-        self.complete_button.setText("Undo complete" if by_hand else "Mark complete")
+        self.complete_button.setText("Undo lesson complete" if by_hand
+                                     else "Mark lesson complete")
         if by_hand:
             self.complete_button.setToolTip(
                 "Remove the completion mark. Reviews started by this mark stop if you "
@@ -340,7 +346,7 @@ class GrammarWindow(QWidget):
             return
         known = course.is_known(self.conn, item.data(Qt.ItemDataRole.UserRole))
         self.known_button.setEnabled(True)
-        self.known_button.setText("Undo Known" if known else "Mark Known")
+        self.known_button.setText("Undo point Known" if known else "Mark point Known")
 
     def _toggle_known(self) -> None:
         item = self.points.currentItem()
@@ -872,7 +878,7 @@ class GrammarWindow(QWidget):
                 lines.append("If any of this is new to you, start the lesson. Its pages "
                              "explain each point before the questions. If you already "
                              "know a point, you can mark it Known on the lesson's first "
-                             "page. If you've studied the lesson, Mark complete there "
+                             "page. If you've studied the lesson, Mark lesson complete there "
                              "starts its reviews in your usual lessons.")
             else:
                 # The pages have just been read: no "start the lesson" here.

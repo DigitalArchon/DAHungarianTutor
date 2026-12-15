@@ -494,14 +494,18 @@ started it, and counts for nothing.
   marked Known or taken out of lessons when checking your accuracy.
   Once you've tried a question, the card can remind you from the next day
   how many are left. Low accuracy holds back new lessons only.
-- If you know a lesson's grammar already, **Mark all Known** on its first page
-  marks every point, and the lesson counts as done.
-- If you've studied a lesson (here or elsewhere) and want to be quizzed on it,
-  choose **Mark complete** on its first page instead. The lesson counts as done,
-  and reviews start straight away for any points you haven't marked Known.
-  Choose **Undo Known** to include a point you left out.
-  **Undo complete** removes the mark. It stops reviews that the mark started
-  only for points you haven't answered since. Earlier progress stays in place.
+- A lesson's first page has two buttons for the whole lesson, under the line
+  that says where it stands, and one for a single point, under the list of
+  points:
+  - **Mark lesson complete**: you've studied the lesson (here or elsewhere) and
+    want to be quizzed on it. The lesson counts as done, and reviews start
+    straight away for any points you haven't marked Known. **Undo lesson
+    complete** removes the mark. It stops reviews that the mark started only
+    for points you haven't answered since. Earlier progress stays in place.
+  - **Mark lesson Known**: you know the lesson's grammar already. Every point is
+    marked Known, so none is asked again, and the lesson counts as done.
+  - **Mark point Known**: only the point chosen in the list. **Undo point
+    Known** on a point of a lesson marked complete starts its reviews.
 - **K** on a pop-up grammar question marks its point Known and stops its
   reviews. Settings › Learning controls the **learned** label. You can use
   the same memory target as for a word (the default) or require a Known mark.

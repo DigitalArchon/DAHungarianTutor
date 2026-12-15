@@ -4,6 +4,14 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## Unreleased
+
+- **Clearer buttons on a grammar lesson's first page.** **Mark lesson
+  complete** and **Mark lesson Known** (it was **Mark all Known**) now sit
+  together under the lesson's status line, and **Mark point Known** (it was
+  **Mark Known**) under the list of points it marks. Side by side in one row,
+  it wasn't clear which marked the lesson and which only the chosen point.
+
 ## 1.0.0b8 (eighth public beta)
 
 - **Grammar lessons: Mark complete.** On a lesson's first page, beside Mark

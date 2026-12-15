@@ -542,21 +542,22 @@ def test_a_lesson_with_a_question_missed_isnt_done_until_its_answered_right(wind
 def test_a_lesson_can_be_marked_known_whole(window, synced):
     w = window
     w.list.setCurrentRow(1)                                  # two points: verbs, to be
-    assert w.all_known_button.text() == "Mark all Known"
+    assert w.all_known_button.text() == "Mark lesson Known"
     w.all_known_button.click()
     assert course.is_known(synced, "present_indefinite") and course.is_known(synced, "van_nincs")
     assert w.list.currentRow() == 1 and "(done)" in w.list.item(1).text()
-    assert w.all_known_button.text() == "Undo all Known" and w.status.text().startswith("Done.")
+    assert w.all_known_button.text() == "Undo lesson Known" and w.status.text().startswith("Done.")
     assert all("(Known)" in w.points.item(n).text() for n in range(w.points.count()))
     assert not course.done(synced)                           # Known, not answered
     w.all_known_button.click()
     assert not course.is_known(synced, "present_indefinite")
     assert "(done)" not in w.list.item(1).text()
-    assert w.all_known_button.text() == "Mark all Known"
+    assert w.all_known_button.text() == "Mark lesson Known"
     # One point marked by itself doesn't finish a lesson of two.
     w.points.setCurrentRow(0)
     w.known_button.click()
-    assert "(done)" not in w.list.item(1).text() and w.all_known_button.text() == "Mark all Known"
+    assert "(done)" not in w.list.item(1).text()
+    assert w.all_known_button.text() == "Mark lesson Known"
 
 
 def _items(conn, *keys):
@@ -599,16 +600,16 @@ def test_a_lesson_marked_complete_starts_its_reviews_unlike_known(synced):
 def test_mark_complete_in_the_window(window, synced):
     w = window
     w.list.setCurrentRow(1)
-    assert w.complete_button.isVisible() and w.complete_button.text() == "Mark complete"
+    assert w.complete_button.isVisible() and w.complete_button.text() == "Mark lesson complete"
     w.complete_button.click()
     assert w.list.currentRow() == 1 and "(done)" in w.list.item(1).text()
-    assert w.complete_button.text() == "Undo complete"
+    assert w.complete_button.text() == "Undo lesson complete"
     assert w.status.text().startswith("Marked complete: its points come up for review")
     assert not course.is_known(synced, "present_indefinite")
     assert all("(learning)" in w.points.item(n).text() for n in range(w.points.count()))
     w.complete_button.click()
     assert "(done)" not in w.list.item(1).text()
-    assert w.complete_button.text() == "Mark complete"
+    assert w.complete_button.text() == "Mark lesson complete"
     w.all_known_button.click()                  # done by Known marks: nothing to mark
     assert not w.complete_button.isVisible()
 
@@ -812,7 +813,7 @@ def test_known_can_be_marked_and_undone_in_the_window(window, synced):
     w = window
     w.known_button.click()
     assert course.point_state(synced, "vowel_harmony") == "known"
-    assert "(Known)" in w.points.item(0).text() and w.known_button.text() == "Undo Known"
+    assert "(Known)" in w.points.item(0).text() and w.known_button.text() == "Undo point Known"
     w.known_button.click()
     assert course.point_state(synced, "vowel_harmony") == "new"
 
