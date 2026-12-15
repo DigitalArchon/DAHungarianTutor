@@ -105,6 +105,20 @@ def test_snoozed_grammar_checks_the_words_and_known_mark_again(ctl):
     assert ctl._next_lesson().mode == "new"
 
 
+def test_undo_complete_cancels_an_unanswered_snoozed_review(ctl):
+    from dateacher.grammar import course
+
+    _ready_for_grammar(ctl, words=0)
+    first = course.load()[0]
+    item, = course.mark_complete(ctl.conn, first, db.now())
+    assert ctl.show_lesson() and ctl.lesson.item_id == item
+    ctl._snooze()
+    assert debt.count(ctl.conn) == 1
+    course.unmark_complete(ctl.conn, first)
+    assert ctl._next_lesson() is None
+    assert debt.count(ctl.conn) == 0
+
+
 def test_an_open_question_keeps_the_dictionary_until_it_is_answered(ctl):
     """The dictionary a wrong answer is explained from stays loaded while a question it
     may explain is open, however long that is, and is let go once it's answered or

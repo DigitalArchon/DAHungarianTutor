@@ -729,11 +729,18 @@ class Controller(QObject):
                 f"SELECT 1 FROM exercises e WHERE e.id=? AND e.item_id=? "
                 f"AND {selector.USABLE}", (exercise, item)).fetchone()
             try:
-                return lessons.build(
+                lesson = lessons.build(
                     self.conn, item,
                     exercise_id=exercise if usable else None)
             except LookupError:
                 return None                 # nothing ready for it any more
+            # Undo complete can cancel a review before the first answer. Don't
+            # introduce the point again through the snooze queue. Older queues
+            # didn't distinguish new first-step questions from reviews.
+            if (lesson.new_point and not owed.get("new")
+                    and lesson.point in grammar_course.course_points(grammar_course.load())):
+                return None
+            return lesson
         if kind[0] in ("sentence", "question"):
             try:
                 return lessons.build(self.conn, item, new=bool(owed.get("new")))
@@ -926,7 +933,7 @@ class Controller(QObject):
             return                               # said for today: nothing is owed
         try:
             entries = self._queue()
-            debt.append(entries, lesson.item_id, lesson.mode in ("new", "read"),
+            debt.append(entries, lesson.item_id, lesson.new_point or lesson.mode in ("new", "read"),
                         exercise=lesson.exercise_id,
                         phrase=lesson.vocab_id if lesson.mode == "phrase" else None)
             self._remember(debt.KEY, db.dumps(entries))

@@ -47,8 +47,8 @@ STATE_WORDS = {"new": "not met yet", "learning": "learning", "learned": "learned
 HOW_IT_WORKS = (
     "Read about a point, then try a couple of questions on it while it's fresh. "
     "Afterwards the grammar comes up in your usual lessons, among your words. New "
-    "grammar starts only here. For each point, answer its questions right without help "
-    "(no hint, no reminder) or mark it Known, and it isn't asked again. Studied a lesson "
+    "grammar starts only here. To finish a point, answer its questions right without help "
+    "or mark it Known. Only Known stops reviews. Studied a lesson "
     "and want its questions in your usual lessons? Choose Mark complete. A card tells you "
     "when it's time for the next one. To read a lesson without questions, choose Read it, "
     "or a page from its list.")
@@ -219,9 +219,6 @@ class GrammarWindow(QWidget):
                                          "done")
         self.all_known_button.clicked.connect(self._toggle_all_known)
         self.complete_button = QPushButton("Mark complete")
-        self.complete_button.setToolTip("You've studied this lesson: it counts as done, and "
-                                        "its points come up for review in your usual "
-                                        "lessons. Unlike Known, they keep coming back.")
         self.complete_button.clicked.connect(self._toggle_complete)
         self.start_button = QPushButton("Start the lesson")
         self.start_button.setDefault(True)
@@ -285,8 +282,13 @@ class GrammarWindow(QWidget):
         asked, covered = course.progress(self.conn, lesson)
         left = len(asked) - len(covered)
         by_hand = lesson.key in course.marked(self.conn)
-        if by_hand:
-            status = ("Marked complete: its points come up for review in your usual "
+        known = {key for key in lesson.points if course.is_known(self.conn, key)}
+        every = len(known) == len(lesson.points)
+        if by_hand and every:
+            status = "Marked complete. All points are Known, so reviews have stopped."
+        elif by_hand:
+            points = "only points without a Known mark" if known else "its points"
+            status = (f"Marked complete: {points} come up for review in your usual "
                       "lessons. Read it again, or practise its questions, whenever you like.")
         elif done:
             status = "Done. Read it again, or practise its questions, whenever you like."
@@ -315,11 +317,18 @@ class GrammarWindow(QWidget):
         self.points.setCurrentRow(0)
         self.pages.clear()
         self.pages.addItems([f"{n}. {page.title}" for n, page in enumerate(lesson.pages, 1)])
-        every = all(course.is_known(self.conn, key) for key in lesson.points)
         self.all_known_button.setText("Undo all Known" if every else "Mark all Known")
         # Done by its answers or Known marks: nothing to mark or undo.
         self.complete_button.setVisible(by_hand or not done)
         self.complete_button.setText("Undo complete" if by_hand else "Mark complete")
+        if by_hand:
+            self.complete_button.setToolTip(
+                "Remove the completion mark. Reviews started by this mark stop if you "
+                "haven't answered a question on that point yet.")
+        else:
+            self.complete_button.setToolTip(
+                "Count this lesson as done and start reviews for points you haven't "
+                "marked Known.")
         self.start_button.setText("Take it again" if done else "Start the lesson")
         self.practise_button.setEnabled(bool(asked))
         self.stack.setCurrentIndex(OVERVIEW)

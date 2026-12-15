@@ -291,8 +291,10 @@ Everything works from the keyboard:
 - **Next** (N) gives another lesson straight away. It catches you up first
   (lessons you missed or snoozed, then reviews that are due; the key line says
   how many), then goes on with new words and sentences, within the day's limits
-  (Settings › Learning). The next lesson still pops up by itself at the usual gap
-  after the last one.
+  (Settings › Learning). Once you've met today's new words and only early
+  practice is left, a message says so once that day. Among the cards due
+  soonest, **Next** favours ones you haven't seen for a while. The next
+  lesson still pops up by itself at the usual gap after the last one.
 - **New words keep coming.** At least 15% of the cards you answer in a day are
   new words, up to the day's number, even while reviews are waiting: about one
   card in seven. Without that share, reviews took every card after the first
@@ -488,17 +490,18 @@ started it, and counts for nothing.
   lesson's card comes after your first ten cards) and have recalled what the
   lesson builds on. It also comes, whatever the words, once the grammar you've
   begun has gone right for a week: no new point in the last seven days, and at
-  least five grammar answers in them, 80% right.
+  least five grammar answers in them, 80% right. The tutor leaves out points
+  marked Known or taken out of lessons when checking your accuracy.
   Once you've tried a question, the card can remind you from the next day
   how many are left. Low accuracy holds back new lessons only.
 - If you know a lesson's grammar already, **Mark all Known** on its first page
   marks every point, and the lesson counts as done.
 - If you've studied a lesson (here or elsewhere) and want to be quizzed on it,
   choose **Mark complete** on its first page instead. The lesson counts as done,
-  and its points start coming up for review in your usual lessons straight
-  away, like a point met in the lesson. Known is different: a Known point isn't
-  asked again. **Undo complete** takes the mark back; a point you haven't
-  answered since goes back to not started.
+  and reviews start straight away for any points you haven't marked Known.
+  Choose **Undo Known** to include a point you left out.
+  **Undo complete** removes the mark. It stops reviews that the mark started
+  only for points you haven't answered since. Earlier progress stays in place.
 - **K** on a pop-up grammar question marks its point Known and stops its
   reviews. Settings › Learning controls the **learned** label. You can use
   the same memory target as for a word (the default) or require a Known mark.

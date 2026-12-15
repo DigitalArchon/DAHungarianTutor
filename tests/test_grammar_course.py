@@ -613,6 +613,22 @@ def test_mark_complete_in_the_window(window, synced):
     assert not w.complete_button.isVisible()
 
 
+def test_undo_known_starts_the_skipped_point_of_a_completed_lesson(window, synced):
+    window.list.setCurrentRow(1)
+    window.known_button.click()
+    window.complete_button.click()
+    assert selector.due_now(synced, db.now()) == 1
+    window.known_button.click()
+    assert selector.due_now(synced, db.now()) == 2
+    window.all_known_button.click()
+    assert selector.due_now(synced, db.now()) == 0
+    assert "Known" in window.status.text() and "come up for review" not in window.status.text()
+    window.all_known_button.click()
+    assert selector.due_now(synced, db.now()) == 2
+    window.complete_button.click()
+    assert all(course.point_state(synced, key) == "new" for key in window.lesson.points)
+
+
 def test_just_the_questions_is_the_lesson_as_a_test_with_nothing_beside_them(window, synced):
     """Just the questions on a lesson not read showed its pages beside the first question
     of each point, and a later page beside the first question to need it. An answer with

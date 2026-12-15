@@ -196,7 +196,11 @@ def mark_complete(conn: sqlite3.Connection, lesson: Lesson, now) -> list[int]:
                      (card.to_json(), db.iso(card.due), db.iso(now), item))
         started.append(item)
     finish(conn, lesson.key)
-    db.set_state(conn, MARKED, db.dumps(marked(conn) | {lesson.key: started}))
+    # Undo Known can start another point later. Undo complete must still know
+    # which reviews the original mark started.
+    hand = marked(conn)
+    hand.setdefault(lesson.key, []).extend(started)
+    db.set_state(conn, MARKED, db.dumps(hand))
     return started
 
 
@@ -312,7 +316,15 @@ def open_points(conn: sqlite3.Connection, lessons: list[Lesson] | None = None) -
 
 
 def set_known(conn: sqlite3.Connection, point: str, known: bool) -> None:
-    conn.execute("UPDATE grammar_points SET known=? WHERE key=?", (int(known), point))
+    with db.transaction(conn):
+        conn.execute("UPDATE grammar_points SET known=? WHERE key=?", (int(known), point))
+        if not known:
+            # A point already Known when Mark complete was pressed had no schedule.
+            hand = marked(conn)
+            for lesson in load():
+                if lesson.key in hand and point in lesson.points:
+                    mark_complete(conn, lesson, db.now())
+                    break
 
 
 def is_known(conn: sqlite3.Connection, point: str) -> bool:
