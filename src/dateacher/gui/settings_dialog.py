@@ -193,7 +193,6 @@ class SettingsDialog(QDialog):
             t.setDisplayFormat("HH:mm")
         self.snooze = _spin(1, 1440, s.snooze_minutes, " min")
         self.idle = _spin(1, 1440, s.idle_pause_minutes, " min")
-        self.escalate = _spin(1, 1440, s.escalate_after_minutes, " min")
         self.debt_cap = _spin(0, 100, s.debt_cap, " lessons")
         schedule = QFormLayout()
         schedule.addRow("Shortest gap between lessons", self.min_gap)
@@ -202,7 +201,6 @@ class SettingsDialog(QDialog):
         schedule.addRow("until", self.end)
         schedule.addRow("Snooze for", self.snooze)
         schedule.addRow("Wait while I'm away for", self.idle)
-        schedule.addRow("Notification becomes the window after", self.escalate)
         schedule.addRow("Keep snoozed lessons, at most", self.debt_cap)
         hint = QLabel("An end earlier than the start runs past midnight "
                       "(09:00 until 01:00). The same time twice means all day.", objectName="dim")
@@ -757,7 +755,6 @@ class SettingsDialog(QDialog):
                           f"{self.end.time().toString('HH:mm')}")
         s.snooze_minutes = self.snooze.value()
         s.idle_pause_minutes = self.idle.value()
-        s.escalate_after_minutes = self.escalate.value()
         s.debt_cap = self.debt_cap.value()
         ui.hotkey = self.hotkey.text().strip()
         lr.new_words_per_day = self.new_words.value()

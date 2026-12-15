@@ -17,7 +17,6 @@ from jeepney import (
     new_error,
     new_method_call,
     new_method_return,
-    new_signal,
 )
 from jeepney.bus_messages import message_bus
 from jeepney.io.blocking import open_dbus_connection
@@ -63,9 +62,7 @@ def bus(monkeypatch, tmp_path):
 
 
 class FakeNotifications(threading.Thread):
-    """org.freedesktop.Notifications: records Notify, can send the signals back. While
-    `hold` is set it keeps Notify's reply back (a busy desktop); `refuse` answers with
-    an error."""
+    """org.freedesktop.Notifications, for its Inhibited property (Do Not Disturb)."""
 
     def __init__(self):
         super().__init__(daemon=True)
@@ -74,14 +71,9 @@ class FakeNotifications(threading.Thread):
         self.calls = []
         self.stop = threading.Event()
         self.inhibited = False
-        self.hold = threading.Event()
-        self.held = []
-        self.refuse = False
 
     def run(self):
         while not self.stop.is_set():
-            while self.held and not self.hold.is_set():
-                self.conn.send(new_method_return(self.held.pop(0), "u", (42,)))
             try:
                 msg = self.conn.receive(timeout=0.05)
             except TimeoutError:
@@ -92,32 +84,15 @@ class FakeNotifications(threading.Thread):
                 continue
             member = msg.header.fields.get(3)
             self.calls.append((member, msg.body))
-            if member == "Notify" and self.refuse:
-                self.conn.send(new_error(msg, "org.freedesktop.DBus.Error.Failed"))
-            elif member == "Notify" and self.hold.is_set():
-                self.held.append(msg)
-            elif member == "Notify":
-                self.conn.send(new_method_return(msg, "u", (42,)))
-            elif member == "Get":
+            if member == "Get":
                 self.conn.send(new_method_return(msg, "v", (("b", self.inhibited),)))
             else:
                 self.conn.send(new_method_return(msg))
-
-    def emit(self, member, signature, body):
-        addr = DBusAddress("/org/freedesktop/Notifications",
-                           interface="org.freedesktop.Notifications")
-        self.conn.send(new_signal(addr, member, signature, body))
 
 
 class Recorder(Listener):
     def __init__(self):
         self.events = []
-
-    def notification_action(self, nid, action):
-        self.events.append(("action", nid, action))
-
-    def notification_closed(self, nid, reason):
-        self.events.append(("closed", nid, reason))
 
     def hotkey_status(self, text):
         self.events.append(("hotkey", text))
@@ -130,29 +105,6 @@ def wait_for(cond, limit=5.0):
             return True
         time.sleep(0.02)
     return False
-
-
-def test_notifications_round_trip(bus):
-    fake = FakeNotifications()
-    fake.start()
-    rec = Recorder()
-    service = Service(rec)
-    service.start()
-    assert service.ready.wait(5) and service.owns_name
-    ids = []
-    service.notify("DAHungarianTutor lesson", "kutya → ?", [("answer", "Answer now")],
-                   done=ids.append)
-    assert wait_for(lambda: ids == [42])
-    member, body = fake.calls[0]
-    assert member == "Notify" and body[3] == "DAHungarianTutor lesson" and body[5] == ["answer",
-                                                                                "Answer now"]
-    assert body[6]["desktop-entry"] == ("s", APP_ID)
-    fake.emit("ActionInvoked", "us", (42, "answer"))
-    fake.emit("NotificationClosed", "uu", (42, 2))
-    assert wait_for(lambda: len(rec.events) == 2)
-    assert rec.events == [("action", 42, "answer"), ("closed", 42, 2)]
-    service.stop()
-    fake.stop.set()
 
 
 def test_kwin_style_fullscreen_report_reaches_the_service(bus):
@@ -211,56 +163,16 @@ def test_calls_time_out(bus):
     assert os.environ["DBUS_SESSION_BUS_ADDRESS"] == bus
 
 
-def test_a_slow_notification_server_is_waited_for_without_holding_anything_up(bus):
-    fake = FakeNotifications()
-    fake.hold.set()
-    fake.start()
-    service = Service(Recorder())
-    service.start()
-    assert service.ready.wait(5)
-    ids, failures = [], []
-    service.notify("DAHungarianTutor lesson", "kutya → ?", [], done=ids.append,
-                   failed=failures.append)
-    assert wait_for(lambda: fake.held)
-    service.close_notification(7)               # the thread carries on meanwhile
-    assert wait_for(lambda: ("CloseNotification", (7,)) in fake.calls)
-    fake.hold.clear()                           # the desktop answers, late
-    assert wait_for(lambda: ids == [42]) and not failures
-    service.stop()
-    fake.stop.set()
-
-
-def test_a_refused_notification_is_reported(bus):
-    fake = FakeNotifications()
-    fake.refuse = True
-    fake.start()
-    service = Service(Recorder())
-    service.start()
-    assert service.ready.wait(5)
-    ids, failures = [], []
-    service.notify("DAHungarianTutor lesson", "kutya → ?", [], done=ids.append,
-                   failed=failures.append)
-    assert wait_for(lambda: failures == ["org.freedesktop.DBus.Error.Failed"]) and not ids
-    service.stop()
-    fake.stop.set()
-
-
 def test_the_d_bus_thread_is_started_again_when_it_ends(bus, qapp):
     from dateacher.gui.desktop import Desktop
-    fake = FakeNotifications()
-    fake.start()
     desktop = Desktop()
     assert desktop.service.ready.wait(5) and desktop.service.connected
     first = desktop.service
     first.conn.sock.shutdown(2)                 # the connection is lost
     assert wait_for(lambda: not first.is_alive())
-    sent = []
-    desktop.sent.connect(lambda token, nid: sent.append(nid))
-    assert desktop.notify("DAHungarianTutor lesson", "kutya → ?", []) is not None
-    assert desktop.service is not first
-    assert wait_for(lambda: (qapp.processEvents(), sent)[1] == [42])
+    assert desktop._service_alive() and desktop.service is not first
+    assert desktop.service.ready.wait(5) and desktop.service.connected
     desktop.quit()
-    fake.stop.set()
 
 
 class FakeService(threading.Thread):

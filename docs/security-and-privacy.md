@@ -296,9 +296,8 @@ Another program can't make DAHungarianTutor do more than show a lesson or show y
   lock lives in your profile folder.
 - **The Linux D-Bus service** (`org.digitalarchon.DATeacher`, on your session bus) answers two
   calls: a ping, and KWin's report of whether the active window is fullscreen, which is
-  taken only from KWin itself. Every other call is refused. Replies to notifications and
-  to the shortcut portal are taken only from the desktop's own notification server and
-  portal.
+  taken only from KWin itself. Every other call is refused. Replies to the shortcut portal
+  are taken only from the desktop's own portal.
 
 Programs running as you can still read your files and an unlocked keyring, as with any
 app (see [Limits](#limits)).

@@ -1,12 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The desktop, seen from the GUI thread: hotkey, notifications, activity checks.
+"""The desktop, seen from the GUI thread: hotkey and activity checks.
 
 It owns the D-Bus service thread (started again if it ends) and, on X11, an
 Xlib connection of its own. Checks of what the user is doing run on
 short-lived daemon threads: one that hasn't answered in CHECK_LIMIT seconds
-is let go of, and nothing it returns later is used. A notification whose id
-hasn't come in NOTIFY_LIMIT seconds is reported as failed (notify_failed).
+is let go of, and nothing it returns later is used.
 """
 
 from __future__ import annotations
@@ -30,18 +29,13 @@ else:
 log = logging.getLogger(__name__)
 CHECK_LIMIT = 10.0
 QUIT_LIMIT = 1.0
-NOTIFY_LIMIT_MS = 10_000
 SERVICE_WATCH_MS = 60_000      # how often to see that the D-Bus thread still runs
 
 
 class Desktop(QObject):
-    action = Signal(int, str)          # notification id, action key
-    closed = Signal(int, int)          # notification id, reason
     hotkey = Signal()
     hotkey_info = Signal(str)
     checked = Signal(object)           # probe.Activity
-    sent = Signal(int, int)            # our token, the notification id the desktop gave
-    notify_failed = Signal(int)        # our token: not sent, refused, or no id in time
     _probe_done = Signal(int, object)
 
     def __init__(self, corner: str = "bottom-right", start_service: bool = True):
@@ -62,10 +56,6 @@ class Desktop(QObject):
                 log.info("X11 helpers unavailable: %s", exc)
         self.check_serial = 0
         self.check_started = 0.0
-        self.notify_token = 0
-        self.unconfirmed: set[int] = set()     # notifications whose id hasn't come yet
-        self.sent.connect(lambda token, _nid: self.unconfirmed.discard(token))
-        self.notify_failed.connect(self.unconfirmed.discard)
         self._probe_done.connect(self._probed)
         self.hotkey_info.connect(self._remember_hotkey_state)
         self.quitting = False
@@ -73,8 +63,6 @@ class Desktop(QObject):
         self.watch = QTimer(self, interval=SERVICE_WATCH_MS)
         self.watch.timeout.connect(self._service_alive)
         self.shortcut = None
-        self.tray = None
-        self.balloon = None
         if start_service:
             if self.kind == "windows":
                 self.shortcut = windows.hotkey_filter(self.hotkey.emit)
@@ -104,7 +92,7 @@ class Desktop(QObject):
 
     def _service_alive(self) -> bool:
         """The D-Bus thread, started again if it has ended (a lost connection): without
-        it there are no notification buttons, no portal shortcut, no fullscreen reports."""
+        it there is no portal shortcut and no fullscreen report."""
         if self.service is None:
             return False
         if self.service.is_alive():
@@ -123,12 +111,6 @@ class Desktop(QObject):
         return self.kind == "kde" and self.wayland
 
     # -- Listener (called on the service thread; Qt queues the signals) --------------------
-
-    def notification_action(self, nid: int, action: str) -> None:
-        self.action.emit(nid, action)
-
-    def notification_closed(self, nid: int, reason: int) -> None:
-        self.closed.emit(nid, reason)
 
     def hotkey_pressed(self, name: str) -> None:
         self.hotkey.emit()
@@ -195,52 +177,6 @@ class Desktop(QObject):
     def _x11_events(self) -> None:
         if self.x11 and self.x11.pressed():
             self.hotkey.emit()
-
-    # -- notifications -----------------------------------------------------------------------
-
-    def attach_tray(self, tray) -> None:
-        self.tray = tray
-        tray.messageClicked.connect(self._message_clicked)
-
-    def _message_clicked(self) -> None:
-        if self.balloon is not None:
-            nid, self.balloon = self.balloon, None
-            self.action.emit(nid, "default")
-
-    def notify(self, summary: str, body: str, actions: list[tuple[str, str]]) -> int | None:
-        """Send a notification; `sent` (token, id) follows, however late, or
-        `notify_failed` (token) when it can't be sent or its id hasn't come in
-        NOTIFY_LIMIT_MS. None if there's no bus."""
-        if self.kind == "windows":
-            # Never interrupt a film or game with the lesson window, even
-            # when the shell suppresses the notification. The lesson waits.
-            self.notify_token += 1
-            self.balloon = self.notify_token
-            if self.tray is not None and self.tray.supportsMessages():
-                self.tray.showMessage(summary, body)
-            self.sent.emit(self.notify_token, self.notify_token)
-            return self.notify_token
-        if not self._service_alive():
-            return None
-        self.notify_token += 1
-        token = self.notify_token
-        self.unconfirmed.add(token)
-        self.service.notify(summary, body, actions,
-                            done=lambda nid: self.sent.emit(token, nid),
-                            failed=lambda _why: self.notify_failed.emit(token))
-        QTimer.singleShot(NOTIFY_LIMIT_MS, self, lambda: self._unconfirmed(token))
-        return token
-
-    def _unconfirmed(self, token: int) -> None:
-        if token in self.unconfirmed:
-            self.unconfirmed.discard(token)
-            self.notify_failed.emit(token)
-
-    def close_notification(self, nid: int) -> None:
-        if self.balloon == nid:
-            self.balloon = None
-        if nid and self._service_alive():
-            self.service.close_notification(nid)
 
     # -- what the user is doing ------------------------------------------------------------
 

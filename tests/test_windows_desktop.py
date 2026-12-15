@@ -6,7 +6,6 @@ import os
 import pytest
 
 from dateacher.desktop import probe, windows
-from dateacher.gui.desktop import Desktop
 
 
 @pytest.mark.parametrize("state,idle,covered,choice", [
@@ -14,7 +13,7 @@ from dateacher.gui.desktop import Desktop
     (4, 0, False, "queue"), (4, 0, True, "wait"), (5, 0, False, "show"),
     (6, 0, False, "queue"), (5, 0, True, "wait"), (5, 900_000, False, "wait"),
 ])
-def test_notification_state(state, idle, covered, choice):
+def test_what_a_windows_state_means_for_a_lesson(state, idle, covered, choice):
     assert probe.decide(windows.activity(state, idle, covered), 5) == choice
 
 
@@ -43,37 +42,6 @@ def test_login_follows_the_last_version_opened_only_when_enabled(tmp_path, monke
     assert windows.login_entry() == f'"{runtime.executable}" -I -m dateacher'
     entries.set_autostart(False)
     assert not entries.autostart_enabled()
-
-
-def test_tray_click_only_answers_a_pending_lesson(qapp):
-    from PySide6.QtCore import QObject, Signal
-
-    class Tray(QObject):
-        messageClicked = Signal()
-
-        def supportsMessages(self):
-            return True
-
-        def showMessage(self, title, body):
-            self.shown = title, body
-
-    desk = Desktop(start_service=False)
-    desk.kind = "windows"
-    tray = Tray()
-    desk.attach_tray(tray)
-    actions, sent = [], []
-    desk.action.connect(lambda *args: actions.append(args))
-    desk.sent.connect(lambda *args: sent.append(args))
-    first = desk.notify("Lesson", "kutya", [])
-    assert tray.shown == ("Lesson", "kutya") and sent == [(first, first)]
-    desk.close_notification(first)
-    tray.messageClicked.emit()
-    assert not actions
-    second = desk.notify("Lesson", "macska", [])
-    tray.messageClicked.emit()
-    tray.messageClicked.emit()
-    assert actions == [(second, "default")]
-    desk.quit()
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows desktop")

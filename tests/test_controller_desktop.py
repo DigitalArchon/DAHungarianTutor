@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The controller and the desktop: a busy database, the schedule across restarts and
-clock changes, what waits for what, and notifications that go wrong."""
+clock changes, and what waits for what."""
 from __future__ import annotations
 
 import sqlite3
@@ -25,25 +25,15 @@ class NoMedia:
 
 
 class FakeDesktop(Desktop):
-    """No D-Bus, no X11: checks answer with a set Activity. Notifications are recorded;
-    their id comes only when the test says so."""
+    """No D-Bus, no X11: checks answer with a set Activity."""
 
     def __init__(self):
         super().__init__(start_service=False)
         self.activity = probe.Activity()
-        self.sent_notes = []
-        self.closed_ids = []
 
     def check(self):
         self.checked.emit(self.activity)
         return True
-
-    def notify(self, summary, body, actions):
-        self.sent_notes.append(body)
-        return len(self.sent_notes)
-
-    def close_notification(self, nid):
-        self.closed_ids.append(nid)
 
 
 def _controller(qapp, desktop=None, lock_wait=1.0):
@@ -191,11 +181,18 @@ def test_a_malformed_pause_is_not_a_pause(ctl, qapp):
 
 # -- what waits for what, and when --------------------------------------
 
-def _notified(c, fake):
+def test_a_lesson_waiting_for_fullscreen_to_end_waits_for_tomorrow_at_night(ctl):
+    c, fake = ctl
     fake.activity = probe.Activity(fullscreen=True)
     _due(c)
-    assert c.notified and fake.sent_notes
-    return c.notify_token
+    assert "waiting until fullscreen ends" in c.tray.toolTip()
+    now = app_module.now_local()
+    c.cfg.schedule.active_hours = (f"{(now + timedelta(hours=2)):%H:%M}-"
+                                   f"{(now + timedelta(hours=3)):%H:%M}")
+    fake.activity = probe.Activity()
+    c._tick()                                       # fullscreen over, but so is the day
+    assert not c.window.isVisible() and c.next_at > now
+    assert "waiting" not in c.tray.toolTip()
 
 
 def test_a_clock_set_back_does_not_delay_the_lesson(ctl):
@@ -207,30 +204,6 @@ def test_a_clock_set_back_does_not_delay_the_lesson(ctl):
     left = c.next_at - app_module.now_local()
     assert timedelta(minutes=9) < left <= timedelta(minutes=10)
     assert not c.window.isVisible()
-
-
-def test_a_waiting_notification_goes_into_the_debt_when_the_day_ends(ctl):
-    c, fake = ctl
-    token = _notified(c, fake)
-    fake.sent.emit(token, 9)
-    nid, lesson, at = c.notified
-    c.notified = (nid, lesson, at - timedelta(minutes=50))
-    now = app_module.now_local()
-    c.cfg.schedule.active_hours = (f"{(now + timedelta(hours=2)):%H:%M}-"
-                                   f"{(now + timedelta(hours=3)):%H:%M}")
-    fake.activity = probe.Activity()
-    c._tick()
-    assert not c.window.isVisible() and c.notified is None
-    assert debt.count(c.conn) == 1 and fake.closed_ids == [9]
-
-
-def test_a_notification_still_waiting_at_quit_goes_into_the_debt(ctl, monkeypatch):
-    c, fake = ctl
-    token = _notified(c, fake)
-    fake.sent.emit(token, 12)
-    monkeypatch.setattr(c.app, "exit", lambda code=0: None)
-    c.quit()
-    assert debt.count(c.conn) == 1 and fake.closed_ids == [12]
 
 
 @pytest.mark.parametrize(("show", "window"), [
@@ -246,11 +219,11 @@ def test_open_study_tool_holds_back_even_a_late_desktop_check(ctl, show, window)
     _due(c)
     c.purpose = "due"                               # a check started before the lesson
     fake.checked.emit(fake.activity)
-    assert c._occupied() and not fake.sent_notes and not c.window.isVisible()
+    assert c._occupied() and not c.window.isVisible()
     assert "while you study" in c.tray.toolTip()
     study.close()
-    c._tick()
-    assert not c._occupied() and fake.sent_notes
+    c._tick()                                       # checked now: it waits for fullscreen
+    assert not c._occupied() and "waiting until fullscreen ends" in c.tray.toolTip()
 
 
 @pytest.mark.parametrize(("show", "window"), [
@@ -268,34 +241,19 @@ def test_a_study_window_left_alone_lets_lessons_come_again(ctl, show, window):
     c.study_seen[study] = time.monotonic() - c.study_idle_seconds - 1
     fake.activity = probe.Activity(fullscreen=True)
     _due(c)
-    assert not c._occupied() and fake.sent_notes
-    assert "while you study" not in c.tray.toolTip()
+    assert not c._occupied() and "waiting until fullscreen ends" in c.tray.toolTip()
     study.close()
 
 
-def test_studying_withdraws_an_outstanding_notification(ctl):
-    c, fake = ctl
-    token = _notified(c, fake)
-    c.show_grammar()
-    fake.sent.emit(token, 19)                       # confirmed after study started
-    assert fake.closed_ids == [19] and c.notified is None and debt.count(c.conn) == 1
-    c.lesson_now()                                  # manual lessons still work
-    assert c.window.isVisible()
-    c.grammar_window.close()
-
-
 def test_indefinite_pause_survives_restart_until_resumed(ctl, qapp):
-    c, fake = ctl
-    token = _notified(c, fake)
-    fake.sent.emit(token, 21)
+    c, _fake = ctl
     pause = next(a.menu() for a in c.tray.contextMenu().actions() if a.text() == "&Pause")
     next(a for a in pause.actions() if a.text() == "&Indefinitely").trigger()
-    assert fake.closed_ids == [21] and c.notified is None
     again = _controller(qapp)
     try:
         assert "Paused indefinitely" in again.tray.toolTip() and again.resume_action.isEnabled()
         _due(again)
-        assert not again.window.isVisible() and not again.desktop.sent_notes
+        assert not again.window.isVisible()
         again.lesson_now()
         assert again.window.isVisible()
         again._finished()
@@ -306,27 +264,6 @@ def test_indefinite_pause_survives_restart_until_resumed(ctl, qapp):
         assert again.window.isVisible()
     finally:
         _close(again)
-
-
-# -- notifications that go wrong ----------------------------------------------------
-
-def test_a_notification_that_fails_puts_its_lesson_into_the_debt(ctl):
-    c, fake = ctl
-    token = _notified(c, fake)
-    fake.notify_failed.emit(token)
-    assert c.notified is None and debt.count(c.conn) == 1
-    assert c.next_at - app_module.now_local() <= timedelta(
-        minutes=c.cfg.schedule.snooze_minutes)       # back after a snooze
-    fake.sent.emit(token, 77)                        # it showed up after all: closed
-    assert fake.closed_ids == [77]
-
-
-def test_a_late_id_still_makes_the_buttons_work(ctl):
-    c, fake = ctl
-    token = _notified(c, fake)
-    fake.sent.emit(token, 55)                        # late, but before the limit
-    fake.action.emit(55, "answer")
-    assert c.window.isVisible() and c.notified is None
 
 
 # -- the shortcut in the menu -------------------------------------------------------

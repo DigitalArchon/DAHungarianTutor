@@ -31,27 +31,17 @@ EMOJI = re.compile("[\u231a\u231b\u2328\u23cf\u23e9-\u23f3\u23f8-\u23fa"
                    "\u2600-\u2712\u2714-\u2716\u2718-\u27bf\u2b00-\u2bff"
                    "\ufe0f\U0001f000-\U0001faff]")
 # Where emoji are right: the review sheets, files read in an editor or a browser (never
-# drawn by Qt), and the text of a desktop notification, which the desktop draws.
+# drawn by Qt).
 SHEETS = {"grammar/review.py", "grammar/bakeoff.py"}
-NOTIFICATIONS = {("gui/app.py", "_notify")}
 
 
 def emoji_strings(path: Path, name: str) -> list[str]:
     """Each string in the module `path` (docstrings and f-strings too) that holds an
-    emoji, outside the notification texts; `name` is its path in the package."""
-    found = []
-
-    def visit(node: ast.AST, function: str) -> None:
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            function = node.name
-        if (isinstance(node, ast.Constant) and isinstance(node.value, str)
-                and EMOJI.search(node.value) and (name, function) not in NOTIFICATIONS):
-            found.append(f"{name}:{node.lineno}: {node.value!r}")
-        for child in ast.iter_child_nodes(node):
-            visit(child, function)
-
-    visit(ast.parse(path.read_text(encoding="utf-8")), "")
-    return found
+    emoji; `name` is its path in the package."""
+    return [f"{name}:{node.lineno}: {node.value!r}"
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            and EMOJI.search(node.value)]
 
 
 def test_nothing_the_app_draws_itself_holds_an_emoji():
@@ -61,9 +51,8 @@ def test_nothing_the_app_draws_itself_holds_an_emoji():
         if name not in SHEETS:
             found += emoji_strings(path, name)
     assert found == [], "draw an icon instead (gui/icons.py):\n" + "\n".join(found)
-    # The scan does see them: in a sheet, and in a notification when not let off.
+    # The scan does see them, as in a sheet.
     assert emoji_strings(SRC / "grammar" / "review.py", "grammar/review.py")
-    assert emoji_strings(SRC / "gui" / "app.py", "a notification checked like the rest")
     assert not EMOJI.search("✓ ✗ › → … ·")
 
 

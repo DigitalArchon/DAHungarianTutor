@@ -5,16 +5,12 @@
 It:
 - owns the name org.digitalarchon.DATeacher, so the KWin helper script can
   report the active window's fullscreen state (ReportFullscreen);
-- sends notifications with actions ([Answer now] [Snooze]) and passes on
-  ActionInvoked / NotificationClosed;
 - runs the GlobalShortcuts portal session for the hotkey on Wayland.
 
 The GUI talks to it through a command queue and hears back through Qt
 signals (queued across threads by Qt). Every D-Bus call has a timeout, and
-the thread is a daemon: quitting never waits for it. Notify doesn't wait at
-all: its reply is handled whenever it comes (a busy notification server may
-answer after seconds), and a portal request unanswered after
-PORTAL_ANSWER_TIMEOUT is given up.
+the thread is a daemon: quitting never waits for it. A portal request
+unanswered after PORTAL_ANSWER_TIMEOUT is given up.
 """
 
 from __future__ import annotations
@@ -30,12 +26,10 @@ import time
 from collections.abc import Callable
 
 from jeepney import (
-    DBusAddress,
     HeaderFields,
     MatchRule,
     MessageType,
     new_error,
-    new_method_call,
     new_method_return,
 )
 from jeepney.bus_messages import message_bus
@@ -49,19 +43,14 @@ OBJECT_PATH = "/org/digitalarchon/DATeacher"
 PORTAL = "org.freedesktop.portal.Desktop"
 PORTAL_PATH = "/org/freedesktop/portal/desktop"
 SHORTCUTS = "org.freedesktop.portal.GlobalShortcuts"
-NOTIFICATIONS = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
-                 "org.freedesktop.Notifications")
 PORTAL_ANSWER_TIMEOUT = 120.0    # the desktop may ask the user to confirm the shortcut
 BUS = "org.freedesktop.DBus"
 KWIN = "org.kde.KWin"
-MAX_AWAITING = 32                # replies still awaited; the oldest is dropped past this
 
 
 class Listener:
     """What the service reports; the GUI's bridge implements these (thread-safe)."""
 
-    def notification_action(self, nid: int, action: str) -> None: ...
-    def notification_closed(self, nid: int, reason: int) -> None: ...
     def hotkey_pressed(self, name: str) -> None: ...
     def hotkey_status(self, text: str) -> None: ...
 
@@ -80,15 +69,13 @@ class Service(threading.Thread):
         self.conn = None
         self.stopping = threading.Event()
         self.ready = threading.Event()
-        self.owners = {name: "" for name in (PORTAL, NOTIFICATIONS[0], KWIN)}
+        self.owners = {name: "" for name in (PORTAL, KWIN)}
         self.owns_name = False
         self.fullscreen: bool | None = None       # last report from the KWin script
         self.fullscreen_reported = threading.Event()
         self.session_handle: str | None = None
         # Portal requests: path -> (what to do with the answer, when to give up).
         self.pending_requests: dict[str, tuple[Callable[[int, dict], None], float]] = {}
-        # Calls sent without waiting: serial -> (on reply body, on error name).
-        self.awaiting: dict[int, tuple[str, Callable, Callable]] = {}
         self.shortcut_wanted: str = ""
         self.connected = False           # reached the bus (worth starting again if it ends)
 
@@ -185,10 +172,6 @@ class Service(threading.Thread):
             if reply.header.message_type == MessageType.method_return:
                 self.owners[name] = reply.body[0]
         for rule in (
-            MatchRule(type="signal", interface="org.freedesktop.Notifications",
-                      member="ActionInvoked"),
-            MatchRule(type="signal", interface="org.freedesktop.Notifications",
-                      member="NotificationClosed"),
             MatchRule(type="signal", interface="org.freedesktop.portal.Request",
                       member="Response"),
             MatchRule(type="signal", interface=SHORTCUTS),
@@ -197,7 +180,7 @@ class Service(threading.Thread):
 
     def _safely(self, msg) -> None:
         """One message's handler failing (a portal call it makes timing out, say)
-        must not end the thread: notifications and the hotkey depend on it."""
+        must not end the thread: the hotkey and fullscreen reports depend on it."""
         try:
             self._dispatch(msg)
         except Exception as exc:
@@ -211,17 +194,6 @@ class Service(threading.Thread):
         if h.message_type == MessageType.method_call:
             self._method_call(msg, iface, member)
             return
-        if h.message_type in (MessageType.method_return, MessageType.error):
-            serial = h.fields.get(HeaderFields.reply_serial)
-            handlers = self.awaiting.get(serial)
-            if handlers and (sender == self.owners.get(handlers[0])
-                             or (sender == BUS and h.message_type == MessageType.error)):
-                _, on_reply, on_error = self.awaiting.pop(serial)
-                if h.message_type == MessageType.error:
-                    on_error(str(h.fields.get(HeaderFields.error_name, "error")))
-                else:
-                    on_reply(msg.body)
-            return
         if h.message_type != MessageType.signal:
             return
         if sender == BUS and iface == BUS and member == "NameOwnerChanged":
@@ -229,17 +201,10 @@ class Service(threading.Thread):
             if name in self.owners:
                 self.owners[name] = owner
             return
-        expected = NOTIFICATIONS[0] if iface == NOTIFICATIONS[2] else PORTAL
-        if not sender or sender != self.owners[expected]:
+        if not sender or sender != self.owners[PORTAL]:
             return
         try:
-            if iface == "org.freedesktop.Notifications" and member == "ActionInvoked":
-                nid, action = msg.body
-                self.listener.notification_action(int(nid), str(action))
-            elif iface == "org.freedesktop.Notifications" and member == "NotificationClosed":
-                nid, reason = msg.body
-                self.listener.notification_closed(int(nid), int(reason))
-            elif iface == "org.freedesktop.portal.Request" and member == "Response":
+            if iface == "org.freedesktop.portal.Request" and member == "Response":
                 pending = self.pending_requests.pop(h.fields.get(HeaderFields.path), None)
                 if pending:
                     code, results = msg.body
@@ -267,41 +232,6 @@ class Service(threading.Thread):
             self.conn.send(new_method_return(msg))
         else:
             self.conn.send(new_error(msg, "org.freedesktop.DBus.Error.UnknownMethod"))
-
-    # -- notifications ---------------------------------------------------------------
-
-    def notify(self, summary: str, body: str, actions: list[tuple[str, str]],
-               replaces: int = 0, done: Callable[[int], None] | None = None,
-               failed: Callable[[str], None] | None = None) -> None:
-        """`done(id)` when the desktop answers, however late; `failed(why)` if it can't
-        be sent or the desktop refuses it."""
-        def command() -> None:
-            flat = [x for pair in actions for x in pair]
-            hints = {"desktop-entry": ("s", APP_ID), "urgency": ("y", 1)}
-            dest, path, iface = NOTIFICATIONS
-            msg = new_method_call(DBusAddress(path, bus_name=dest, interface=iface), "Notify",
-                                  "susssasa{sv}i", ("DAHungarianTutor", replaces, "dateacher",
-                                                    summary, body, flat, hints, 0))
-            try:
-                self._send_async(msg, lambda reply: done and done(int(reply[0])),
-                                 lambda why: failed and failed(why))
-            except OSError as exc:
-                if failed:
-                    failed(str(exc))
-        self.submit(command)
-
-    def _send_async(self, msg, on_reply: Callable[[tuple], None],
-                    on_error: Callable[[str], None]) -> None:
-        """Send a call and carry on: _dispatch hands its reply over when it comes."""
-        serial = next(self.conn.outgoing_serial)
-        self.awaiting[serial] = (msg.header.fields[HeaderFields.destination], on_reply, on_error)
-        while len(self.awaiting) > MAX_AWAITING:
-            self.awaiting.pop(next(iter(self.awaiting)))
-        self.conn.send(msg, serial=serial)
-
-    def close_notification(self, nid: int) -> None:
-        self.submit(lambda: dbus.call(self.conn, *NOTIFICATIONS, "CloseNotification", "u",
-                                      (nid,)))
 
     # -- the hotkey through the portal ------------------------------------------------
 

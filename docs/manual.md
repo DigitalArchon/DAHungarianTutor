@@ -924,15 +924,14 @@ is spoken once and kept, whichever engine says it.
 
 ## Settings
 
-![Settings, Schedule: shortest and longest gap between lessons, active hours, snooze length, how long to wait while you're away, when a notification becomes the window, and how many snoozed lessons to keep](screenshots/settings.png)
+![Settings, Schedule: shortest and longest gap between lessons, active hours, snooze length, how long to wait while you're away, and how many snoozed lessons to keep](screenshots/settings.png)
 
 **Settings…** has six tabs:
 
 - **Schedule**: the shortest and longest gap between lessons, your active hours
   (an end earlier than the start runs past midnight; the same time twice means
-  all day), how long a snooze lasts, how long to wait while you're away, when an
-  unanswered notification becomes the window, and how many snoozed lessons to
-  keep.
+  all day), how long a snooze lasts, how long to wait while you're away, and
+  how many snoozed lessons to keep.
 - **Learning**: new words a day and the share of each day's cards kept for
   them, the target recall (how sure you want to be of
   remembering, which sets how often reviews come), grammar's share of reviews,

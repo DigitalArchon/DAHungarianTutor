@@ -37,9 +37,6 @@ class Schedule:
     snooze_minutes: int = 10
     # Idle (no input) this long, or the screen locked: lessons wait for you.
     idle_pause_minutes: int = 5
-    # A lesson sent as a notification (fullscreen, a video) and left unanswered
-    # this long comes up as the window once nothing is fullscreen.
-    escalate_after_minutes: int = 45
     # Snoozed or held-back lessons kept at most; older ones are dropped quietly.
     debt_cap: int = 10
 
@@ -174,9 +171,6 @@ class Config:
         if not 1 <= s.idle_pause_minutes <= 24 * 60:
             problems.append("schedule.idle_pause_minutes must be 1-1440")
             s.idle_pause_minutes = Schedule.idle_pause_minutes
-        if not 1 <= s.escalate_after_minutes <= 24 * 60:
-            problems.append("schedule.escalate_after_minutes must be 1-1440")
-            s.escalate_after_minutes = Schedule.escalate_after_minutes
         if not 0 <= s.debt_cap <= 100:
             problems.append("schedule.debt_cap must be 0-100")
             s.debt_cap = Schedule.debt_cap

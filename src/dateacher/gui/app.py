@@ -82,7 +82,6 @@ INSTANCE_NAME = "dateacher-instance"
 INSTANCE_FALLBACK = (None if os.name == "nt" else
                      Path("/tmp") / f"dateacher-runtime-{os.getuid()}")
 MAX_SOCKET_PATH = 100     # a socket's path must fit in 108 bytes
-NOTIFY_DISMISSED = 2      # NotificationClosed reason: closed by the user
 STATE_RETRY_MS = 30_000   # a state write the database was too busy for is tried again
 SYLLABUS_RETRY_MS = 30_000
 CLOCK_JUMP = timedelta(seconds=30)   # the wall clock set back by more than this
@@ -159,16 +158,11 @@ class Controller(QObject):
         self.recheck_at: datetime | None = None   # after "wait", look again then
         self.waiting = ""          # why a due lesson waits, for the tray: "" when it doesn't
         self.last_notes: list[str] = []
-        # A lesson sent as a notification: (notification id, lesson, when).
-        self.notified: tuple[int, lessons.Lesson, datetime] | None = None
         self.last_activity: probe.Activity | None = None
         self.purpose = ""          # what the running desktop check is for
-        self.early_ids: dict[int, int] = {}
         self.grade_serial = 0
         self.pending_answer = ""
         self.unsaved: tuple | None = None        # a verdict the database was too busy for
-        self.notify_token: int | None = None
-        self.close_on_arrival: set[int] = set()  # notifications to close once their id comes
         self.factory_status = ""
         self.syllabus_problem = ""
         # When each study window was last shown, focused or left (time.monotonic()), and
@@ -251,10 +245,6 @@ class Controller(QObject):
 
         self.desktop = desktop or Desktop(cfg.ui.position)
         self.desktop.checked.connect(self._checked)
-        self.desktop.sent.connect(self._sent)
-        self.desktop.action.connect(self._notification_action)
-        self.desktop.closed.connect(self._notification_closed)
-        self.desktop.notify_failed.connect(self._notify_failed)
         self.desktop.hotkey.connect(self.lesson_now)
         self.desktop.hotkey_info.connect(lambda _t: self._update_tooltip())
         self.desktop.hotkey_info.connect(self._hotkey_result)
@@ -265,8 +255,6 @@ class Controller(QObject):
         self.tray.setContextMenu(self._menu())
         self.tray.activated.connect(self._tray_clicked)
         self.tray.show()
-        if getattr(self.desktop, "kind", "") == "windows":
-            self.desktop.attach_tray(self.tray)
 
         self.timer = QTimer(self)
         self.timer.setInterval(TICK_MS)
@@ -350,8 +338,6 @@ class Controller(QObject):
             when = f"Paused until {paused.strftime('%a %H:%M')}"
         elif self._occupied():
             when = "Reminders paused while you study"
-        elif self.notified:
-            when = "A lesson is waiting in your notifications"
         elif self.waiting and now_local() >= self.next_at:
             when = f"A lesson is waiting {self.waiting}"
         else:
@@ -487,7 +473,6 @@ class Controller(QObject):
                                                          self.cfg.learning.morning))
             value = self.paused.isoformat()
         self._remember("paused_until", value)
-        self._withdraw_reminder()
         self._update_tooltip()
 
     def resume(self) -> None:
@@ -518,18 +503,11 @@ class Controller(QObject):
         seen = self.study_seen.get(w)
         return seen is not None and time.monotonic() - seen < self.study_idle_seconds
 
-    def _withdraw_reminder(self) -> None:
-        if self.notified:
-            self._owe(self._take_notified())
-
     def eventFilter(self, obj, event) -> bool:
-        # Only study windows install this filter. A pending notification can still
-        # be waiting for its desktop ID when the learner opens one.
+        # Only study windows install this filter.
         if event.type() in (QEvent.Type.Show, QEvent.Type.WindowActivate,
                             QEvent.Type.WindowDeactivate):
             self.study_seen[obj] = time.monotonic()
-        if event.type() == QEvent.Type.Show:
-            self._withdraw_reminder()
         if event.type() in (QEvent.Type.Show, QEvent.Type.Hide):
             QTimer.singleShot(0, self, self._update_tooltip)
         return super().eventFilter(obj, event)
@@ -540,23 +518,11 @@ class Controller(QObject):
         if jump > CLOCK_JUMP:
             # The clock was set back (time sync at login): the gap keeps its length.
             self._next_at -= jump
-            if self.notified:
-                nid, lesson, at = self.notified
-                self.notified = (nid, lesson, at - jump)
         occupied = self._occupied()
         if occupied != self.was_occupied:      # a study window stopped (or started) counting
             self.was_occupied = occupied
             self._update_tooltip()
         if self._active_pause() or occupied:
-            return
-        if self.notified:
-            _nid, _lesson, at = self.notified
-            if not trigger.in_active_hours(now, self.cfg.schedule.active_hours):
-                # The day is over: the lesson waits in the debt, not on the screen at night.
-                self._owe(self._take_notified())
-                self._update_tooltip()
-            elif now - at >= timedelta(minutes=self.cfg.schedule.escalate_after_minutes):
-                self._check("escalate")
             return
         if now >= self.next_at:
             if not trigger.in_active_hours(now, self.cfg.schedule.active_hours):
@@ -564,7 +530,7 @@ class Controller(QObject):
                 self._update_tooltip()
                 return
             if self.recheck_at and now < self.recheck_at:
-                return                       # locked or away a moment ago: not every tick
+                return                       # it had to wait a moment ago: not every tick
             self._check("due")
 
     def _check(self, purpose: str) -> None:
@@ -588,14 +554,9 @@ class Controller(QObject):
                  activity.dnd, activity.idle_ms, activity.locked)
         if self._active_pause() or self._occupied():
             return
-        if purpose == "escalate":
-            if action == "show" and self.notified:
-                log.info("an unanswered notification becomes the window")
-                self._present(self._take_notified(), unbidden=True)
-            return
         if purpose != "due":
             return
-        if self.notified or now_local() < self.next_at:
+        if now_local() < self.next_at:
             # A lesson came by the hotkey or tray while the check ran: no longer due.
             return
         if action == "wait":
@@ -614,10 +575,6 @@ class Controller(QObject):
                 debt.add(self.conn, None, False, self.cfg.schedule.debt_cap)
             except sqlite3.OperationalError as exc:
                 log.info("held-back lesson not counted: %s", exc)
-        elif action == "notify":
-            lesson = self._next_lesson()
-            if lesson:
-                self._notify(lesson)
         else:
             lesson = self._next_lesson()
             if lesson:
@@ -631,9 +588,6 @@ class Controller(QObject):
         if self.window.isVisible():
             self.window.raise_()
             self.window.activateWindow()
-            return
-        if self.notified:
-            self._present(self._take_notified())
             return
         lesson = self._next_lesson()
         if lesson:
@@ -833,84 +787,6 @@ class Controller(QObject):
         self._remember(REVIEWS_WAITING_DAY, day)
         return (f"You have {waiting} reviews waiting, more than a day's worth. Press Next "
                 "(N) a few times to catch up. New words slow down until you have.")
-
-    def _notify(self, lesson: lessons.Lesson) -> None:
-        if lesson.mode == lessons.LESSON_CARD:
-            body = lesson.prompt
-        elif lesson.mode in ("new", "read"):
-            body = f"New {'word' if lesson.vocab_id else 'sentence'}: {lesson.prompt}"
-        elif lesson.mode == "en_hu":
-            body = f"In Hungarian: {lesson.prompt}"
-        elif lesson.mode in ("listen", "respond"):
-            # The desktop draws a notification, emoji and all (the app's own windows
-            # draw their icons instead: icons.py).
-            body = "🔊  Listen → ?"
-        else:
-            body = f"{lesson.prompt} → ?"
-        snooze = f"Snooze {self.cfg.schedule.snooze_minutes} min"
-        log.info("sent as a notification: %s", body)
-        token = self.desktop.notify("DAHungarianTutor lesson", body,
-                                    [("default", "Answer now"), ("answer", "Answer now"),
-                                     ("snooze", snooze)])
-        if token is None:
-            self._present(lesson, unbidden=True)
-            return
-        # The id usually comes after this (_sent); until then actions can't match it.
-        self.notify_token = token
-        self.notified = (self.early_ids.pop(token, 0), lesson, now_local())
-
-    def _take_notified(self) -> lessons.Lesson:
-        """The lesson out of its notification, which goes from the screen: now, or
-        when its id arrives if the desktop hasn't said it yet."""
-        nid, lesson, _at = self.notified
-        self.notified = None
-        if nid:
-            self.desktop.close_notification(nid)
-        elif self.notify_token is not None:
-            self.close_on_arrival.add(self.notify_token)
-        return lesson
-
-    def _sent(self, token: int, nid: int) -> None:
-        if token in self.close_on_arrival:
-            self.close_on_arrival.discard(token)
-            self.desktop.close_notification(nid)
-            return
-        if self.notified and token == self.notify_token:
-            self.notified = (nid, self.notified[1], self.notified[2])
-        else:
-            self.early_ids[token] = nid
-            while len(self.early_ids) > 8:
-                self.early_ids.pop(next(iter(self.early_ids)))
-
-    def _notify_failed(self, token: int) -> None:
-        """The desktop refused the notification, or hasn't said its id in time (busy, or
-        restarting): nothing on screen could answer it, so the lesson goes into the debt
-        and comes back after a snooze. If the notification turns up after all, it's
-        closed."""
-        if not self.notified or token != self.notify_token or self.notified[0]:
-            return                       # answered meanwhile, or its id is known
-        log.info("the notification wasn't confirmed: the lesson waits in the debt")
-        self._owe(self._take_notified())
-        self._update_tooltip()
-
-    def _notification_action(self, nid: int, action: str) -> None:
-        if not self.notified or self.notified[0] != nid:
-            return
-        _nid, lesson, _at = self.notified
-        self.notified = None
-        if action == "snooze":
-            self._owe(lesson)
-        else:
-            self._present(lesson)
-        self._update_tooltip()
-
-    def _notification_closed(self, nid: int, reason: int) -> None:
-        # Dismissed by the user counts as a snooze; expired, the lesson keeps waiting.
-        if self.notified and self.notified[0] == nid and reason == NOTIFY_DISMISSED:
-            _nid, lesson, _at = self.notified
-            self.notified = None
-            self._owe(lesson)
-            self._update_tooltip()
 
     def _owe(self, lesson: lessons.Lesson) -> None:
         """Snooze: into the debt, and back in snooze_minutes."""
@@ -1886,8 +1762,6 @@ class Controller(QObject):
             self.conversation_window.release()
         if self.verb_window is not None:
             self.verb_window.release()
-        if self.notified:
-            self._owe(self._take_notified())     # it comes back first next time
         if self.welcome:
             self.welcome.close()
         if self.unsaved_state:
