@@ -177,7 +177,7 @@ class Controller(QObject):
         self.study_seen: weakref.WeakKeyDictionary[QObject, float] = \
             weakref.WeakKeyDictionary()
         self.study_idle_seconds = STUDY_IDLE_SECONDS
-        self.was_occupied = False
+        self.reminder_state = (None, None, False)  # pause, silence and study shown in the tray
         self._sync_syllabus()
         self.graded.connect(self._graded)
         self.explained.connect(self._explained)
@@ -348,6 +348,8 @@ class Controller(QObject):
         self._show_what_can_be_used()
         paused = self._active_pause()
         silenced = self._active_silence()
+        occupied = self._occupied()
+        self.reminder_state = (paused, silenced, occupied)
         if paused == "indefinitely":
             when = "Paused indefinitely"
         elif paused:
@@ -356,7 +358,7 @@ class Controller(QObject):
             when = "Silenced: lessons wait in the tray"
         elif silenced:
             when = f"Silenced until {silenced.strftime('%a %H:%M')}: lessons wait in the tray"
-        elif self._occupied():
+        elif occupied:
             when = "Reminders paused while you study"
         elif self.waiting and now_local() >= self.next_at:
             when = f"A lesson is waiting {self.waiting}"
@@ -382,7 +384,7 @@ class Controller(QObject):
         tip = f"{APP_NAME}\n{summary}"
         if tip != self.tray.toolTip():
             self.tray.setToolTip(tip)
-        look = (owed, bool(paused) or self._occupied(), silenced is not None,
+        look = (owed, bool(paused) or occupied, silenced is not None,
                 theme.current())                         # its colours are the theme's
         if look != self.tray_look:
             self.tray_look = look
@@ -564,18 +566,18 @@ class Controller(QObject):
             self._next_at -= jump
             if self.recheck_at is not None:
                 self.recheck_at -= jump
-        occupied = self._occupied()
-        if occupied != self.was_occupied:      # a study window stopped (or started) counting
-            self.was_occupied = occupied
+        paused, silenced, occupied = self._active_pause(), self._active_silence(), self._occupied()
+        # A pause or silence can expire long before the next lesson is due.
+        if (paused, silenced, occupied) != self.reminder_state:
             self._update_tooltip()
-        if self._active_pause() or occupied:
+        if paused or occupied:
             return
         if now >= self.next_at:
             if not trigger.in_active_hours(now, self.cfg.schedule.active_hours):
                 self.next_at = self._schedule_next()
                 self._update_tooltip()
                 return
-            if self._active_silence():
+            if silenced:
                 self._hold_back()            # the desktop needn't be asked: nothing shows
                 return
             if self.recheck_at and now < self.recheck_at:

@@ -328,6 +328,22 @@ def test_a_silence_that_has_ended_lets_lessons_come(ctl):
     assert c.window.isVisible() and debt.count(c.conn) == 0
 
 
+@pytest.mark.parametrize("mode", ["silence", "pause"])
+def test_tray_updates_when_the_timer_ends_between_lessons(ctl, monkeypatch, mode):
+    c, fake = ctl
+    now = app_module.now_local()
+    monkeypatch.setattr(app_module, "now_local", lambda: now)
+    c.next_at = now + timedelta(minutes=70)
+    getattr(c, mode)(1)
+    assert any(c.tray_look[1:3])
+    now += timedelta(hours=1)
+    c._tick()
+    assert c.tray_look[1:3] == (False, False)
+    assert "Next lesson around" in c.tray.toolTip()
+    assert not c.unsilence_action.isEnabled() and not c.resume_action.isEnabled()
+    assert fake.checks == 0 and c.next_at == now + timedelta(minutes=10)
+
+
 def test_silence_survives_a_restart_and_pause_replaces_it(ctl, qapp):
     c, _fake = ctl
     _menu_item(c, "Sile&nce", "&Indefinitely").trigger()
