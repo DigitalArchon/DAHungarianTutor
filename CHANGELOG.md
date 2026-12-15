@@ -9,7 +9,11 @@ What each version of DAHungarianTutor brought, newest first.
 - **Silence, beside Pause in the tray menu.** For 1 hour, 3 hours, until
   tomorrow or until you resume: lessons keep falling due, but none pops up.
   They wait in the tray, the icon's badge counts them, and the next lessons
-  you open catch you up on them.
+  you open catch you up on them. A crossed-out bell in the corner of the
+  tray icon shows that the tutor is silenced.
+- **Snoozed and held-back lessons are all kept.** There used to be a limit
+  (10 by default), past which the oldest was dropped; it is gone, and so is
+  its setting under Settings › Schedule. The badge turns red at 5 as before.
 
 ## 1.0.0b6 (sixth public beta)
 

@@ -399,20 +399,19 @@ Use **Pause** in the tray menu to keep lesson windows away. To snooze, press
 **Esc** in the lesson.
 
 Snoozed and held-back lessons come first: the next lesson is taken from them,
-and the tray icon shows a yellow badge that turns red as they grow. Past 10, the
-oldest is dropped quietly. The screen lock is detected on KDE, GNOME and
-Cinnamon.
+and the tray icon shows a yellow badge that turns red at 5. None is dropped,
+however many there are. The screen lock is detected on KDE, GNOME and Cinnamon.
 
 **Pause** stops the lessons that pop up by themselves; **Lesson now** and the
 shortcut still work while paused.
 
 **Silence** is for a meeting or an afternoon of work: lessons keep falling due
 on their usual schedule, but none pops up. Each one is held back in the tray,
-and the badge on the tray icon counts them. Afterwards, click the tray icon (or
-use **Lesson now** or the shortcut) and the lessons you missed come first, one
-after another. As with other held-back lessons, at most 10 are kept (Settings ›
-Schedule). Choosing **Pause** ends a silence, and choosing **Silence** ends a
-pause.
+and the badge on the tray icon counts them; a crossed-out bell in the icon's
+corner says the tutor is silenced. Afterwards, click the tray icon (or use
+**Lesson now** or the shortcut) and the lessons you missed come first, one
+after another. Choosing **Pause** ends a silence, and choosing **Silence** ends
+a pause.
 
 **The Lesson now shortcut** is **Ctrl+Alt+H** by default (Settings › Lesson
 window). On KDE Plasma it goes through the desktop's shortcuts portal (Plasma
@@ -945,14 +944,13 @@ is spoken once and kept, whichever engine says it.
 
 ## Settings
 
-![Settings, Schedule: shortest and longest gap between lessons, active hours, snooze length, how long to wait while you're away, and how many snoozed lessons to keep](screenshots/settings.png)
+![Settings, Schedule: shortest and longest gap between lessons, active hours, snooze length, and how long to wait while you're away](screenshots/settings.png)
 
 **Settings…** has six tabs:
 
 - **Schedule**: the shortest and longest gap between lessons, your active hours
   (an end earlier than the start runs past midnight; the same time twice means
-  all day), how long a snooze lasts, how long to wait while you're away, and
-  how many snoozed lessons to keep.
+  all day), how long a snooze lasts, and how long to wait while you're away.
 - **Learning**: new words a day and the share of each day's cards kept for
   them, the target recall (how sure you want to be of
   remembering, which sets how often reviews come), grammar's share of reviews,
