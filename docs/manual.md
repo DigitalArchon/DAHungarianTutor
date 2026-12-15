@@ -342,7 +342,7 @@ on someone (the tray menu gives another whenever you like).
 
 ## The tray menu
 
-<img src="screenshots/tray-menu.png" alt="The tray menu: Lesson now, Pause, Learn a useful phrase, Words, Stats, Alphabet practice, Grammar lessons, Verb endings, Conversation practice, Flagged items, Add-ons, Import decks and courses, Profile backup, Settings, About, a status line and Quit" width="375">
+<img src="screenshots/tray-menu.png" alt="The tray menu: Lesson now, Pause, Silence, Learn a useful phrase, Words, Stats, Alphabet practice, Grammar lessons, Verb endings, Conversation practice, Flagged items, Add-ons, Import decks and courses, Profile backup, Settings, About, a status line and Quit" width="375">
 
 Left-click the tray icon for a lesson now. Right-click it for the menu:
 
@@ -350,6 +350,7 @@ Left-click the tray icon for a lesson now. Right-click it for the menu:
 |---|---|
 | **Lesson now** | a lesson straight away (also on a global shortcut, Ctrl+Alt+H by default) |
 | **Pause** | pause reminders for 1 hour, 3 hours, until tomorrow, or **Indefinitely**. An indefinite pause lasts across restarts until you choose **Resume now** |
+| **Silence** | for the same times: lessons still fall due, but nothing pops up. They wait in the tray instead, and the tray icon counts them, so you can catch up afterwards. **Resume now** ends the silence early |
 | **Learn a useful phrase** | a phrase to try on someone: another each time, none you've marked Known. In the menu while there is a phrase you haven't marked Known |
 | **Words…** | the word list ([Your words](#your-words)) |
 | **Stats…** | your streak, accuracy, the week ahead, each grammar point ([Stats](#stats)) |
@@ -404,6 +405,14 @@ Cinnamon.
 
 **Pause** stops the lessons that pop up by themselves; **Lesson now** and the
 shortcut still work while paused.
+
+**Silence** is for a meeting or an afternoon of work: lessons keep falling due
+on their usual schedule, but none pops up. Each one is held back in the tray,
+and the badge on the tray icon counts them. Afterwards, click the tray icon (or
+use **Lesson now** or the shortcut) and the lessons you missed come first, one
+after another. As with other held-back lessons, at most 10 are kept (Settings ›
+Schedule). Choosing **Pause** ends a silence, and choosing **Silence** ends a
+pause.
 
 **The Lesson now shortcut** is **Ctrl+Alt+H** by default (Settings › Lesson
 window). On KDE Plasma it goes through the desktop's shortcuts portal (Plasma

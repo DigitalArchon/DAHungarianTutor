@@ -4,6 +4,13 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## Unreleased
+
+- **Silence, beside Pause in the tray menu.** For 1 hour, 3 hours, until
+  tomorrow or until you resume: lessons keep falling due, but none pops up.
+  They wait in the tray, the icon's badge counts them, and the next lessons
+  you open catch you up on them.
+
 ## 1.0.0b6 (sixth public beta)
 
 - **Lessons come while you watch something in a window.** A video playing
