@@ -378,11 +378,17 @@ Before a lesson pops up, DAHungarianTutor checks what you're doing:
 
 | You're… | The lesson… |
 |---|---|
-| away (idle for 5 minutes) or the screen is locked | waits until you're back. A video playing in a window counts as watching, not away: the lesson pops up as usual |
+| away (idle for 5 minutes) or the screen is locked | waits until you're back. On Linux, a player reporting playback while the screen is kept awake can let lessons continue during a windowed video |
 | watching or playing something fullscreen | waits, and pops up within about a minute after you leave fullscreen. The tray's tooltip says a lesson is waiting |
 | in Do Not Disturb | is held back quietly; the tray icon shows how many |
 | using a study window (grammar lessons, alphabet, conversation practice, a story, a question about a card) | waits while you use it, and for 10 minutes after you switch to another window. A recording or a story still playing counts too. A study window left open and untouched (minimised, or on another workspace) no longer holds lessons back |
 | anything else | pops up in its corner |
+
+**On Linux**, the tutor checks fullscreen directly on X11 and KDE Plasma
+Wayland. When the desktop can't tell, the tutor asks running media players.
+If something is playing or keeping the screen awake and fullscreen is still
+uncertain, the lesson waits and checks again in about a minute. You can
+always choose **Lesson now** from the tray.
 
 **On Windows**, the tutor checks for a locked screen, inactivity, fullscreen
 windows, presentations and quiet time. It can't tell when a video plays in a
@@ -436,7 +442,9 @@ fresh; the remaining questions follow the last page. The lessons work offline.
 To read without answering anything, choose **Read it** on a lesson's first
 page. Its pages come one after another, and **Next lesson** on the last one
 goes on into the next lesson. In a lesson you've started, **Skip the
-questions** at a stop reads on; the questions wait on the lesson's first page.
+questions** lets you read on, even at the final set of questions. Your
+earlier answers count. You can return to the lesson's first page to practise
+the remaining questions.
 To look something up, choose a page from the lesson's list of pages. Reading
 works for every lesson, whether you've finished it, marked it Known or not
 started it, and counts for nothing.
@@ -1111,7 +1119,9 @@ From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`
 ## Known limitations
 
 - **Wayland outside KDE**: the desktop places windows itself, so the lesson
-  window may not appear in the corner you chose.
+  window may not appear in the corner you chose. If an app gives no sign
+  of fullscreen or playback and lets the screen go to sleep, the tutor
+  can miss a fullscreen window. Use **Pause** to avoid interruptions.
 - **Idle on KDE Wayland**: Plasma doesn't share idle time with apps on Wayland,
   so there "away" means the screen is locked.
 - **Windows: an unsigned installer.** Windows warns before it runs, and Smart

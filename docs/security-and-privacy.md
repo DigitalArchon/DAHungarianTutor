@@ -299,6 +299,11 @@ Another program can't make DAHungarianTutor do more than show a lesson or show y
   taken only from KWin itself. Every other call is refused. Replies to the shortcut portal
   are taken only from the desktop's own portal.
 
+When deciding whether to show a lesson on Linux, the tutor can ask running
+media players on the local session bus whether they're playing and whether
+they're fullscreen. It requests no titles or media addresses and sends no
+playback commands.
+
 Programs running as you can still read your files and an unlocked keyring, as with any
 app (see [Limits](#limits)).
 

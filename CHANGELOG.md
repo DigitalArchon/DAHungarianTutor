@@ -4,6 +4,17 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## Unreleased
+
+- On Linux, the tutor checks running media players when the desktop can't
+  tell whether a video is fullscreen. Lessons wait if playback or a screen
+  kept awake leaves that uncertain. Keeping the screen awake alone no
+  longer overrides the time you set for being away.
+- A waiting lesson stays on schedule when the clock is set back.
+- **Skip the questions** works on the last page of a grammar lesson too.
+  Answers you've already given still count.
+- Windows settings explain how to open a lesson from the tray icon.
+
 ## 1.0.0b6 (sixth public beta)
 
 - **Lessons come while you watch something in a window.** A video playing
