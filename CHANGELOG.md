@@ -4,7 +4,7 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## Unreleased
+## 1.0.0b7 (seventh public beta)
 
 - **Silence, beside Pause in the tray menu.** For 1 hour, 3 hours, until
   tomorrow or until you resume: lessons keep falling due, but none pops up.
@@ -14,6 +14,9 @@ What each version of DAHungarianTutor brought, newest first.
 - **Snoozed and held-back lessons are all kept.** There used to be a limit
   (10 by default), past which the oldest was dropped; it is gone, and so is
   its setting under Settings › Schedule. The badge turns red at 5 as before.
+- A lesson held back or snoozed while an import was running could be lost;
+  it now waits in the tray like any other. Catching up from the tray only
+  counts a held-back lesson once there is something to show.
 
 ## 1.0.0b6 (sixth public beta)
 

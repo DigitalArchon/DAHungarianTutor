@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "DAHungarianTutor"
-version = "1.0.0b6"
+version = "1.0.0b7"
 description = "A system-tray app that interrupts you with short Hungarian lessons"
 readme = "README.md"
 # The code's licence. The data the package carries keeps its own (the deck is CC BY-SA
