@@ -62,7 +62,7 @@ from ..grammar import factory as grammar_factory
 from ..grammar import grader as ai_grader
 from ..grammar import review, syllabus
 from ..tts import cache as tts_cache
-from . import plain_text, profile_transfer, size, stall_guard, theme, tray_icon
+from . import plain_text, popups, profile_transfer, size, stall_guard, theme, tray_icon
 from .about import AboutWindow
 from .addons_panel import AddonImport, AddonsPanel
 from .desktop import Desktop
@@ -2058,6 +2058,9 @@ def run(lesson_now: bool = False) -> int:
     # Before any widget and the stylesheet: labels are plain text unless made rich on
     # purpose, and tooltips show what they're given (gui/plain_text.py).
     plain_text.install(app)
+    # On Wayland at a size other than 100%, Qt puts tooltips and drop-down lists in the
+    # wrong place (gui/popups.py).
+    app.popup_placement = popups.install(app)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     # The Wayland app id: the KWin helper, the portal and notifications match on it.

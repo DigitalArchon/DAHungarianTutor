@@ -6,6 +6,11 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## Unreleased
 
+- **Tooltips stay open at sizes other than 100%** (Settings › Lesson window ›
+  Size) on Wayland desktops such as KDE Plasma. Qt placed them, and drop-down
+  lists, at the wrong spot: at 120% a tooltip opened right on the pointer and
+  closed at the smallest movement; at 200% a list opened far above its box.
+  Both now open where they do at 100%.
 - **Clearer buttons on a grammar lesson's first page.** **Mark lesson
   complete** and **Mark lesson Known** (it was **Mark all Known**) now sit
   together under the lesson's status line, and **Mark point Known** (it was
