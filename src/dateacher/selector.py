@@ -185,18 +185,21 @@ def grammar_introduced_today(conn: sqlite3.Connection, now: datetime) -> int:
         (_midnight(now),)).fetchone()[0]
 
 
+_GRAMMAR_RESULTS = (
+    "SELECT r.result FROM reviews r JOIN items i ON i.id=r.item_id "
+    "JOIN grammar_points g ON g.id=i.ref_id WHERE i.kind='grammar' "
+    "AND g.known=0 AND i.suspended=0 "
+    "AND r.result IN ('correct','variant','accent','understood','wrong') "
+    "AND r.mode NOT IN ('listen', 'respond', 'reply') ")
+
+
 def grammar_accuracy(conn: sqlite3.Connection) -> float | None:
     """How well recent grammar went. Not counting dictations: a miss there is about
     hearing, not the grammar point. Nor a point marked Known or taken out of lessons: it
     isn't asked again, so its misses could never be made up, and new grammar stayed shut
     for good (a learner's first point, missed twice and then marked Known)."""
     results = [r[0] for r in conn.execute(
-        "SELECT r.result FROM reviews r JOIN items i ON i.id=r.item_id "
-        "JOIN grammar_points g ON g.id=i.ref_id WHERE i.kind='grammar' "
-        "AND g.known=0 AND i.suspended=0 "
-        "AND r.result IN ('correct','variant','accent','understood','wrong') "
-        "AND r.mode NOT IN ('listen', 'respond', 'reply') "
-        "ORDER BY r.id DESC LIMIT ?", (ACCURACY_WINDOW,))]
+        _GRAMMAR_RESULTS + "ORDER BY r.id DESC LIMIT ?", (ACCURACY_WINDOW,))]
     if len(results) < ACCURACY_MIN_REVIEWS:
         return None
     return sum(1 for r in results if r in ("correct", "variant")) / len(results)
@@ -285,13 +288,12 @@ def grammar_steady(conn: sqlite3.Connection, now: datetime, mix: Mix) -> bool:
     since = db.iso(now - timedelta(days=STEADY_DAYS))
     if conn.execute(
             "SELECT 1 FROM items i JOIN grammar_points g ON g.id=i.ref_id WHERE "
-            "i.kind='grammar' AND g.opens_with='[]' AND i.introduced_at > ? LIMIT 1",
+            "i.kind='grammar' AND g.known=0 AND i.suspended=0 AND g.opens_with='[]' "
+            "AND i.introduced_at > ? LIMIT 1",
             (since,)).fetchone():
         return False
     results = [r[0] for r in conn.execute(
-        "SELECT r.result FROM reviews r JOIN items i ON i.id=r.item_id WHERE i.kind='grammar' "
-        "AND r.result IN ('correct','variant','accent','understood','wrong') "
-        "AND r.mode NOT IN ('listen', 'respond', 'reply') AND r.answered_at > ?", (since,))]
+        _GRAMMAR_RESULTS + "AND r.answered_at > ?", (since,))]
     if len(results) < ACCURACY_MIN_REVIEWS:
         return False
     return sum(r in ("correct", "variant") for r in results) / len(results) >= mix.accuracy_gate

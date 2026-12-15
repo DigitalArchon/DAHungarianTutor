@@ -1226,6 +1226,25 @@ def test_the_next_lessons_card_comes_when_grammar_has_gone_right_for_a_week(sync
     assert selector.lesson_due(synced, week, mix) is None
 
 
+@pytest.mark.parametrize("inactive", ["known", "suspended"])
+def test_weekly_progress_only_counts_points_still_in_review(synced, inactive):
+    first, second = course.load()[:2]
+    mix = selector.Mix()
+    item, = course.mark_complete(synced, first, NOW - timedelta(days=8))
+    _grammar_answers(synced, item, 5, NOW - timedelta(days=2))
+    other = course.item_for(synced, "van_nincs")
+    synced.execute("UPDATE items SET introduced_at=? WHERE id=?", (db.iso(NOW), other))
+    _grammar_answers(synced, other, 2, NOW, "wrong")
+    assert selector.lesson_due(synced, NOW, mix) is None
+    if inactive == "known":
+        course.set_known(synced, "van_nincs", True)
+    else:
+        synced.execute("UPDATE items SET suspended=1 WHERE id=?", (other,))
+    # Enough good answers on the active point, even without the usual word count.
+    assert selector.grammar_steady(synced, NOW, mix)
+    assert selector.lesson_due(synced, NOW, mix).lesson == second
+
+
 def test_any_page_of_any_lesson_can_be_read_without_its_questions(window, synced):
     """A lesson's pages were reached only through its questions (Start the lesson stops
     for them), even one marked Known: nothing to look a rule up in."""
