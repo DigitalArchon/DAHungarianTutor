@@ -324,8 +324,8 @@ class SettingsDialog(QDialog):
                        "themselves; drag it to move it.", objectName="dim")
         if os.name == "nt":
             self.hotkey.setToolTip("For example Ctrl+Alt+H or Ctrl+F9. Empty turns it off.")
-            whint.setText("Click a lesson notification to answer. You can also find the tutor "
-                          "under the arrow beside the clock.")
+            whint.setText("Click the tutor icon beside the clock for a lesson now. "
+                          "If it's hidden, look under the arrow beside the clock.")
         whint.setWordWrap(True)
         window.addRow(whint)
 

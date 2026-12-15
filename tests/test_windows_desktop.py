@@ -25,6 +25,22 @@ def test_shortcuts():
             windows.shortcut(wrong)
 
 
+def test_windows_settings_explain_the_tray_icon(qtbot, monkeypatch):
+    from types import SimpleNamespace
+
+    from PySide6.QtWidgets import QLabel
+
+    from dateacher import config
+    from dateacher.gui import settings_dialog
+
+    monkeypatch.setattr(settings_dialog, "os", SimpleNamespace(name="nt"))
+    dialog = settings_dialog.SettingsDialog(config.Config())
+    qtbot.addWidget(dialog)
+    labels = [label.text() for label in dialog.findChildren(QLabel)]
+    assert any("tutor icon" in text and "lesson now" in text for text in labels)
+    assert all("lesson notification" not in text for text in labels)
+
+
 @pytest.mark.skipif(os.name != "nt", reason="Windows startup")
 def test_login_follows_the_last_version_opened_only_when_enabled(tmp_path, monkeypatch):
     from types import SimpleNamespace
