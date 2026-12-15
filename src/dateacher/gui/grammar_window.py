@@ -48,9 +48,10 @@ HOW_IT_WORKS = (
     "Read about a point, then try a couple of questions on it while it's fresh. "
     "Afterwards the grammar comes up in your usual lessons, among your words. New "
     "grammar starts only here. For each point, answer its questions right without help "
-    "(no hint, no reminder) or mark it Known. A card tells you when it's time for the "
-    "next one. To read a lesson without questions, choose Read it, or a page from its "
-    "list.")
+    "(no hint, no reminder) or mark it Known, and it isn't asked again. Studied a lesson "
+    "and want its questions in your usual lessons? Choose Mark complete. A card tells you "
+    "when it's time for the next one. To read a lesson without questions, choose Read it, "
+    "or a page from its list.")
 
 
 # A question missed, or answered with help, comes back at the end of the same round: at
@@ -217,6 +218,11 @@ class GrammarWindow(QWidget):
                                          "point is marked Known, and the lesson counts as "
                                          "done")
         self.all_known_button.clicked.connect(self._toggle_all_known)
+        self.complete_button = QPushButton("Mark complete")
+        self.complete_button.setToolTip("You've studied this lesson: it counts as done, and "
+                                        "its points come up for review in your usual "
+                                        "lessons. Unlike Known, they keep coming back.")
+        self.complete_button.clicked.connect(self._toggle_complete)
         self.start_button = QPushButton("Start the lesson")
         self.start_button.setDefault(True)
         self.start_button.clicked.connect(self._start)
@@ -236,6 +242,7 @@ class GrammarWindow(QWidget):
         buttons.addStretch(1)
         # Beside the points they mark, so the lesson's own buttons fit a narrow window.
         known = QHBoxLayout()
+        known.addWidget(self.complete_button)
         known.addStretch(1)
         known.addWidget(self.known_button)
         known.addWidget(self.all_known_button)
@@ -277,7 +284,11 @@ class GrammarWindow(QWidget):
         nxt = self._update_labels(passed)
         asked, covered = course.progress(self.conn, lesson)
         left = len(asked) - len(covered)
-        if done:
+        by_hand = lesson.key in course.marked(self.conn)
+        if by_hand:
+            status = ("Marked complete: its points come up for review in your usual "
+                      "lessons. Read it again, or practise its questions, whenever you like.")
+        elif done:
             status = "Done. Read it again, or practise its questions, whenever you like."
         elif nxt is not None and nxt.key == lesson.key:
             status = "This is your next lesson."
@@ -306,6 +317,9 @@ class GrammarWindow(QWidget):
         self.pages.addItems([f"{n}. {page.title}" for n, page in enumerate(lesson.pages, 1)])
         every = all(course.is_known(self.conn, key) for key in lesson.points)
         self.all_known_button.setText("Undo all Known" if every else "Mark all Known")
+        # Done by its answers or Known marks: nothing to mark or undo.
+        self.complete_button.setVisible(by_hand or not done)
+        self.complete_button.setText("Undo complete" if by_hand else "Mark complete")
         self.start_button.setText("Take it again" if done else "Start the lesson")
         self.practise_button.setEnabled(bool(asked))
         self.stack.setCurrentIndex(OVERVIEW)
@@ -346,6 +360,24 @@ class GrammarWindow(QWidget):
             with db.transaction(self.conn):
                 for key in lesson.points:
                     course.set_known(self.conn, key, known)
+        except sqlite3.OperationalError:
+            self.status.setText("Not saved: the word list is busy (an import?). Try again "
+                                "in a moment.")
+            return
+        self.refresh()
+        self.changed.emit()
+
+    def _toggle_complete(self) -> None:
+        """Mark complete (the lesson done, its points' reviews started), or undo it."""
+        lesson = self.lesson
+        if lesson is None:
+            return
+        try:
+            with db.transaction(self.conn):
+                if lesson.key in course.marked(self.conn):
+                    course.unmark_complete(self.conn, lesson)
+                else:
+                    course.mark_complete(self.conn, lesson, db.now())
         except sqlite3.OperationalError:
             self.status.setText("Not saved: the word list is busy (an import?). Try again "
                                 "in a moment.")
@@ -831,7 +863,8 @@ class GrammarWindow(QWidget):
                 lines.append("If any of this is new to you, start the lesson. Its pages "
                              "explain each point before the questions. If you already "
                              "know a point, you can mark it Known on the lesson's first "
-                             "page.")
+                             "page. If you've studied the lesson, Mark complete there "
+                             "starts its reviews in your usual lessons.")
             else:
                 # The pages have just been read: no "start the lesson" here.
                 lines.append("To read a page again, go back to Lessons and start the "

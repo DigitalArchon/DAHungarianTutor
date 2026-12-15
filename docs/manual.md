@@ -493,6 +493,12 @@ started it, and counts for nothing.
   how many are left. Low accuracy holds back new lessons only.
 - If you know a lesson's grammar already, **Mark all Known** on its first page
   marks every point, and the lesson counts as done.
+- If you've studied a lesson (here or elsewhere) and want to be quizzed on it,
+  choose **Mark complete** on its first page instead. The lesson counts as done,
+  and its points start coming up for review in your usual lessons straight
+  away, like a point met in the lesson. Known is different: a Known point isn't
+  asked again. **Undo complete** takes the mark back; a point you haven't
+  answered since goes back to not started.
 - **K** on a pop-up grammar question marks its point Known and stops its
   reviews. Settings › Learning controls the **learned** label. You can use
   the same memory target as for a word (the default) or require a Known mark.

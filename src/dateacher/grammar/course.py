@@ -8,8 +8,9 @@ exercises.
 The course leads: a point is met in its lesson, and the questions that pop up practise
 the points met. No point of the course opens by itself. A lesson is done once every one
 of its questions has been answered right without help, here or as they pop up, or its
-points are marked Known. When the next lesson's turn comes (selector.lesson_due), a card among the
-usual lessons says so. Points made of first steps (polite or informal, the reply cards)
+points are marked Known, or the learner marks it complete (its points' reviews start:
+mark_complete). When the next lesson's turn comes (selector.lesson_due), a card among
+the usual lessons says so. Points made of first steps (polite or informal, the reply cards)
 aren't in the course and keep opening by themselves.
 
 A point is learned when marked Known (K on one of its questions, or in the course), or,
@@ -30,9 +31,12 @@ from itertools import groupby
 
 import yaml
 
-from .. import db, selector
+from .. import db, selector, srs
 
 DONE = "grammar_course_done"          # state: the keys of the lessons done, in order
+# state: lessons marked complete by hand, each with the points' items whose reviews the
+# mark started (so Undo can stop those it started, if nothing has been answered since)
+MARKED = "grammar_course_marked"
 CARD_DAY = "grammar_lesson_card_day"  # state: the day the card for the next lesson came
 RIGHT = ("correct", "variant")        # a review's result that is a right answer
 PER_POINT = 3                         # top up to this many if there are fewer examples
@@ -164,6 +168,49 @@ def finish(conn: sqlite3.Connection, key: str) -> None:
     keys = done(conn)
     if key not in keys:
         db.set_state(conn, DONE, db.dumps(keys + [key]))
+
+
+def marked(conn: sqlite3.Connection) -> dict[str, list[int]]:
+    """The lessons marked complete by hand (Mark complete), and the items it started."""
+    try:
+        value = json.loads(db.get_state(conn, MARKED, "{}"))
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def mark_complete(conn: sqlite3.Connection, lesson: Lesson, now) -> list[int]:
+    """The learner has studied this lesson (Mark complete): it counts as done, and each of
+    its points not yet met and not Known starts its reviews, due now, so its questions
+    come up among the usual lessons and keep coming back, as a point met in the lesson
+    does. Unlike Known, which stops them. Returns the items started."""
+    started = []
+    marks = ",".join("?" * len(lesson.points))
+    for (item,) in conn.execute(
+            "SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+            f"WHERE i.kind='grammar' AND g.key IN ({marks}) AND g.known=0 "
+            "AND i.suspended=0 AND i.fsrs_state IS NULL ORDER BY g.ord",
+            lesson.points).fetchall():
+        card = srs.introduce(now)
+        conn.execute("UPDATE items SET fsrs_state=?, due_at=?, introduced_at=? WHERE id=?",
+                     (card.to_json(), db.iso(card.due), db.iso(now), item))
+        started.append(item)
+    finish(conn, lesson.key)
+    db.set_state(conn, MARKED, db.dumps(marked(conn) | {lesson.key: started}))
+    return started
+
+
+def unmark_complete(conn: sqlite3.Connection, lesson: Lesson) -> None:
+    """Undo Mark complete: the lesson isn't done any more (unless its questions say so,
+    update_done), and a point whose reviews the mark started, not answered since, is
+    back to not met."""
+    hand = marked(conn)
+    for item in hand.pop(lesson.key, []):
+        conn.execute("UPDATE items SET fsrs_state=NULL, due_at=NULL, introduced_at=NULL "
+                     "WHERE id=? AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.item_id=?)",
+                     (item, item))
+    db.set_state(conn, MARKED, db.dumps(hand))
+    db.set_state(conn, DONE, db.dumps([k for k in done(conn) if k != lesson.key]))
 
 
 def first_attempt(conn: sqlite3.Connection, lesson: Lesson) -> str | None:

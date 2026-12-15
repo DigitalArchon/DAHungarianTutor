@@ -559,6 +559,60 @@ def test_a_lesson_can_be_marked_known_whole(window, synced):
     assert "(done)" not in w.list.item(1).text() and w.all_known_button.text() == "Mark all Known"
 
 
+def _items(conn, *keys):
+    return [conn.execute("SELECT i.id FROM items i JOIN grammar_points g ON g.id=i.ref_id "
+                         "WHERE i.kind='grammar' AND g.key=?", (k,)).fetchone()[0] for k in keys]
+
+
+def test_a_lesson_marked_complete_starts_its_reviews_unlike_known(synced):
+    """Mark complete: studied, so its points come up for review in the usual lessons
+    (Known stops them). A learner who meant that pressed Known and got no grammar."""
+    first, second = course.load()[:2]
+    verbs, to_be = _items(synced, "present_indefinite", "van_nincs")
+    course.set_known(synced, "van_nincs", True)
+    now = db.now()
+    assert course.mark_complete(synced, second, now) == [verbs]     # not the Known one
+    state, due, introduced = synced.execute(
+        "SELECT fsrs_state, due_at, introduced_at FROM items WHERE id=?", (verbs,)).fetchone()
+    assert state and due == introduced == db.iso(now)
+    assert synced.execute("SELECT fsrs_state FROM items WHERE id=?", (to_be,)).fetchone()[0] \
+        is None
+    assert second.key in course.passed(synced, course.load()) and course.marked(synced)
+    assert course.next_lesson(synced, course.load()) == first   # lesson 1 still to do
+    # Due now: among the usual lessons, as a review.
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=1.0, words_per_point=0)
+    c = selector.next_item(synced, now + timedelta(minutes=1), mix)
+    assert (c.item_id, c.reason, c.new) == (verbs, "due", False) and c.exercise_id
+    # Undone before anything was answered: not started, and not done.
+    course.unmark_complete(synced, second)
+    assert tuple(synced.execute("SELECT fsrs_state, due_at, introduced_at FROM items "
+                                "WHERE id=?", (verbs,)).fetchone()) == (None, None, None)
+    assert second.key not in course.passed(synced, course.load())
+    assert not course.marked(synced) and not course.done(synced)
+    # Answered since the mark: Undo keeps what was learnt.
+    course.mark_complete(synced, second, now)
+    _answer(synced, verbs, c.exercise_id)
+    course.unmark_complete(synced, second)
+    assert synced.execute("SELECT fsrs_state FROM items WHERE id=?", (verbs,)).fetchone()[0]
+
+
+def test_mark_complete_in_the_window(window, synced):
+    w = window
+    w.list.setCurrentRow(1)
+    assert w.complete_button.isVisible() and w.complete_button.text() == "Mark complete"
+    w.complete_button.click()
+    assert w.list.currentRow() == 1 and "(done)" in w.list.item(1).text()
+    assert w.complete_button.text() == "Undo complete"
+    assert w.status.text().startswith("Marked complete: its points come up for review")
+    assert not course.is_known(synced, "present_indefinite")
+    assert all("(learning)" in w.points.item(n).text() for n in range(w.points.count()))
+    w.complete_button.click()
+    assert "(done)" not in w.list.item(1).text()
+    assert w.complete_button.text() == "Mark complete"
+    w.all_known_button.click()                  # done by Known marks: nothing to mark
+    assert not w.complete_button.isVisible()
+
+
 def test_just_the_questions_is_the_lesson_as_a_test_with_nothing_beside_them(window, synced):
     """Just the questions on a lesson not read showed its pages beside the first question
     of each point, and a later page beside the first question to need it. An answer with
