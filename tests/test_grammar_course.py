@@ -1176,7 +1176,7 @@ def test_any_page_of_any_lesson_can_be_read_without_its_questions(window, synced
     reviews = synced.execute("SELECT count(*) FROM reviews").fetchone()[0]
     assert [w.pages.item(i).text() for i in range(w.pages.count())] == [
         f"{n}. {page.title}" for n, page in enumerate(w.lesson.pages, 1)]
-    assert "read at any time" in w.how.text()
+    assert "without questions, choose Read it" in w.how.text()
     w.all_known_button.click()                         # known already: still readable
     assert w.pages.count() == len(w.lesson.pages)
     w.pages.itemClicked.emit(w.pages.item(1))          # its second page, straight away
@@ -1190,8 +1190,9 @@ def test_any_page_of_any_lesson_can_be_read_without_its_questions(window, synced
     assert w.page_index == 1
     w.on_button.click()
     w.on_button.click()
-    assert w.page_index == 3 and w.on_button.text() == "Back to the lesson"
-    w.on_button.click()                                # past the last page: the lesson's first
+    assert w.page_index == 3 and w.on_button.text() == "Next lesson"
+    from PySide6.QtWidgets import QPushButton
+    next(b for b in w.stack.widget(1).findChildren(QPushButton) if b.text() == "Lessons").click()
     assert w.stack.currentIndex() == 0 and w.title.text().startswith("Lesson 1:")
     # A lesson not begun, further on: its pages are there to read too.
     w.list.setCurrentRow(9)
@@ -1208,3 +1209,52 @@ def test_any_page_of_any_lesson_can_be_read_without_its_questions(window, synced
     assert not w.reading_only and "reading only" not in w.where.text()
     w.on_button.click()
     assert w.on_button.text() == "Try a few questions"
+
+
+def test_a_learner_can_read_through_the_lessons_without_answering(window, synced):
+    """Read it reads a lesson's pages one after another, and on into the next lessons;
+    nothing stops for questions and nothing is counted."""
+    w = window
+    reviews = synced.execute("SELECT count(*) FROM reviews").fetchone()[0]
+    assert w.read_button.isVisible() and "Read it" in w.how.text()
+    w.read_button.click()
+    assert w.reading_only and w.page_index == 0 and w.lesson.number == 1
+    for number in (1, 2):
+        lesson = w.lesson
+        assert lesson.number == number
+        for index in range(len(lesson.pages)):
+            assert w.stack.currentIndex() == 1 and w.page_index == index
+            assert w.where.text().endswith("reading only, no questions")
+            assert not w.read_on_button.isVisible()
+            w.on_button.click()
+    # Read on into lesson 3, chosen in the list too; the sidebar didn't open its first page.
+    assert w.lesson.number == 3 and w.page_index == 0 and w.stack.currentIndex() == 1
+    assert w.list.currentRow() == 2
+    assert synced.execute("SELECT count(*) FROM reviews").fetchone()[0] == reviews
+    # The last lesson's last page goes back to its first page.
+    w.list.setCurrentRow(len(w.lessons) - 1)
+    w.read_button.click()
+    for _ in range(len(w.lesson.pages) - 1):
+        w.on_button.click()
+    assert w.on_button.text() == "Back to the lesson"
+    w.on_button.click()
+    assert w.stack.currentIndex() == 0 and w.title.text().startswith(f"Lesson {len(w.lessons)}:")
+
+
+def test_a_lesson_started_can_be_read_on_past_its_questions(window, synced):
+    w = window
+    w.start_button.click()
+    w.on_button.click()
+    assert w.on_button.text() == "Try a few questions" and w.read_on_button.isVisible()
+    stop = w.page_index
+    w.read_on_button.click()                        # no questions: the next page
+    assert w.stack.currentIndex() == 1 and w.page_index == stop + 1 and w.reading_only
+    assert not w.read_on_button.isVisible()
+    for _ in range(stop + 1, len(w.lesson.pages)):
+        assert w.stack.currentIndex() == 1
+        w.on_button.click()
+    assert w.lesson.number == 2 and w.page_index == 0 and w.stack.currentIndex() == 1
+    # Its questions are still there to answer from its first page.
+    w.list.setCurrentRow(0)
+    assert w.practise_button.isEnabled()
+    assert w.start_button.text() == "Start the lesson"

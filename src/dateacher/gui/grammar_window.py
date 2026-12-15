@@ -7,8 +7,9 @@ it matches, in / into / out of...), with questions on each point straight after 
 (course.practice_plan) and the rest at the end. Questions use each point's own examples
 first, then exercises the AI wrote. Finishing brings its points into the
 pop-up lessons, which then review them; once the course is started, new grammar comes only from
-lessons done (grammar/course.py). A lesson done can be read and practised again at any
-time, its points marked Known or not.
+lessons done (grammar/course.py). Any lesson can be read without its questions at any
+time (Read it, a page from its list, or Skip the questions at a stop), on through the
+lessons after it; reading counts for nothing.
 
 Keys: Enter checks the answer, then goes on; Tab gives a hint; in the pages, Alt+Left
 and Alt+Right (or the buttons) go back and on.
@@ -48,8 +49,8 @@ HOW_IT_WORKS = (
     "Afterwards the grammar comes up in your usual lessons, among your words. New "
     "grammar starts only here. For each point, answer its questions right without help "
     "(no hint, no reminder) or mark it Known. A card tells you when it's time for the "
-    "next one. Any lesson's pages can be read at any time, from the list on its first "
-    "page.")
+    "next one. To read a lesson without questions, choose Read it, or a page from its "
+    "list.")
 
 
 # A question missed, or answered with help, comes back at the end of the same round: at
@@ -143,7 +144,7 @@ class GrammarWindow(QWidget):
 
     def reopened(self) -> None:
         """Opened again from the menu: if it was left on a lesson that is done, the next
-        one to take is shown. It stayed on the finished lesson ("Read it again"), the
+        one to take is shown. It stayed on the finished lesson ("Take it again"), the
         next one a click away in the list."""
         if (self.lesson is not None and self.stack.currentIndex() in (OVERVIEW, SUMMARY)
                 and self.lesson.key in self._passed()):
@@ -219,6 +220,10 @@ class GrammarWindow(QWidget):
         self.start_button = QPushButton("Start the lesson")
         self.start_button.setDefault(True)
         self.start_button.clicked.connect(self._start)
+        self.read_button = QPushButton("Read it")
+        self.read_button.setToolTip("Read its pages one after another, with no questions, "
+                                    "and on into the next lesson. Nothing is counted.")
+        self.read_button.clicked.connect(lambda: self._read(0))
         self.practise_button = QPushButton("Just the questions")
         self.practise_button.setToolTip(
             "Skip the reading. A question you miss comes back at the end with a "
@@ -226,10 +231,14 @@ class GrammarWindow(QWidget):
         self.practise_button.clicked.connect(self._practise)
         buttons = QHBoxLayout()
         buttons.addWidget(self.start_button)
+        buttons.addWidget(self.read_button)
         buttons.addWidget(self.practise_button)
         buttons.addStretch(1)
-        buttons.addWidget(self.known_button)
-        buttons.addWidget(self.all_known_button)
+        # Beside the points they mark, so the lesson's own buttons fit a narrow window.
+        known = QHBoxLayout()
+        known.addStretch(1)
+        known.addWidget(self.known_button)
+        known.addWidget(self.all_known_button)
         lay = QVBoxLayout(page)
         lay.addWidget(self.title)
         lay.addWidget(self.how)
@@ -247,6 +256,7 @@ class GrammarWindow(QWidget):
         reading.setWordWrap(True)
         lay.addWidget(QLabel("What it teaches", objectName="heading"))
         lay.addWidget(self.points, 1)
+        lay.addLayout(known)
         lay.addWidget(reading)
         lay.addWidget(self.pages, 1)
         lay.addLayout(buttons)
@@ -296,7 +306,7 @@ class GrammarWindow(QWidget):
         self.pages.addItems([f"{n}. {page.title}" for n, page in enumerate(lesson.pages, 1)])
         every = all(course.is_known(self.conn, key) for key in lesson.points)
         self.all_known_button.setText("Undo all Known" if every else "Mark all Known")
-        self.start_button.setText("Read it again" if done else "Start the lesson")
+        self.start_button.setText("Take it again" if done else "Start the lesson")
         self.practise_button.setEnabled(bool(asked))
         self.stack.setCurrentIndex(OVERVIEW)
 
@@ -365,12 +375,18 @@ class GrammarWindow(QWidget):
         self.on_button.setShortcut("Alt+Right")
         self.on_button.setDefault(True)
         self.on_button.clicked.connect(lambda: self._turn(1))
+        # At a question stop: on to the next page without them, reading only from there.
+        self.read_on_button = QPushButton("Skip the questions")
+        self.read_on_button.setToolTip("Skip the questions and keep reading. Answer them "
+                                       "later from the lesson's first page.")
+        self.read_on_button.clicked.connect(self._read_on)
         leave = QPushButton("Lessons")
         leave.clicked.connect(self._show_overview)
         buttons = QHBoxLayout()
         buttons.addWidget(leave)
         buttons.addStretch(1)
         buttons.addWidget(self.back_button)
+        buttons.addWidget(self.read_on_button)
         buttons.addWidget(self.on_button)
         lay = QVBoxLayout(page)
         lay.addWidget(self.where)
@@ -399,6 +415,29 @@ class GrammarWindow(QWidget):
         self.page_index = row
         self._show_page()
 
+    def _read_on(self) -> None:
+        """Past a question stop without its questions: the rest of the lesson is read
+        only. What was answered already stays counted."""
+        self.questions, self.stops = [], {}
+        self.reading_only = True
+        self._turn(1)
+
+    def _next_in_course(self) -> course.Lesson | None:
+        row = self.lessons.index(self.lesson) + 1
+        return self.lessons[row] if row < len(self.lessons) else None
+
+    def _read_next_lesson(self) -> None:
+        """Reading on from a lesson's last page into the next lesson's first."""
+        nxt = self._next_in_course()
+        if nxt is None:
+            self._show_overview()
+            return
+        self.list.blockSignals(True)            # choosing it would open its first page
+        self.list.setCurrentRow(self.lessons.index(nxt))
+        self.list.blockSignals(False)
+        self.lesson = nxt
+        self._read(0)
+
     def _show_page(self) -> None:
         lesson = self.lesson
         page = lesson.pages[self.page_index]
@@ -410,8 +449,13 @@ class GrammarWindow(QWidget):
         self.text.setText(page_html(page))
         self.reading.verticalScrollBar().setValue(0)
         self.back_button.setEnabled(self.page_index > 0)
+        self.read_on_button.setVisible(not self.reading_only and self._stopping())
         if self.reading_only:
-            self.on_button.setText("Back to the lesson" if last else "Next page")
+            if not last:
+                self.on_button.setText("Next page")
+            else:
+                self.on_button.setText("Next lesson" if self._next_in_course()
+                                       else "Back to the lesson")
         elif self._stopping():
             self.on_button.setText("Try a few questions")
         elif last:
@@ -432,7 +476,7 @@ class GrammarWindow(QWidget):
             return
         if index >= len(lesson.pages):
             if self.reading_only:
-                self._show_overview()
+                self._read_next_lesson()
             elif self.question < len(self.questions):
                 self._ask()
             else:

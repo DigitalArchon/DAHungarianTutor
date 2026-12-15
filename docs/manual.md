@@ -408,7 +408,7 @@ taskbar and Alt+Tab, while DAHungarianTutor runs.
 
 ## Grammar lessons
 
-![A grammar lesson's page: the 14 lessons listed on the left, lesson 4 open on its first page, In: -ban / -ben, with its explanation and three example sentences, and a button Try a few questions](screenshots/grammar-page.png)
+![A grammar lesson's page: the 14 lessons listed on the left, lesson 4 open on its first page, In: -ban / -ben, with its explanation and three example sentences, and buttons Skip the questions and Try a few questions](screenshots/grammar-page.png)
 
 Grammar is taught in lessons of its own: **Grammar lessons…** in the tray menu,
 14 lessons of a few points each. The lessons that pop up then practise what
@@ -433,9 +433,13 @@ Each lesson is a few pages in plain words, with examples. When the pages on a
 point are done, a couple of questions on it come straight away, while it's
 fresh; the remaining questions follow the last page. The lessons work offline.
 
-To look something up, a lesson's first page lists its pages: choose one to
-read it, without questions. That works for every lesson, whether you've
-finished it, marked it Known or not started it, and counts for nothing.
+To read without answering anything, choose **Read it** on a lesson's first
+page. Its pages come one after another, and **Next lesson** on the last one
+goes on into the next lesson. In a lesson you've started, **Skip the
+questions** at a stop reads on; the questions wait on the lesson's first page.
+To look something up, choose a page from the lesson's list of pages. Reading
+works for every lesson, whether you've finished it, marked it Known or not
+started it, and counts for nothing.
 
 ![A question in the grammar lesson: A ___ vagyok., with the instruction to put szoba (room) in the blank for 'in', and a box to type the answer](screenshots/grammar-question.png)
 

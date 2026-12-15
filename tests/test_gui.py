@@ -2148,7 +2148,7 @@ def test_shared_words_notice_is_shown_once(ctl):
 
 
 def test_grammar_lessons_from_the_menu_opens_the_next_lesson_not_the_one_done(ctl):
-    """It reopened on the lesson last looked at: the finished one, "Read it again"."""
+    """It reopened on the lesson last looked at: the finished one, "Take it again"."""
     from dateacher.grammar import course
     _ready_for_grammar(ctl)
     ctl.show_grammar()
