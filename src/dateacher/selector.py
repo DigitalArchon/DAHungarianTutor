@@ -13,7 +13,8 @@ grammar_ratio of the time) or vocabulary to go first:
   vocabulary first, in order:
      1. an overdue item: a word, else grammar (one of the most overdue, at random)
      2. something new: a word (fewer than new_words_per_day today), else a point
-     3. a review that isn't due yet, so a lesson is never empty
+     3. a review that isn't due yet, so a lesson is never empty: of the EARLY_POOL due
+        soonest, one of the EARLY_PICK seen longest ago
 A new grammar point needs each prerequisite marked Known or answered right without a hint
 after its introduction, fewer than new_grammar_per_day today, recent grammar accuracy above the
 gate, and words_per_point words met (nouns, verbs and adjectives, not set phrases) for
@@ -40,6 +41,9 @@ from . import db, textnorm
 
 OVERDUE_POOL = 5
 EARLY_POOL = 20
+# ...and of those, one of the few seen longest ago: with a dozen cards met, a random one
+# of them came back two cards later and the learner saw each six times in an evening.
+EARLY_PICK = 3
 ACCURACY_WINDOW = 20
 ACCURACY_MIN_REVIEWS = 5
 
@@ -408,6 +412,19 @@ def steps_met(conn: sqlite3.Connection, phrases: list[str]) -> bool:
     return True
 
 
+def least_recent(conn: sqlite3.Connection, item_ids: list[int]) -> list[int]:
+    """These items, the one seen longest ago first (never seen first of all). Seeing a
+    word either way round counts, and a sentence's dictation: its twin was on screen."""
+    if not item_ids:
+        return []
+    marks = ",".join("?" * len(item_ids))
+    seen = dict(conn.execute(
+        "SELECT i.id, (SELECT max(r.answered_at) FROM items j JOIN reviews r ON "
+        "r.item_id=j.id WHERE j.kind=i.kind AND j.ref_id=i.ref_id) "
+        f"FROM items i WHERE i.id IN ({marks})", item_ids))
+    return sorted(item_ids, key=lambda i: (seen.get(i) is not None, seen.get(i) or ""))
+
+
 def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
               exclude: int | None = None, rng: random.Random | None = None) -> Choice | None:
     """The next lesson: something due (catching up comes first), else something new
@@ -484,7 +501,10 @@ def next_item(conn: sqlite3.Connection, now: datetime, mix: Mix | int,
         rows = conn.execute(
             f"SELECT i.id {base} AND i.fsrs_state IS NOT NULL AND i.id != ? {_NOT_TWIN} "
             f"{cap}ORDER BY i.due_at LIMIT ?", (skip, *twin, *args, EARLY_POOL)).fetchall()
-        return Choice(rng.choice(rows)[0], False, "early", kind) if rows else None
+        if not rows:
+            return None
+        stale = least_recent(conn, [r[0] for r in rows])[:EARLY_PICK]
+        return Choice(rng.choice(stale), False, "early", kind)
 
     order: tuple[str, ...] = ("grammar", "vocab") if grammar_first else ("vocab", "grammar")
     if conn.execute("SELECT 1 FROM texts LIMIT 1").fetchone():

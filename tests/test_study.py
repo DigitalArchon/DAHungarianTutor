@@ -499,3 +499,41 @@ def test_the_share_gives_way_to_more_than_a_days_worth_of_reviews(conn, tmp_path
     assert selector.reviews_waiting(conn, today) == 0 and selector.new_word_owed(conn, today, mix)
     due(31)
     assert selector.reviews_waiting(conn, today) == 31
+
+
+def test_practice_ahead_of_time_takes_the_cards_seen_longest_ago(conn, tmp_path):
+    """With a dozen cards met, a random one of them came back two cards later: an
+    evening of Next showed each six times. Now one of the few seen longest ago comes."""
+    words = [core100(i, hu, en) for i, (hu, en) in enumerate(
+        [("kutya", "dog"), ("macska", "cat"), ("ház", "house"), ("kert", "garden"),
+         ("orvos", "doctor"), ("alma", "apple"), ("víz", "water"), ("kenyér", "bread")], 1)]
+    importer.import_notes(conn, words, NoMedia(), tmp_path / "m", now=NOW)
+    state = srs.introduce(NOW).to_json()
+    later = db.iso(NOW + timedelta(days=3))
+    conn.execute("UPDATE items SET fsrs_state=?, due_at=? WHERE kind='vocab'", (state, later))
+    hu_en = dict(conn.execute("SELECT v.hu, i.id FROM items i JOIN vocab v ON v.id=i.ref_id "
+                              "WHERE i.kind='vocab' AND i.direction='hu_en'"))
+    en_hu = dict(conn.execute("SELECT v.hu, i.id FROM items i JOIN vocab v ON v.id=i.ref_id "
+                              "WHERE i.kind='vocab' AND i.direction='en_hu'"))
+    conn.execute("UPDATE items SET suspended=1 WHERE direction='en_hu'")  # one way, for now
+    order = ["kutya", "macska", "ház", "kert", "orvos", "alma", "víz", "kenyér"]
+    for minutes, hu in enumerate(reversed(order)):      # kutya seen longest ago
+        when = db.iso(NOW - timedelta(minutes=minutes))
+        conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, result) "
+                     "VALUES(?, ?, ?, 'correct')", (hu_en[hu], when, when))
+    mix = selector.Mix(new_words_per_day=0, grammar_ratio=0.0)
+
+    def chosen():
+        picks = set()
+        for seed in range(40):
+            c = selector.next_item(conn, NOW, mix, rng=random.Random(seed))
+            assert c.reason == "early"
+            picks.add(c.item_id)
+        return picks
+
+    assert chosen() == {hu_en["kutya"], hu_en["macska"], hu_en["ház"]}
+    # The other way round, seen just now, counts as seeing the word.
+    conn.execute("INSERT INTO reviews(item_id, shown_at, answered_at, result) "
+                 "VALUES(?, ?, ?, 'correct')", (en_hu["macska"], db.iso(NOW), db.iso(NOW)))
+    assert chosen() == {hu_en["kutya"], hu_en["ház"], hu_en["kert"]}
+    assert selector.least_recent(conn, []) == []
