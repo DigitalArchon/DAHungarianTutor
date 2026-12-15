@@ -13,8 +13,14 @@ from dateacher.desktop.x11 import parse_hotkey
 @pytest.mark.parametrize("activity,expected", [
     (probe.Activity(), "show"),
     (probe.Activity(fullscreen=True), "wait"),
-    (probe.Activity(inhibited=True), "show"),               # a video in a window
-    (probe.Activity(inhibited=True, idle_ms=30 * 60_000), "show"),  # watching, not away
+    (probe.Activity(inhibited=True), "wait"),             # fullscreen unknown
+    (probe.Activity(playing=True), "wait"),
+    (probe.Activity(inhibited=True, fullscreen=False), "show"),
+    (probe.Activity(inhibited=True, fullscreen=False, idle_ms=1_800_000), "wait"),
+    (probe.Activity(playing=True, fullscreen=False, idle_ms=1_800_000), "wait"),
+    (probe.Activity(playing=True, inhibited=True, fullscreen=False, idle_ms=1_800_000), "show"),
+    (probe.Activity(playing=True, inhibited=True, fullscreen=False, dnd=True), "queue"),
+    (probe.Activity(playing=True, inhibited=True, fullscreen=False, locked=True), "wait"),
     (probe.Activity(inhibited=True, fullscreen=True), "wait"),
     (probe.Activity(dnd=True, fullscreen=True), "wait"),    # Plasma's DND for fullscreen
     (probe.Activity(dnd=True), "queue"),
@@ -25,6 +31,27 @@ from dateacher.desktop.x11 import parse_hotkey
 ])
 def test_decide(activity, expected):
     assert probe.decide(activity, idle_pause_minutes=5) == expected
+
+
+def test_slow_players_share_one_timeout(monkeypatch):
+    from types import SimpleNamespace
+
+    names = [f"{probe.MPRIS}.Player{i}" for i in range(20)]
+    elapsed = 0.0
+
+    def slow(*args, timeout, auto_start):
+        nonlocal elapsed
+        assert not auto_start and timeout > 0
+        elapsed += timeout
+        raise TimeoutError
+
+    monkeypatch.setattr(probe, "time", SimpleNamespace(monotonic=lambda: elapsed))
+    monkeypatch.setattr(probe.dbus, "call", lambda *args, **kwargs: (names,))
+    monkeypatch.setattr(probe.dbus, "get_property", slow)
+    activity = probe.Activity(inhibited=True)
+    probe._players(None, activity, check_fullscreen=True)
+    assert elapsed == pytest.approx(probe.PLAYER_BUDGET)
+    assert not activity.playing and probe.decide(activity, 5) == "wait"
 
 
 def test_debt_cap_and_order(conn):

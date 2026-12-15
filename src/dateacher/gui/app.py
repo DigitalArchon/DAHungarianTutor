@@ -563,8 +563,11 @@ class Controller(QObject):
             return
         if action == "wait":
             self.recheck_at = now_local() + WAIT_RECHECK
-            waiting = ("until fullscreen ends" if activity.fullscreen and not activity.locked
-                       else "until you're back")
+            waiting = "until you're back"
+            if not activity.locked and activity.fullscreen:
+                waiting = "until fullscreen ends"
+            elif not activity.locked and activity.possible_fullscreen:
+                waiting = "because something may be fullscreen"
             if waiting != self.waiting:
                 self.waiting = waiting
                 self._update_tooltip()

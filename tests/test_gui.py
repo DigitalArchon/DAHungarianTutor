@@ -490,8 +490,22 @@ def test_fullscreen_holds_the_lesson_until_it_ends(busy):
 def test_a_video_in_a_window_does_not_hold_the_lesson_back(busy):
     c, fake = busy
     # Nothing touched for half an hour, but a video keeps the screensaver off.
-    fake.activity = probe.Activity(inhibited=True, idle_ms=30 * 60_000)
+    fake.activity = probe.Activity(inhibited=True, playing=True, fullscreen=False,
+                                   idle_ms=30 * 60_000)
     _due(c)
+    assert c.window.isVisible()
+
+
+def test_unknown_fullscreen_waits_until_the_player_reports_a_window(busy):
+    from datetime import timedelta
+    c, fake = busy
+    fake.activity = probe.Activity(inhibited=True, playing=True)
+    _due(c)
+    assert "may be fullscreen" in c.tray.toolTip()
+    assert not c.window.isVisible() and debt.count(c.conn) == 0
+    fake.activity.fullscreen = False
+    c.recheck_at -= timedelta(minutes=1)
+    c._tick()
     assert c.window.isVisible()
 
 

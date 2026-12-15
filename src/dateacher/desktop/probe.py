@@ -9,14 +9,15 @@
   otherwise                    -> show the lesson window
 
 The D-Bus questions run on a worker thread (probe_dbus); the X11 ones on
-the GUI thread (x11.py). Anything that can't be found out is None, and None
-never stops a lesson.
+the GUI thread (x11.py). If fullscreen is unknown during playback or while
+the screen is held awake, wait and check again.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import time
 from dataclasses import dataclass, field
 
 from .. import proc
@@ -26,6 +27,9 @@ if os.name != "nt":
 
 log = logging.getLogger(__name__)
 SUBPROCESS_TIMEOUT = 2.0
+MPRIS = "org.mpris.MediaPlayer2"
+PLAYER_PATH = "/org/mpris/MediaPlayer2"
+PLAYER_BUDGET = 1.0             # seconds for all players together
 CINNAMON_SS = ("org.cinnamon.ScreenSaver", "/org/cinnamon/ScreenSaver",
                "org.cinnamon.ScreenSaver")
 MUFFIN_IDLE = ("org.cinnamon.Muffin.IdleMonitor", "/org/cinnamon/Muffin/IdleMonitor/Core",
@@ -40,6 +44,11 @@ class Activity:
     idle_ms: int | None = None
     locked: bool | None = None
     notes: list[str] = field(default_factory=list)
+    playing: bool = False
+
+    @property
+    def possible_fullscreen(self) -> bool:
+        return self.fullscreen is None and (self.playing or bool(self.inhibited))
 
 
 def desktop_kind() -> str:
@@ -59,9 +68,10 @@ def decide(a: Activity, idle_pause_minutes: int) -> str:
 
     Fullscreen comes before Do Not Disturb: Plasma turns Do Not Disturb on for
     fullscreen windows, and the lesson should come once that ends, not be held back."""
-    away = (a.idle_ms is not None and a.idle_ms >= idle_pause_minutes * 60_000
-            and not a.inhibited)
-    if a.locked or away or a.fullscreen:
+    # A background job can hold the screen awake. Require playback as well.
+    watching = a.inhibited and a.playing
+    away = a.idle_ms is not None and a.idle_ms >= idle_pause_minutes * 60_000 and not watching
+    if a.locked or away or a.fullscreen or a.possible_fullscreen:
         return "wait"
     if a.dnd:
         return "queue"
@@ -82,6 +92,54 @@ def _gsetting(schema: str, key: str) -> str:
     if done.returncode != 0:
         raise OSError(f"gsettings get {schema} {key} failed")
     return done.stdout.decode(errors="replace").strip()
+
+
+def _players(conn, a: Activity, *, check_fullscreen: bool) -> None:
+    """Ask running players only for playback and, where needed, fullscreen.
+
+    A player can exit between ListNames and Get. Never launch it. A windowed
+    player can't vouch for a second player that didn't answer.
+    """
+    deadline = time.monotonic() + PLAYER_BUDGET
+    names = _try(a, "players", lambda: dbus.call(
+        conn, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+        "ListNames", timeout=PLAYER_BUDGET)[0])
+    if not names:
+        return
+
+    def read(name: str, interface: str, prop: str):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        try:
+            return dbus.get_property(conn, name, PLAYER_PATH, interface, prop,
+                                     timeout=min(remaining, 0.25), auto_start=False)
+        except (OSError, ValueError, IndexError, TypeError, KeyError, dbus.DBusError):
+            return None
+
+    unknown = False
+    for name in names:
+        if not name.startswith(MPRIS + "."):
+            continue
+        status = read(name, MPRIS + ".Player", "PlaybackStatus")
+        if status == "Playing":
+            a.playing = True
+            if not check_fullscreen:
+                return
+        elif status == "Stopped":
+            continue
+        elif status != "Paused":
+            unknown = True
+        if not check_fullscreen:
+            continue
+        fullscreen = read(name, MPRIS, "Fullscreen")
+        if fullscreen is True:
+            a.fullscreen = True
+            return
+        if status == "Playing" and fullscreen is not False:
+            unknown = True
+    if check_fullscreen and a.playing and not unknown:
+        a.fullscreen = False
 
 
 def probe_dbus(kind: str, wayland: bool, corner: str = "bottom-right",
@@ -144,6 +202,11 @@ def probe_dbus(kind: str, wayland: bool, corner: str = "bottom-right",
                 a.idle_ms = _try(a, "idle", lambda: int(dbus.call(
                     conn, "org.gnome.Mutter.IdleMonitor", "/org/gnome/Mutter/IdleMonitor/Core",
                     "org.gnome.Mutter.IdleMonitor", "GetIdletime")[0]))
+        # X11 supplies fullscreen and idle after this worker returns. Plasma
+        # Wayland supplies fullscreen directly but has no idle time to override.
+        need_fullscreen = wayland and a.fullscreen is None
+        if not a.locked and (need_fullscreen or (not wayland and a.inhibited)):
+            _players(conn, a, check_fullscreen=need_fullscreen)
     finally:
         conn.close()
     return a

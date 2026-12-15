@@ -13,6 +13,7 @@ import time
 import pytest
 from jeepney import (
     DBusAddress,
+    MessageFlag,
     MessageType,
     new_error,
     new_method_call,
@@ -195,9 +196,89 @@ class FakeService(threading.Thread):
                 return
             if msg.header.message_type == MessageType.method_call:
                 if msg.header.fields.get(3) == self.member:
-                    self.conn.send(new_method_return(msg, self.signature, (self.value,)))
+                    value = self.value(msg) if callable(self.value) else self.value
+                    if value is None:
+                        self.conn.send(new_error(msg, "org.freedesktop.DBus.Error.UnknownProperty"))
+                    else:
+                        self.conn.send(new_method_return(msg, self.signature, (value,)))
                 else:
                     self.conn.send(new_error(msg, "org.freedesktop.DBus.Error.UnknownMethod"))
+
+
+@pytest.mark.parametrize("kind", ["gnome", "cinnamon", "other"])
+def test_wayland_player_fullscreen_and_idle(bus, monkeypatch, kind):
+    monkeypatch.setattr(probe, "_gsetting", lambda schema, key: "true")
+    inhibitor = FakeService("org.gnome.SessionManager", "IsInhibited", "b", True)
+    inhibitor.start()
+    calls = []
+    properties = {(probe.MPRIS + ".Player", "PlaybackStatus"): ("s", "Playing")}
+
+    def get(msg):
+        calls.append((msg.header.fields[1], msg.header.flags, msg.body))
+        return properties.get(msg.body)
+
+    player = FakeService(probe.MPRIS + ".Example", "Get", "v", get)
+    player.start()
+    try:
+        def check():
+            a = probe.probe_dbus(kind, wayland=True)
+            assert a.inhibited
+            a.idle_ms = 9 * 60_000
+            return a
+
+        a = check()
+        assert a.playing and a.fullscreen is None and probe.decide(a, 5) == "wait"
+        properties[probe.MPRIS, "Fullscreen"] = ("b", True)
+        a = check()
+        assert a.fullscreen is True and probe.decide(a, 5) == "wait"
+        properties[probe.MPRIS, "Fullscreen"] = ("b", False)
+        a = check()
+        assert a.fullscreen is False and probe.decide(a, 5) == "show"
+        properties[probe.MPRIS + ".Player", "PlaybackStatus"] = ("s", "Paused")
+        a = check()
+        assert not a.playing and probe.decide(a, 5) == "wait"
+        assert all(path == "/org/mpris/MediaPlayer2" and flags & MessageFlag.no_auto_start
+                   and body in properties for path, flags, body in calls)
+    finally:
+        player.stop.set()
+        inhibitor.stop.set()
+
+
+def test_another_windowed_player_cannot_hide_fullscreen(bus):
+    def get(msg):
+        return ("s", "Playing") if msg.body[1] == "PlaybackStatus" else ("b", False)
+
+    first = FakeService(probe.MPRIS + ".First", "Get", "v", get)
+    second = FakeService(probe.MPRIS + ".Second", "Get", "v",
+                         lambda msg: get(msg) if msg.body[1] == "PlaybackStatus" else None)
+    first.start()
+    second.start()
+    try:
+        a = probe.probe_dbus("other", wayland=True)
+        assert a.playing and a.fullscreen is None and probe.decide(a, 5) == "wait"
+        second.value = lambda msg: ("b", True) if msg.body[1] == "Fullscreen" else get(msg)
+        a = probe.probe_dbus("other", wayland=True)
+        assert a.fullscreen is True and probe.decide(a, 5) == "wait"
+    finally:
+        first.stop.set()
+        second.stop.set()
+
+
+def test_x11_idle_needs_playback_as_well_as_an_inhibitor(bus):
+    inhibitor = FakeService("org.gnome.SessionManager", "IsInhibited", "b", True)
+    player = FakeService(probe.MPRIS + ".Example", "Get", "v", ("s", "Paused"))
+    inhibitor.start()
+    player.start()
+    try:
+        for state, expected in (("Paused", "wait"), ("Playing", "show")):
+            player.value = ("s", state)
+            a = probe.probe_dbus("other", wayland=False)
+            assert a.inhibited and a.fullscreen is None
+            a.fullscreen, a.idle_ms = False, 10 * 60_000   # supplied by X11
+            assert probe.decide(a, 5) == expected
+    finally:
+        player.stop.set()
+        inhibitor.stop.set()
 
 
 def test_cinnamon_says_whether_the_screen_is_locked(bus, monkeypatch):

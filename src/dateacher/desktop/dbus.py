@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from jeepney import DBusAddress, MessageType, new_method_call
+from jeepney import DBusAddress, MessageFlag, MessageType, new_method_call
 from jeepney.bus_messages import message_bus
 from jeepney.io.blocking import DBusConnection, open_dbus_connection
 
@@ -34,10 +34,12 @@ def connect() -> DBusConnection:
 
 def call(conn: DBusConnection, dest: str, path: str, iface: str, member: str,
          signature: str | None = None, body: tuple = (),
-         timeout: float = CALL_TIMEOUT) -> tuple:
+         timeout: float = CALL_TIMEOUT, *, auto_start: bool = True) -> tuple:
     addr = DBusAddress(path, bus_name=dest, interface=iface)
-    reply = conn.send_and_get_reply(new_method_call(addr, member, signature, body),
-                                    timeout=timeout)
+    msg = new_method_call(addr, member, signature, body)
+    if not auto_start:
+        msg.header.flags |= MessageFlag.no_auto_start
+    reply = conn.send_and_get_reply(msg, timeout=timeout)
     if reply.header.message_type == MessageType.error:
         text = reply.body[0] if reply.body and isinstance(reply.body[0], str) else ""
         raise DBusError(reply.header.fields.get(4, "error"), text)  # 4 = error_name
@@ -45,9 +47,9 @@ def call(conn: DBusConnection, dest: str, path: str, iface: str, member: str,
 
 
 def get_property(conn: DBusConnection, dest: str, path: str, iface: str, name: str,
-                 timeout: float = CALL_TIMEOUT) -> Any:
+                 timeout: float = CALL_TIMEOUT, *, auto_start: bool = True) -> Any:
     (variant,) = call(conn, dest, path, "org.freedesktop.DBus.Properties", "Get", "ss",
-                      (iface, name), timeout)
+                      (iface, name), timeout, auto_start=auto_start)
     return variant[1]  # (signature, value)
 
 
