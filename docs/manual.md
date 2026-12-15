@@ -395,8 +395,8 @@ the lesson comes. Use **Pause** in the tray menu before a film to be sure.
 windows, presentations and quiet time. It can't tell when a video plays in a
 window, so after 5 minutes without the mouse or keyboard a lesson waits until
 you touch one. It cannot reliably detect the Windows **Do not disturb** switch.
-Use **Pause** in the tray menu to keep lesson windows away. To snooze, press
-**Esc** in the lesson.
+Use **Silence** in the tray menu to keep lesson windows away and catch up on
+them later, or **Pause** to stop them. To snooze, press **Esc** in the lesson.
 
 Snoozed and held-back lessons come first: the next lesson is taken from them,
 and the tray icon shows a yellow badge that turns red at 5. None is dropped,
@@ -1135,8 +1135,8 @@ From the source, the command is `dahungariantutor` (or `uv run dahungariantutor`
   App Control, where it is on, blocks it: see
   [Installing on Windows](#windows-11-x64-preview).
 - **Windows: Do not disturb isn't seen.** Windows doesn't tell apps when its
-  **Do not disturb** switch is on, so lesson windows still pop up. Use **Pause**
-  in the tray menu.
+  **Do not disturb** switch is on, so lesson windows still pop up. Use
+  **Silence** (or **Pause**) in the tray menu.
 - **Windows: notifications say "Python".** Windows names the notifications
   after the Python that runs the tutor, not after DAHungarianTutor.
 - **Windows: the first AI call on a new PC can be slow.** Windows fetches some
