@@ -92,8 +92,11 @@ app has none, so nothing is recorded or sent.
 
 ### Speech from a provider, if you choose it
 
-Piper, the default voice, runs on your computer and sends nothing. Settings › Audio ›
-Speech can choose another engine instead:
+Piper runs on your computer and sends nothing. The default, Automatic, uses Piper without
+a NanoGPT key and NanoGPT's voices with one. When Piper reads the sentences, another
+speaker can be one of NanoGPT's voices, but only after you agree in the lesson (or choose
+**Make one of NanoGPT's voices without asking** in Settings › Audio › Another speaker).
+Settings › Audio › Speech chooses the engine:
 
 - **NanoGPT** (`https://nano-gpt.com/api/v1/audio/speech`), with your NanoGPT key: the text
   to be spoken and the voice's name.
@@ -113,7 +116,7 @@ when you restart the app.
 
 ### Downloads
 
-- **Piper and its voices** download only when you choose **Download voice**
+- **Piper and its voices** download only when you choose **Download Piper**
   on the welcome page or **Download Piper and the voices** in Settings › Audio.
   Piper comes from its GitHub release
   (`https://github.com/rhasspy/piper/releases/download/2023.11.14-2/…`), each voice from

@@ -6,6 +6,20 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## Unreleased
 
+- **Clearer voices by default with a NanoGPT key.** Speech has a new setting,
+  **Automatic**, and it is now the default: with a NanoGPT key, sentences that
+  have no recording are read by NanoGPT's voices (Microsoft MAI-Voice), which
+  are much easier to understand than Piper's, for about a tenth of a cent a
+  sentence. Without a key, Piper reads them as before. Settings that had Piper
+  (every earlier install saved it, chosen or not) move to Automatic once, and
+  the app says so; choose Piper in Settings › Audio › Speech to keep it.
+- **Another speaker when Piper has no other voice.** With only Imre ticked,
+  **Next speaker** (Ctrl+Shift+Space) had nothing else to offer, however hard
+  the sentence was to make out. With a NanoGPT key it now offers one of
+  NanoGPT's voices, asking first: **Make it**, **Always**, or **No, free voices
+  only**. The Speakers list shows them too, saying they're paid for with your
+  key. **Settings › Audio › Another speaker** chooses between asking, making
+  one without asking, and free voices only.
 - **Tooltips stay open at sizes other than 100%** (Settings › Lesson window ›
   Size) on Wayland desktops such as KDE Plasma. Qt placed them, and drop-down
   lists, at the wrong spot: at 120% a tooltip opened right on the pointer and

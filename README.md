@@ -30,9 +30,9 @@ study.
 - **[Verb endings](docs/manual.md#verb-endings).** Work through 17 stages, pick a
   verb or spend five minutes on endings you find difficult. Try *látok egy buszt*
   (I see a bus) alongside *látom a buszt* (I see the bus).
-- **Hear it, say it, type it.** Listening lessons, native recordings, an
-  offline computer voice for the rest (Piper, downloaded if you say yes), a
-  microphone to compare yourself, every accented letter on Alt, and an alphabet
+- **Hear it, say it, type it.** Listening lessons, native recordings, clear
+  computer voices for the rest (NanoGPT's, with a NanoGPT key; or Piper, free
+  and offline, downloaded if you say yes), a microphone to compare yourself, every accented letter on Alt, and an alphabet
   trainer for all 44 letters.
 - **Conversation practice.** A scripted café scene works offline. With an AI
   key, a character plays a situation with you at your level (a restaurant, a

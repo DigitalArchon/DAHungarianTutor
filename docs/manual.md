@@ -164,7 +164,7 @@ To run it from the source instead, see [docs/building.md](building.md).
 
 ## The first start
 
-![Welcome page with an AI provider and key field, Download voice, Explore add-ons, Finish and Start a lesson](screenshots/welcome.png)
+![Welcome page with an AI provider and key field, Voices with Download Piper, Explore add-ons, Finish and Start a lesson](screenshots/welcome.png)
 
 The welcome page opens once for a new learner. While the tutor prepares
 its word deck and the FSI course, you can choose any of these options.
@@ -174,8 +174,11 @@ its word deck and the FSI course, you can choose any of these options.
   **Save key**. The key goes into your desktop's keyring. The provider
   charges for use. You can test or remove the key in **Settings › AI**.
   See [AI keys, models and costs](#ai-keys-models-and-what-they-cost).
-- **Download voice** gets [Piper](#speech) and a Hungarian voice, about
-  90 MB in all. You can watch the progress or cancel the download.
+- **Voices**: with a NanoGPT key (saved above), NanoGPT's voices read
+  Hungarian that has no recording, and nothing needs downloading. Without one,
+  **Download Piper** gets [Piper](#speech) and a Hungarian voice, about 90 MB
+  in all: free and offline, but harder to understand. You can watch the
+  progress or cancel the download.
 - **Explore add-ons** shows where to get recordings, stories and dialogues.
   Choose the folder with your files and select **Import from this folder**.
   **Back to welcome** returns to the other choices.
@@ -276,7 +279,11 @@ Everything works from the keyboard:
 - **Speakers** (the button with two people, beside Play) lists every voice for
   the card: its recordings, the computer voices made for it, and those that can
   be made (made when you choose them, and kept). Play then repeats the one you
-  chose; Ctrl+Shift+Space moves to the next.
+  chose; Ctrl+Shift+Space moves to the next. When Piper reads the sentences and
+  its voices have all been heard, the next speaker can be one of NanoGPT's
+  voices, made with your NanoGPT key (about a tenth of a cent): the lesson asks
+  first. **Make it** makes this one, **Always** stops the asking, and **No, free
+  voices only** keeps to free voices for that card ([Speech](#speech)).
 - **🎤** (Ctrl+R) records you saying it and plays you back, to compare with the
   recording. The recording stays in memory on this computer.
 - **I don't know** (Ctrl+D, or `?` and Enter) shows the answer and counts the
@@ -921,9 +928,23 @@ then import their marks, all in one go.
 
 ## Speech
 
-**Piper** reads aloud, on your computer and offline, whatever has no recording:
-words, sentences, conversations. Choose **Download voice** on the welcome
-page or download it from **Settings › Audio**. Piper takes about 25 MB
+Whatever has no recording (words, sentences, conversations) is read by a
+computer voice. **Settings › Audio › Speech** chooses which:
+
+- **Automatic** (the default, and recommended): NanoGPT's voices when you have
+  a NanoGPT key, otherwise Piper.
+- **NanoGPT's voices**: Microsoft's MAI-Voice Hungarian voices through your
+  NanoGPT key, the clearest, about a tenth of a cent a sentence.
+- **Piper**: free and offline, but harder to understand.
+- **Azure Speech**, with an Azure Speech key, or **Off**.
+
+**Another speaker** says what happens when Piper (or Azure) reads a sentence
+and you ask for another speaker after its own voices: **Ask before making one
+of NanoGPT's voices** (the default), **Make one of NanoGPT's voices without
+asking**, or **Free voices only**. It matters only with a NanoGPT key.
+
+**Piper** reads aloud on your computer, offline. Choose **Download Piper** on
+the welcome page or download it from **Settings › Audio**. Piper takes about 25 MB
 and each voice about 63 MB. The tutor checks each file against its checksum.
 The default voice is Imre, the clearest of the three. You can also choose
 Anna and Berta in Settings, though they mispronounce more words.
@@ -949,11 +970,10 @@ publishers, under their own licences:
   (the Blizzard 2013 Lessac recordings) is licensed for non-commercial research
   only. Check that this fits your use.
 
-Two optional engines sound more natural (Settings › Audio › Speech), and send
-the text to be spoken to their provider: **NanoGPT** (Microsoft's MAI-Voice
-Hungarian voices through your NanoGPT key, about a tenth of a cent a sentence)
-and **Azure** (Azure's neural voices, with an Azure Speech key). Every sentence
-is spoken once and kept, whichever engine says it.
+NanoGPT and Azure send the text to be spoken to their provider: **NanoGPT**
+(Microsoft's MAI-Voice Hungarian voices through your NanoGPT key, about a tenth
+of a cent a sentence) and **Azure** (Azure's neural voices, with an Azure
+Speech key). Every sentence is spoken once and kept, whichever engine says it.
 
 ## Settings
 
@@ -983,8 +1003,9 @@ is spoken once and kept, whichever engine says it.
   save.
 - **AI**: your keys and the model for each role
   ([AI keys](#ai-keys-models-and-what-they-cost)).
-- **Audio**: the speech engine and its voices, the Piper download, how many
-  lessons are listening lessons, and the Azure region and key.
+- **Audio**: the speech engine and its voices, the Piper download, whether
+  another speaker may be one of NanoGPT's voices, how many lessons are
+  listening lessons, and the Azure region and key.
 - **Add-ons**: the add-ons folder and the list
   ([Add-ons](#add-ons-your-own-decks-and-courses)).
 
