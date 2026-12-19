@@ -125,16 +125,25 @@ class UI:
     hotkey: str = "Ctrl+Alt+H"
 
 
+ENGINES = ("auto", "nanogpt", "piper", "azure", "off")
+ANOTHER_VOICE = ("ask", "make", "free")
+
+
 @dataclass
 class TTS:
-    # piper (on this computer), nanogpt (MAI-Voice, with the NanoGPT key), azure
-    # (neural voices, needs an Azure key), or off.
-    engine: str = "piper"
+    # auto (NanoGPT's voices with a NanoGPT key, else Piper), nanogpt (MAI-Voice, with
+    # the NanoGPT key), piper (on this computer: free, but less clear), azure (neural
+    # voices, needs an Azure key), or off.
+    engine: str = "auto"
     # Imre is the clearest of Piper's Hungarian voices (compared by ear and by Whisper,
     # 2026-12-04); Anna and Berta mispronounce more.
     voices: list = field(default_factory=lambda: ["hu_HU-imre-medium"])
     # Share of eligible lessons given as listening (hear it, type it).
     listening_share: float = 0.2
+    # Another speaker asked for when the engine that reads the sentences isn't NanoGPT,
+    # and its own voices have all been heard: ask before making one of NanoGPT's voices
+    # with the NanoGPT key, make one without asking, or use free voices only.
+    another_voice: str = "ask"
     azure_region: str = ""
     azure_voices: list = field(default_factory=lambda: ["hu-HU-NoemiNeural",
                                                         "hu-HU-TamasNeural"])
@@ -234,9 +243,12 @@ class Config:
         if self.ai.grade not in ("all", "translations"):
             problems.append("ai.grade must be all or translations")
             self.ai.grade = AI.grade
-        if self.tts.engine not in ("piper", "nanogpt", "azure", "off"):
-            problems.append("tts.engine must be piper, nanogpt, azure or off")
+        if self.tts.engine not in ENGINES:
+            problems.append("tts.engine must be auto, nanogpt, piper, azure or off")
             self.tts.engine = TTS.engine
+        if self.tts.another_voice not in ANOTHER_VOICE:
+            problems.append("tts.another_voice must be ask, make or free")
+            self.tts.another_voice = TTS.another_voice
         for name in ("voices", "azure_voices", "nanogpt_voices"):
             voices = getattr(self.tts, name)
             # Names only: a number or a list in there would fail at every word spoken.

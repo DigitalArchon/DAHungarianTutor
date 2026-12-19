@@ -94,6 +94,7 @@ class LessonWindow(QWidget):
     another_speaker = Signal()    # the same words from someone else
     play_example = Signal(str)    # an example's recording (its media name), from More
     speaker_chosen = Signal(str)  # that one (a media name, or "voice:" and a voice to make)
+    voice_offer_answered = Signal(str)   # make one of NanoGPT's voices? yes | always | no
     self_marked = Signal(bool)    # the grader didn't answer: the learner says right/wrong
     retry_save = Signal()         # saving the answer failed (the database was busy): again
     recording_started = Signal()  # the learner records themselves: stop other sound
@@ -159,6 +160,30 @@ class LessonWindow(QWidget):
         self.speaker = QLabel(objectName="lessonSpeaker")
         self.speaker.setWordWrap(True)
         self.speaker.hide()
+        # Another speaker asked for, and the next is one of NanoGPT's voices, paid for
+        # with the learner's key: made only if they say so (offer_voice).
+        self.voice_question = QLabel(objectName="lessonSpeaker")
+        self.voice_question.setWordWrap(True)
+        self.voice_yes = QPushButton("Make it", objectName="primary")
+        self.voice_always = QPushButton("Always")
+        self.voice_always.setToolTip("Make one without asking from now on (Settings › Audio "
+                                     "› Another speaker)")
+        self.voice_no = QPushButton("No, free voices only")
+        offer = QHBoxLayout()
+        offer.setContentsMargins(0, 0, 0, 0)
+        for b, answer in ((self.voice_yes, "yes"), (self.voice_always, "always"),
+                          (self.voice_no, "no")):
+            b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            b.clicked.connect(lambda _=False, a=answer: self.voice_offer_answered.emit(a))
+            offer.addWidget(b)
+        offer.addStretch(1)
+        offer_box = QVBoxLayout()
+        offer_box.setContentsMargins(0, 0, 0, 0)
+        offer_box.addWidget(self.voice_question)
+        offer_box.addLayout(offer)
+        self.voice_offer = QWidget()
+        self.voice_offer.setLayout(offer_box)
+        self.voice_offer.hide()
         self.prompt = QLabel(objectName="lessonPrompt")
         self.prompt.setWordWrap(True)
         self.tag = QLabel(objectName="lessonTag")
@@ -341,6 +366,7 @@ class LessonWindow(QWidget):
         body.addLayout(guide)
         body.addWidget(self.rule_area)
         body.addWidget(self.speaker)
+        body.addWidget(self.voice_offer)
         body.addWidget(self.answer)
         body.addWidget(self.result)
         body.addWidget(self.explain)
@@ -409,6 +435,7 @@ class LessonWindow(QWidget):
         self.voice_button.setEnabled(True)
         self.speaker.clear()
         self.speaker.hide()
+        self.voice_offer.hide()
         self.recording.reset()
         # Recording yourself is for hearing yourself next to it: it comes with Play (no
         # recording, or one not yet shown, is nothing to compare with).
@@ -749,6 +776,23 @@ class LessonWindow(QWidget):
         self.voice_button.setEnabled(not making)
         self.layout().activate()
         self._place()
+
+    def offer_voice(self, voice: str) -> None:
+        """Ask before making one of NanoGPT's voices (`voice`: its name, as the menu
+        says it), which the learner's key pays for."""
+        self.speaker.hide()
+        self.voice_question.setText(
+            f"No other free voice has this. Make one of NanoGPT's clearer voices ({voice}) "
+            "with your NanoGPT key? It costs about a tenth of a cent and is kept.")
+        self.voice_offer.show()
+        self.layout().activate()
+        self._place()
+
+    def hide_voice_offer(self) -> None:
+        if not self.voice_offer.isHidden():
+            self.voice_offer.hide()
+            self.layout().activate()
+            self._place()
 
     def show_known(self, marked: bool) -> None:
         """K marked the word Known (or undid it): the window stays, and says so."""

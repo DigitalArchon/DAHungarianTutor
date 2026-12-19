@@ -1901,6 +1901,182 @@ def test_after_switching_to_mai_another_speaker_still_reaches_imre(ctl, qtbot, m
                       ("piper", "hu_HU-imre-medium")]
 
 
+def _imre_and_a_key(ctl, monkeypatch, key=True):
+    """Piper reads the sentences with Imre alone, and there is (or isn't) a NanoGPT key:
+    the voices made are listed in the list returned."""
+    from dateacher import db, paths
+    from dateacher.gui import app as app_module
+    tts = app_module.tts_cache
+    imre = tts.Engine("piper", ["hu_HU-imre-medium"])
+    monkeypatch.setattr(ctl, "speech_engine", lambda: imre)
+    monkeypatch.setattr(app_module.ai_keys, "peek", lambda provider: key)
+    monkeypatch.setattr(tts, "available_voices", lambda e: list(e.voices))
+    ctl.cfg.tts.nanogpt_voices = ["hu-HU-Lilla:MAI-Voice-2.1-Flash",
+                                  "hu-HU-Bence:MAI-Voice-2.1-Flash"]
+    made = []
+
+    def speak_as(conn, text, e, voice):
+        made.append((e.engine, voice))
+        name = f"tts/{voice}.wav"
+        paths.ensure_dir(paths.media_dir() / "tts")
+        (paths.media_dir() / name).write_bytes(_silent_wav())
+        conn.execute("INSERT INTO audio_cache(hash, text, voice, path, created_at) "
+                     "VALUES(?, ?, ?, ?, ?)", (tts.key(text, voice), text, voice, name,
+                                               db.iso(db.now())))
+        return name
+
+    monkeypatch.setattr(tts, "speak_as", speak_as)
+    return made
+
+
+def test_with_a_key_another_speaker_asks_before_making_a_nanogpt_voice(ctl, qtbot,
+                                                                         monkeypatch):
+    """Imre is the only voice Piper has for it: the next speaker would be one of
+    NanoGPT's, paid for with the learner's key, so the lesson asks first."""
+    made = _imre_and_a_key(ctl, monkeypatch)
+    w = _heard(ctl, "kutya1.wav")
+    w._another_speaker()                                     # Piper's own: made at once
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Imre"), timeout=5000)
+    w._another_speaker()
+    assert w.voice_offer.isVisibleTo(w) and "Lilla" in w.voice_question.text()
+    assert "tenth of a cent" in w.voice_question.text() and len(made) == 1  # not yet
+    w.voice_yes.click()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Lilla"), timeout=5000)
+    assert made[-1] == ("nanogpt", "hu-HU-Lilla:MAI-Voice-2.1-Flash")
+    assert w.voice_offer.isHidden()
+    w._another_speaker()                                     # Bence next: asked again
+    assert w.voice_offer.isVisibleTo(w) and "Bence" in w.voice_question.text()
+    w.voice_no.click()                                       # free voices only: round
+    assert w.voice_offer.isHidden() and len(made) == 2
+    assert ctl.audio.current() == "kutya1.wav"
+    w._another_speaker()
+    w._another_speaker()
+    w._another_speaker()                                     # not asked again on this card
+    assert w.voice_offer.isHidden() and len(made) == 2
+    assert ctl.cfg.tts.another_voice == "ask"
+    # The next card asks again (the voices made already play at once), and a new card
+    # puts the question away.
+    _heard(ctl, "kutya1.wav")
+    w._another_speaker()
+    w._another_speaker()
+    assert ctl.audio.current() == "tts/hu-HU-Lilla:MAI-Voice-2.1-Flash.wav"
+    w._another_speaker()
+    assert w.voice_offer.isVisibleTo(w) and "Bence" in w.voice_question.text()
+    _heard(ctl, "kutya1.wav")
+    assert w.voice_offer.isHidden()
+
+
+def test_always_makes_nanogpt_voices_without_asking_from_then_on(ctl, qtbot, monkeypatch):
+    from dateacher import paths
+    made = _imre_and_a_key(ctl, monkeypatch)
+    paths.ensure_dir(paths.media_dir() / "tts")
+    w = _heard(ctl, "kutya1.wav", "tts/hu_HU-imre-medium.wav")
+    ctl.conn.execute("INSERT INTO audio_cache(hash, text, voice, path, created_at) VALUES(?, "
+                     "?, ?, ?, '')", ("h", "kutya", "hu_HU-imre-medium",
+                                      "tts/hu_HU-imre-medium.wav"))
+    w._another_speaker()                                     # Imre's, made already
+    w._another_speaker()
+    assert w.voice_offer.isVisibleTo(w) and not made
+    w.voice_always.click()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Lilla"), timeout=5000)
+    assert ctl.cfg.tts.another_voice == "make" == config.load().tts.another_voice
+    w._another_speaker()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Bence"), timeout=5000)
+    assert w.voice_offer.isHidden() and [v for _, v in made] == [
+        "hu-HU-Lilla:MAI-Voice-2.1-Flash", "hu-HU-Bence:MAI-Voice-2.1-Flash"]
+
+
+@pytest.mark.parametrize("key, choice", [(False, "ask"), (None, "ask"), (True, "free")])
+def test_no_key_or_free_voices_only_never_offers_nanogpts(ctl, qtbot, monkeypatch, key,
+                                                          choice):
+    made = _imre_and_a_key(ctl, monkeypatch, key=key)
+    ctl.cfg.tts.another_voice = choice
+    w = _heard(ctl, "kutya1.wav")
+    w._another_speaker()
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Imre"), timeout=5000)
+    w._another_speaker()
+    assert w.voice_offer.isHidden() and made == [("piper", "hu_HU-imre-medium")]
+    assert ctl.audio.current() == "kutya1.wav"               # round again
+    assert not any("NanoGPT" in what for what, _k, _p in ctl._speakers())
+
+
+def test_the_speaker_menu_says_which_voices_the_key_pays_for(ctl, qtbot, monkeypatch):
+    """Chosen from the menu, which says it's paid for, a NanoGPT voice is made at once."""
+    made = _imre_and_a_key(ctl, monkeypatch)
+    w = _heard(ctl, "kutya1.wav")
+    menu = {what: key for what, key, _playing in ctl._speakers()}
+    assert "Imre, male (a computer voice), made when chosen" in menu
+    lilla = ("Lilla, female (a computer voice), made with your NanoGPT key when chosen "
+             "(about a tenth of a cent)")
+    assert menu[lilla] == "voice:hu-HU-Lilla:MAI-Voice-2.1-Flash"
+    ctl._choose_speaker(menu[lilla])
+    qtbot.waitUntil(lambda: w.speaker.text().startswith("Now: Lilla"), timeout=5000)
+    assert made == [("nanogpt", "hu-HU-Lilla:MAI-Voice-2.1-Flash")]
+    assert w.voice_offer.isHidden()
+
+
+def test_a_saved_piper_becomes_automatic_once_and_says_so(qapp):
+    """Every profile from before saved Piper, chosen or not. Moved to Automatic once
+    (NanoGPT's voices with a key), and told where to set Piper back."""
+    from dateacher.gui import app as app_module
+    old = config.Config()
+    old.tts.engine = "piper"
+    config.save(old)
+    conn = db.connect()
+    c = Controller(qapp, config.load(), conn, desktop=Desktop(start_service=False),
+                   start_factory=False)
+    try:
+        assert not db.get_state(conn, app_module.SPEECH_AUTO)
+        c._speech_auto_note()
+        assert c.cfg.tts.engine == "auto" == config.load().tts.engine
+        assert "Automatic" in c.last_notice and "Settings › Audio" in c.last_notice
+        assert db.get_state(conn, app_module.SPEECH_AUTO)
+        c.last_notice = ""
+        c._speech_auto_note()                               # once
+        assert c.last_notice == ""
+    finally:
+        close_controller(c)
+    # Chosen again since, Piper stays; another engine is never touched.
+    for engine in ("piper", "nanogpt"):
+        cfg = config.Config()
+        cfg.tts.engine = engine
+        config.save(cfg)
+        if engine == "nanogpt":
+            db.connect().execute("DELETE FROM state WHERE key=?", (app_module.SPEECH_AUTO,))
+        c = Controller(qapp, config.load(), db.connect(),
+                       desktop=Desktop(start_service=False), start_factory=False)
+        try:
+            assert db.get_state(c.conn, app_module.SPEECH_AUTO)
+            c._speech_auto_note()
+            assert c.cfg.tts.engine == engine == config.load().tts.engine
+        finally:
+            close_controller(c)
+
+
+def test_speech_switch_waits_for_settings_and_a_failed_save_tries_again(qapp, monkeypatch):
+    from dateacher.gui.app import SPEECH_AUTO
+    old = config.Config()
+    old.tts.engine = "piper"
+    config.save(old)
+    c = Controller(qapp, config.load(), db.connect(), desktop=Desktop(start_service=False),
+                   start_factory=False)
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(config, "save", lambda cfg, **kw: (_ for _ in ()).throw(
+                OSError("disk full")))
+            c._speech_auto_note()
+        assert c.cfg.tts.engine == "piper" and not db.get_state(c.conn, SPEECH_AUTO)
+        c.show_settings()
+        c._speech_auto_note()
+        assert c.cfg.tts.engine == "piper"                  # the learner is editing
+        c.settings_dialog._save()                           # saved as shown: Piper chosen
+        c._speech_auto_note()
+        assert c.cfg.tts.engine == "piper" == config.load().tts.engine
+        assert db.get_state(c.conn, SPEECH_AUTO)
+    finally:
+        close_controller(c)
+
+
 def test_q_asks_about_the_card_with_what_was_typed(ctl, qtbot, monkeypatch):
     from dateacher import ask
     told = []

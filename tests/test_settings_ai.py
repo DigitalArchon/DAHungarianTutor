@@ -104,10 +104,30 @@ def test_voices_that_cant_speak_without_a_key_are_refused(qtbot, keyring_says, e
 
 def test_speech_with_no_voice_ticked_is_refused(qtbot, keyring_says):
     d = opened(qtbot)
+    d.engine.setCurrentIndex(d.engine.findData("piper"))
     for box in d.voice_boxes.values():
         box.setChecked(False)
     d._save()
     assert "at least one of its voices" in d.error.text()
+
+
+def test_automatic_speech_needs_a_nanogpt_or_piper_voice(qtbot, keyring_says):
+    """Automatic reads with NanoGPT's voices or Piper's: unticking Piper's alone is fine,
+    unticking both is refused."""
+    d = opened(qtbot)
+    assert d.engine.currentData() == "auto"
+    for box in d.voice_boxes.values():
+        box.setChecked(False)
+    for box in d.nanogpt_boxes.values():
+        box.setChecked(False)
+    d._save()
+    assert "NanoGPT's or Piper's voices" in d.error.text()
+    d.nanogpt_boxes["hu-HU-Lilla:MAI-Voice-2.1-Flash"].setChecked(True)
+    d.another_voice.setCurrentIndex(d.another_voice.findData("free"))
+    d._save()
+    assert d.error.text() == ""
+    saved = config.load().tts
+    assert saved.engine == "auto" and saved.another_voice == "free"
 
 
 def test_what_costs_money_is_said_and_the_calls_so_far_are_shown(qtbot, keyring_says):

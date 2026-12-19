@@ -60,8 +60,13 @@ VALIDATOR_SUGGESTIONS = [
 
 
 # Shown in the lists; the config keeps the ids.
-ENGINES = {"piper": "Piper, on this computer (free)", "nanogpt": "NanoGPT's voices (MAI-Voice)",
+ENGINES = {"auto": "Automatic: NanoGPT's voices with a NanoGPT key, else Piper (recommended)",
+           "nanogpt": "NanoGPT's voices (MAI-Voice): the clearest",
+           "piper": "Piper, on this computer: free, but less clear",
            "azure": "Azure Speech", "off": "Off: no speech"}
+ANOTHER_VOICE = {"ask": "Ask before making one of NanoGPT's voices",
+                 "make": "Make one of NanoGPT's voices without asking",
+                 "free": "Free voices only"}
 POSITIONS = {"bottom-right": "Bottom right", "bottom-left": "Bottom left",
              "top-right": "Top right", "top-left": "Top left", "center": "Centre"}
 AZURE_NAMES = {"hu-HU-NoemiNeural": "Noémi", "hu-HU-TamasNeural": "Tamás"}
@@ -434,6 +439,18 @@ class SettingsDialog(QDialog):
             box.setChecked(name in t.nanogpt_voices)
             self.nanogpt_boxes[name] = box
             audio.addRow("NanoGPT voice" if name == next(iter(nanogpt.VOICES)) else "", box)
+        # Asked for another speaker, once the chosen speech's own voices have been heard.
+        self.another_voice = QComboBox()
+        for key, label in ANOTHER_VOICE.items():
+            self.another_voice.addItem(label, key)
+        self.another_voice.setCurrentIndex(max(0, self.another_voice.findData(t.another_voice)))
+        audio.addRow("Another speaker", self.another_voice)
+        another_hint = QLabel("When Piper (or Azure) reads a sentence and you ask for another "
+                              "speaker (Ctrl+Shift+Space), one of NanoGPT's voices can say it, "
+                              "made with your NanoGPT key: about a tenth of a cent, and kept.",
+                              objectName="dim")
+        another_hint.setWordWrap(True)
+        audio.addRow(another_hint)
         self.listening = _spin(0, 100, round(t.listening_share * 100), " % listening")
         audio.addRow("Listening lessons", self.listening)
         self.azure_region = QLineEdit(t.azure_region, placeholderText="e.g. westeurope")
@@ -446,12 +463,12 @@ class SettingsDialog(QDialog):
             box.setChecked(name in t.azure_voices)
             self.azure_boxes[name] = box
             audio.addRow("Azure voice" if name == next(iter(azure.VOICES)) else "", box)
-        tts_hint = QLabel("Piper speaks on this computer, offline, for free; Imre is its "
-                          "clearest voice. NanoGPT's voices (Microsoft MAI-Voice) sound a "
-                          "little more natural and use your NanoGPT key: about a tenth of a "
-                          "cent a sentence. Azure's (Noémi, "
-                          "Tamás) need an Azure Speech key. Each sentence is spoken once and "
-                          "kept.", objectName="dim")
+        tts_hint = QLabel("NanoGPT's voices (Microsoft MAI-Voice) are the clearest and use "
+                          "your NanoGPT key: about a tenth of a cent a sentence. Automatic "
+                          "uses them whenever you have a NanoGPT key. Piper speaks on this "
+                          "computer, offline, for free, but is harder to understand; Imre is "
+                          "its clearest voice. Azure's (Noémi, Tamás) need an Azure Speech "
+                          "key. Each sentence is spoken once and kept.", objectName="dim")
         tts_hint.setWordWrap(True)
         audio.addRow(tts_hint)
 
@@ -645,6 +662,10 @@ class SettingsDialog(QDialog):
         if boxes and not any(b.isChecked() for b in boxes.values()):
             self._fail(self.engine, "tick at least one of its voices below.")
             return True
+        if engine == "auto" and not any(b.isChecked() for b in [*self.voice_boxes.values(),
+                                                                *self.nanogpt_boxes.values()]):
+            self._fail(self.engine, "tick at least one of NanoGPT's or Piper's voices below.")
+            return True
         if engine == "azure" and not self.azure_region.text().strip():
             self._fail(self.azure_region, "Azure's voices need your Azure Speech region "
                                           "(for example westeurope).")
@@ -684,6 +705,13 @@ class SettingsDialog(QDialog):
                     w.parentWidget(), QComboBox | QAbstractSpinBox):
                 out[w] = w.text()
         return out
+
+    def show_another_voice(self, value: str) -> None:
+        """The lesson's "Always" saved it meanwhile: shown, and not a change to save."""
+        index = self.another_voice.findData(value)
+        if index >= 0:
+            self.another_voice.setCurrentIndex(index)
+            self.initial[self.another_voice] = self.another_voice.currentText()
 
     def close_unasked(self) -> None:
         """Quitting: gone at once, whatever was changed (nothing is saved)."""
@@ -796,6 +824,7 @@ class SettingsDialog(QDialog):
         t.nanogpt_voices = [n for n, box in self.nanogpt_boxes.items() if box.isChecked()]
         t.azure_voices = [n for n, box in self.azure_boxes.items() if box.isChecked()]
         t.listening_share = self.listening.value() / 100
+        t.another_voice = self.another_voice.currentData()
         t.azure_region = self.azure_region.text().strip()
         # The keyring is written here, on the GUI thread: all of it within one short limit.
         until = time.monotonic() + ai_keys.KEYRING_LIMIT

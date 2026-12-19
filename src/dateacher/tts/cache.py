@@ -14,6 +14,7 @@ import sqlite3
 from dataclasses import dataclass
 
 from .. import db, paths
+from ..config import TTS
 from . import azure, nanogpt, piper
 from .piper import TTSError
 
@@ -100,13 +101,47 @@ def render_limit(engine: str) -> float:
             "azure": azure.TIMEOUT}.get(engine, piper.RENDER_LIMIT)
 
 
-def other_voices(e: Engine | None) -> list[tuple[str, Engine]]:
+def chosen(t: TTS, nanogpt_key: bool | None) -> Engine | None:
+    """The engine that reads sentences, from the settings (config.TTS) and whether there
+    is a NanoGPT key. Automatic is NanoGPT's voices with a key, Piper's without (an
+    unknown key counts as none); a list left empty there is its default. None: off."""
+    engine = t.engine
+    if engine == "off":
+        return None
+    if engine == "auto":
+        if nanogpt_key is True:
+            return Engine("nanogpt", list(t.nanogpt_voices or TTS().nanogpt_voices))
+        return Engine("piper", list(t.voices or TTS().voices))
+    voices = {"piper": t.voices, "nanogpt": t.nanogpt_voices}.get(engine, t.azure_voices)
+    return Engine(engine, list(voices), t.azure_region)
+
+
+def paid_voices(t: TTS, e: Engine | None, nanogpt_key: bool | None) -> Engine | None:
+    """NanoGPT's voices as other speakers when another engine reads the sentences: with
+    a NanoGPT key, unless the learner wants free voices only (tts.another_voice)."""
+    if (e is None or e.engine == "nanogpt" or t.another_voice == "free"
+            or nanogpt_key is not True):
+        return None
+    return Engine("nanogpt", list(t.nanogpt_voices or TTS().nanogpt_voices))
+
+
+def is_paid_extra(e: Engine | None, maker: Engine) -> bool:
+    """A voice that costs money and isn't the chosen engine's: made only when the learner
+    agrees (or has said always)."""
+    return maker.engine != "piper" and (e is None or maker.engine != e.engine)
+
+
+def other_voices(e: Engine | None, paid: Engine | None = None) -> list[tuple[str, Engine]]:
     """Every voice another speaker can be, with the engine that makes it: the chosen
-    engine's, then Piper's voices installed on this computer (free, offline) when
-    another engine is chosen. None when speech is off."""
+    engine's, then `paid`'s (NanoGPT's, made with the key: paid_voices), then Piper's
+    voices installed on this computer (free, offline) when another engine is chosen.
+    None when speech is off."""
     if e is None:
         return []
     out = [(v, e) for v in available_voices(e)]
+    if paid is not None and paid.engine != e.engine:
+        out += [(v, Engine(paid.engine, [v], paid.azure_region))
+                for v in available_voices(paid) if v not in {name for name, _ in out}]
     if e.engine != "piper" and piper.binary().exists():
         out += [(v, Engine("piper", [v])) for v in piper.installed_voices()
                 if v not in {name for name, _ in out}]
@@ -160,5 +195,5 @@ def speak_as(conn: sqlite3.Connection, text: str, e: Engine, voice: str) -> str:
 
 
 __all__ = ["Engine", "speak", "speak_as", "cached_as", "voice_of", "voice_label", "lookup",
-           "other_voices", "render_limit",
+           "other_voices", "render_limit", "chosen", "paid_voices", "is_paid_extra",
            "word_text", "available_voices", "TTSError"]

@@ -206,8 +206,9 @@ def test_settings_show_plain_names_and_the_missing_controls(qapp, monkeypatch):
     from dateacher.gui.settings_dialog import SettingsDialog
     monkeypatch.setenv("DATEACHER_AZURE_API_KEY", "a key")
     d = SettingsDialog(config.Config())
-    assert d.engine.currentText().startswith("Piper") and d.position.currentText() == \
+    assert d.engine.currentText().startswith("Automatic") and d.position.currentText() == \
         "Bottom right"
+    assert d.another_voice.currentData() == "ask"
     d.known_days.setValue(14)
     d.anki_deck.setText("Magyar::Új szavak")
     d.engine.setCurrentIndex(d.engine.findData("azure"))

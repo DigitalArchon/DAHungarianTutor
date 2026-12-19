@@ -92,6 +92,7 @@ WAIT_RECHECK = timedelta(minutes=1)  # locked or away: how often to look again
 STUDY_IDLE_SECONDS = 10 * 60         # a study window left alone this long stops holding back
 GRAMMAR_SHARE = "grammar_share_b4"   # state: the move to the new default was looked at
 OLD_GRAMMAR_SHARE = 0.7              # learning.grammar_ratio's default until 1.0.0b4
+SPEECH_AUTO = "speech_auto_b9"       # state: the move from Piper to Automatic was looked at
 REVIEWS_WAITING_DAY = "reviews_waiting_day"   # state: the day the catch-up line was shown
 PRACTICE_ONLY_DAY = "practice_only_day"       # ...and the line that only practice is left
 WELCOME = "welcome_seen"
@@ -106,8 +107,8 @@ NO_KEY_FOR_EXPLAIN = "explanations need an AI key (Settings › AI)"
 # Making another voice: the engine's own limit (tts_cache.render_limit), and this over
 # it for the database and the thread.
 VOICE_SLACK = 5.0
-ONE_SPEAKER = ("Only one speaker has this. Speech voices give more: Settings › Audio "
-               "(Piper is free and works offline).")
+ONE_SPEAKER = ("Only one speaker has this. More voices: Settings › Audio (NanoGPT's "
+               "voices with a NanoGPT key, or Piper's free ones).")
 
 
 def _late_emit(signal, *args) -> None:
@@ -210,6 +211,11 @@ class Controller(QObject):
                 QTimer.singleShot(3000, self, self._grammar_share_note)
             else:
                 self._remember(GRAMMAR_SHARE)       # a new profile, or a share chosen
+        if not self._state(SPEECH_AUTO):
+            if self.cfg.tts.engine == "piper":
+                QTimer.singleShot(3000, self, self._speech_auto_note)
+            else:
+                self._remember(SPEECH_AUTO)         # a new profile, or another engine chosen
         from .. import decks
         if self._state(decks.RETIRED_NOTE):
             QTimer.singleShot(3000, self, self._retired_note)
@@ -234,6 +240,11 @@ class Controller(QObject):
         w.another_speaker.connect(self._another_speaker)
         w.speaker_chosen.connect(self._choose_speaker)
         w.speakers = self._speakers
+        w.voice_offer_answered.connect(self._voice_offer_answered)
+        # One of NanoGPT's voices offered, waiting for the learner's answer:
+        # (lesson, text, engine, voice); and the lesson whose offer was turned down.
+        self.voice_offer: tuple | None = None
+        self.paid_declined: lessons.Lesson | None = None
         self.voice_serial = 0
         self.compared = False          # a sound's compare word was the last played
         self.voice_for: lessons.Lesson | None = None
@@ -968,23 +979,33 @@ class Controller(QObject):
 
     def _another_speaker(self) -> None:
         """Ctrl+Shift+Space: the next recording of it, then a speech voice not heard yet
-        (made once, off this thread, and kept), then round the speakers again."""
+        (made once, off this thread, and kept), then round the speakers again. One of
+        NanoGPT's voices, when another engine reads the sentences, is made only once the
+        learner agrees (tts.another_voice: ask), as it's paid for with their key."""
         lesson = self.lesson
         if lesson is None or not self.audio.has_audio():
             return
         if lesson.submitted_at is None:
             lesson.replays += 1
+        self.window.hide_voice_offer()
         if self.audio.index + 1 < len(self.audio.files):
             self.audio.play_next()
             self._say_speaker()
             return
+        self._next_voice(lesson, paid=lesson is not self.paid_declined)
+
+    def _next_voice(self, lesson: lessons.Lesson, paid: bool) -> None:
+        """A voice not heard yet: one made already, else the first to make (one of
+        NanoGPT's asked about first); `paid`: NanoGPT's may be offered. None left: round
+        the speakers again."""
         engine = self.speech_engine()
         text = tts_cache.word_text(lesson.hu)
         voices: list[tuple[str, tts_cache.Engine]] = []
         try:
             if text:
                 heard = {tts_cache.voice_of(self.conn, f) for f in self.audio.files}
-                voices = [(v, e) for v, e in tts_cache.other_voices(engine) if v not in heard]
+                more = tts_cache.other_voices(engine, self.paid_voices(engine) if paid else None)
+                voices = [(v, e) for v, e in more if v not in heard]
             made = next((n for v, _ in voices
                          if (n := tts_cache.cached_as(self.conn, text, v))), None)
         except sqlite3.OperationalError:
@@ -993,13 +1014,59 @@ class Controller(QObject):
             self._say_speaker()
         elif voices:
             voice, maker = voices[0]
-            self._make_voice(lesson, text, maker, voice)
+            if (tts_cache.is_paid_extra(engine, maker)
+                    and self.cfg.tts.another_voice != "make"):
+                self.voice_offer = (lesson, text, maker, voice)
+                self.window.offer_voice(tts_cache.voice_label(voice))
+            else:
+                self._make_voice(lesson, text, maker, voice)
         elif len(self.audio.files) > 1:
             self.audio.play_next()
             self._say_speaker()
         else:
             self.audio.replay()
             self.window.show_speaker(ONE_SPEAKER)
+
+    def _voice_offer_answered(self, answer: str) -> None:
+        """The learner's answer to "make one of NanoGPT's voices?": yes, always (and
+        never asked again), or no (free voices only, for this card)."""
+        offer, self.voice_offer = self.voice_offer, None
+        self.window.hide_voice_offer()
+        if offer is None or offer[0] is not self.lesson or self._making_voice():
+            return
+        lesson, text, maker, voice = offer
+        if answer == "no":
+            self.paid_declined = lesson
+            self._next_voice(lesson, paid=False)
+            return
+        if answer == "always":
+            self._always_make_voices()
+        self._make_voice(lesson, text, maker, voice)
+
+    def _always_make_voices(self) -> None:
+        """"Always": NanoGPT's voices are made without asking from now on (Settings ›
+        Audio › Another speaker), and an open Settings shows it too."""
+        updated = copy.deepcopy(self.cfg)
+        updated.tts.another_voice = "make"
+        if self._save_config(updated, "another speaker"):
+            self.cfg.tts.another_voice = "make"
+            if self.settings_dialog is not None:
+                self.settings_dialog.show_another_voice("make")
+        else:
+            self.notice("Couldn't save that choice. The tutor will ask again next time; you "
+                        "can set it in Settings › Audio › Another speaker.")
+
+    def _save_config(self, updated: config.Config, what: str) -> bool:
+        """Save the settings within a second: a slow write must neither hold the windows
+        nor replace a later save."""
+        limit = 1.0
+        deadline = time.monotonic() + limit
+        try:
+            stall_guard.within(limit, lambda: config.save(updated, deadline=deadline))
+        except (OSError, stall_guard.NotAnswering) as exc:
+            log.info("%s not saved: %s", what, exc)
+            return False
+        return True
 
     def _speakers(self) -> list[tuple[str, str, bool]]:
         """Everyone who can say this card's words: its recordings and the voices made
@@ -1009,10 +1076,11 @@ class Controller(QObject):
         if lesson is None or not self.audio.has_audio():
             return []
         files, now = list(self.audio.files), self.audio.current()
+        engine = self.speech_engine()
         try:
             voices = {f: tts_cache.voice_of(self.conn, f) for f in files}
             text = tts_cache.word_text(lesson.hu)
-            more = [(v, e) for v, e in tts_cache.other_voices(self.speech_engine())
+            more = [(v, e) for v, e in tts_cache.other_voices(engine, self.paid_voices(engine))
                     if v not in voices.values()] if text else []
             made = {v: tts_cache.cached_as(self.conn, text, v) for v, _ in more}
         except sqlite3.OperationalError:
@@ -1024,22 +1092,29 @@ class Controller(QObject):
                     else f"Recording {people.index(f) + 1}" if len(people) > 1
                     else "The recording")
             out.append((what, f, f == now))
-        for v, _ in more:
+        for v, maker in more:
             what = f"{tts_cache.voice_label(v)} (a computer voice)"
-            out.append((what if made[v] else f"{what}, made when chosen",
-                        made[v] or f"voice:{v}", False))
+            if not made[v]:
+                what += (", made with your NanoGPT key when chosen (about a tenth of a cent)"
+                         if tts_cache.is_paid_extra(engine, maker) else ", made when chosen")
+            out.append((what, made[v] or f"voice:{v}", False))
         return out
 
     def _choose_speaker(self, key: str) -> None:
-        """One chosen from the speakers: played, and Play repeats it from then on."""
+        """One chosen from the speakers: played, and Play repeats it from then on. (A
+        voice the menu says is paid for is made without asking again: choosing it is
+        the answer.)"""
         lesson = self.lesson
         if lesson is None or not self.audio.has_audio() or self._making_voice():
             return
         if lesson.submitted_at is None:
             lesson.replays += 1
+        self.voice_offer = None
+        self.window.hide_voice_offer()
         if key.startswith("voice:"):
             voice = key.removeprefix("voice:")
-            maker = next((e for v, e in tts_cache.other_voices(self.speech_engine())
+            engine = self.speech_engine()
+            maker = next((e for v, e in tts_cache.other_voices(engine, self.paid_voices(engine))
                           if v == voice), None)
             if maker is not None:
                 self._make_voice(lesson, tts_cache.word_text(lesson.hu), maker, voice)
@@ -1649,6 +1724,8 @@ class Controller(QObject):
         # A save during startup settles the share, even if the learner kept 70%.
         if not self._state(GRAMMAR_SHARE):
             self._remember(GRAMMAR_SHARE)
+        if not self._state(SPEECH_AUTO):
+            self._remember(SPEECH_AUTO)
         self.scheduler = srs.make_scheduler(self.cfg.learning.desired_retention)
         if self.import_dialog:
             self.import_dialog.cfg = self.cfg
@@ -1739,13 +1816,7 @@ class Controller(QObject):
         share = config.Learning.grammar_ratio
         updated = copy.deepcopy(self.cfg)
         updated.learning.grammar_ratio = share
-        # A slow write must neither hold the windows nor replace a later save.
-        limit = 1.0
-        deadline = time.monotonic() + limit
-        try:
-            stall_guard.within(limit, lambda: config.save(updated, deadline=deadline))
-        except (OSError, stall_guard.NotAnswering) as exc:
-            log.info("grammar share not saved: %s", exc)
+        if not self._save_config(updated, "grammar share"):
             self.notice("Couldn't save the new grammar share. It stays at "
                         f"{round(OLD_GRAMMAR_SHARE * 100)}% for now. The tutor will try again "
                         "next time it starts. You can set it in Settings › Learning.",
@@ -1757,6 +1828,34 @@ class Controller(QObject):
                     f"lessons went from {round(OLD_GRAMMAR_SHARE * 100)}% to "
                     f"{round(share * 100)}%. You can change it in Settings › Learning › Grammar "
                     "share of reviews.", seconds=30, keep=True)
+
+    def _speech_auto_note(self) -> None:
+        """Once, for a profile from before 1.0.0b9: Piper was every profile's speech (the
+        app saves every setting, chosen or not), and now Automatic is the default: with
+        a NanoGPT key, NanoGPT's much clearer voices read sentences. The learner is told,
+        and where to set Piper back."""
+        if SPEECH_AUTO in self.unsaved_state or self._state(SPEECH_AUTO):
+            return
+        if self.settings_dialog is not None:
+            # Wait for the learner to finish editing the copy opened at startup.
+            self.settings_dialog.finished.connect(self._speech_auto_note)
+            return
+        if self.cfg.tts.engine != "piper":
+            self._remember(SPEECH_AUTO)
+            return
+        updated = copy.deepcopy(self.cfg)
+        updated.tts.engine = "auto"
+        if not self._save_config(updated, "speech"):
+            return                              # tried again next time it starts
+        self.cfg.tts.engine = "auto"
+        self._remember(SPEECH_AUTO)
+        if self.factory:
+            self.factory.poke()                 # upcoming sentences in the new voices
+        self.notice("Speech is now set to Automatic. With a NanoGPT key, sentences that have "
+                    "no recording are read by NanoGPT's voices (Microsoft MAI-Voice), which "
+                    "are much clearer than Piper's: about a tenth of a cent a sentence, each "
+                    "made once and kept. Without a key, Piper reads them as before. To keep "
+                    "Piper, choose it in Settings › Audio › Speech.", seconds=30, keep=True)
 
     def _upgrade_note(self) -> None:
         """Once, after the upgrade that gave each deck's note its own media: what had to
@@ -1843,7 +1942,7 @@ class Controller(QObject):
         checker, _why = roles.checker(ai, roles.key_state)    # none: not cross-checked
         return grammar_factory.Settings(
             generator=writer, queue_target=ai.queue_target, validator=checker,
-            speech=self.speech_engine(),
+            speech=self.speech_engine(roles.key_state),
             known_days=self.cfg.learning.known_vocab_stability_days, off_reason=off)
 
     def _speech_finished(self, ok: bool, text: str) -> None:
@@ -1859,13 +1958,17 @@ class Controller(QObject):
             message = f"Speech wasn't installed. {text}\nYou can try again in Settings › Audio."
         self.notice(message, 10)             # the tray's, or the main window's
 
-    def speech_engine(self) -> tts_cache.Engine | None:
+    def speech_engine(self, key=None) -> tts_cache.Engine | None:
+        """The engine that reads sentences. Automatic depends on the NanoGPT key: `key`
+        says whether there is one (by default ai_keys.peek, which never waits; the
+        factory's thread may ask the keyring itself: roles.key_state)."""
         t = self.cfg.tts
-        if t.engine == "off":
-            return None
-        voices = {"piper": t.voices, "nanogpt": t.nanogpt_voices}.get(t.engine,
-                                                                       t.azure_voices)
-        return tts_cache.Engine(t.engine, list(voices), t.azure_region)
+        has_key = (key or ai_keys.peek)("nanogpt") if t.engine == "auto" else None
+        return tts_cache.chosen(t, has_key)
+
+    def paid_voices(self, engine: tts_cache.Engine | None) -> tts_cache.Engine | None:
+        """NanoGPT's voices, as other speakers for sentences another engine reads."""
+        return tts_cache.paid_voices(self.cfg.tts, engine, ai_keys.peek("nanogpt"))
 
     def _factory_changed(self, status: str) -> None:
         self.factory_status = status

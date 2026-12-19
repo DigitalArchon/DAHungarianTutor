@@ -122,11 +122,11 @@ class Welcome(QDialog):
         ai.addWidget(self.key_status)
         self._provider_changed()
 
-        self.voice = QPushButton("Download voice")
+        self.voice = QPushButton("Download Piper")
         self.voice.clicked.connect(self.download)
-        voice = _section(body, "Offline voice",
-                         "Piper reads Hungarian when there’s no recording. "
-                         "The free download is about 90 MB.", self.voice)
+        voice = _section(body, "Voices",
+                         "With a NanoGPT key, its clear voices read Hungarian. Without one, "
+                         "Piper is free (90 MB) but harder to understand.", self.voice)
         self.progress = SpeechProgress(speech)
         voice.addWidget(self.progress)
         if speech.running:
@@ -255,7 +255,7 @@ class Welcome(QDialog):
 
     def _ready(self, installed: bool) -> None:
         if installed and not self.speech.running and not self.speech.state:
-            self.voice.setText("Voice installed")
+            self.voice.setText("Piper installed")
             self.voice.setEnabled(False)
 
     def _downloading(self, _text: str) -> None:

@@ -43,3 +43,44 @@ def test_after_a_switch_the_piper_voices_installed_are_still_speakers(monkeypatc
     ticked = cache.Engine("piper", ["hu_HU-imre-medium"])
     assert [v for v, _ in cache.other_voices(ticked)] == ["hu_HU-imre-medium"]
     assert cache.other_voices(None) == []
+
+
+def test_automatic_speech_is_nanogpts_with_a_key_and_pipers_without():
+    from dateacher.config import TTS
+    t = TTS()
+    assert t.engine == "auto" and t.another_voice == "ask"
+    assert cache.chosen(t, True) == cache.Engine("nanogpt", t.nanogpt_voices)
+    assert cache.chosen(t, False) == cache.Engine("piper", ["hu_HU-imre-medium"])
+    assert cache.chosen(t, None).engine == "piper"          # the keyring hasn't said yet
+    t.nanogpt_voices, t.voices = [], []                      # left empty: their defaults
+    assert cache.chosen(t, True).voices == TTS().nanogpt_voices
+    assert cache.chosen(t, False).voices == TTS().voices
+    t.engine = "piper"                                       # chosen: whatever the key
+    assert cache.chosen(t, True).engine == "piper"
+    t.engine = "off"
+    assert cache.chosen(t, True) is None
+
+
+def test_nanogpts_voices_are_other_speakers_with_a_key(monkeypatch):
+    """Piper reads the sentences: with a NanoGPT key, NanoGPT's voices come after Piper's
+    own, as paid extras; free only, no key, or NanoGPT chosen anyway: none added."""
+    from dateacher.config import TTS
+    paths.ensure_dir(paths.media_dir())
+    monkeypatch.setattr(piper, "binary", lambda: paths.media_dir())     # exists
+    monkeypatch.setattr(piper, "installed_voices", lambda: ["hu_HU-imre-medium"])
+    t = TTS(engine="piper", nanogpt_voices=list(MAI))
+    imre = cache.chosen(t, True)
+    paid = cache.paid_voices(t, imre, True)
+    voices = cache.other_voices(imre, paid)
+    assert [v for v, _ in voices] == ["hu_HU-imre-medium", *MAI]
+    assert [cache.is_paid_extra(imre, e) for _, e in voices] == [False, True, True]
+    assert cache.paid_voices(t, imre, False) is None
+    assert cache.paid_voices(t, imre, None) is None
+    t.another_voice = "free"
+    assert cache.paid_voices(t, imre, True) is None
+    t.another_voice = "make"
+    assert cache.paid_voices(t, imre, True) is not None
+    mai = cache.Engine("nanogpt", MAI)
+    assert cache.paid_voices(t, mai, True) is None          # its own voices, chosen
+    assert not cache.is_paid_extra(mai, mai)
+    assert cache.paid_voices(t, None, True) is None         # speech off
