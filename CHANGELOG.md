@@ -4,7 +4,7 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## Unreleased
+## 1.0.0b9 (ninth public beta)
 
 - **Clearer voices by default with a NanoGPT key.** Speech has a new setting,
   **Automatic**, and it is now the default: with a NanoGPT key, sentences that

@@ -4,7 +4,7 @@
 
 This is how DAHungarianTutor treats your data: what leaves your computer and where it goes,
 what stays, how your API keys are kept, what other programs can make it do, and what it
-can't protect you from. It describes DAHungarianTutor as of version 1.0.0b8 (December
+can't protect you from. It describes DAHungarianTutor as of version 1.0.0b9 (December
 2026). For how to use each feature, see the [manual](manual.md); the sections named below
 are the manual's.
 

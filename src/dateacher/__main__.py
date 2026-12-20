@@ -684,7 +684,7 @@ def _align(path: Path, sentences: list[str]) -> tuple[list[tuple[float, float]],
 
 
 def version_text() -> str:
-    """'DAHungarianTutor 1.0.0b8', and the commit when the AppImage's build wrote it down."""
+    """'DAHungarianTutor 1.0.0b9', and the commit when the AppImage's build wrote it down."""
     from importlib import resources
 
     from . import __version__
