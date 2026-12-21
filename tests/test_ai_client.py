@@ -93,16 +93,38 @@ def test_claude_is_told_nothing_of_this_computer(claude):
     assert headers["anthropic-version"]
 
 
-def test_the_hook_takes_off_any_describing_header_the_sdk_may_add():
+def test_the_transport_takes_off_any_describing_header_on_a_copy():
+    """Whatever X-Stainless-* header the SDK adds, and a trace's context, never reach the
+    wire; the SDK's own request keeps them, for what it reads back once it is sent."""
     import httpx2
+    wire = []
+
+    def answer(request):
+        wire.append(dict(request.headers))
+        return httpx2.Response(200, json={})
     request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages", headers={
         "X-Stainless-OS": "Linux", "x-stainless-arch": "x64", "X-Stainless-New": "1",
         "User-Agent": "Anthropic/Python 9.9", "traceparent": "00-1-2-01", "baggage": "a=b",
         "anthropic-version": "2023-06-01"})
-    client._plain(request)
-    assert dict(request.headers) == {"host": "api.anthropic.com", "content-length": "0",
-                                     "anthropic-version": "2023-06-01",
-                                     "user-agent": "DAHungarianTutor"}
+    client._NoFingerprints(httpx2.MockTransport(answer)).handle_request(request)
+    assert wire == [{"host": "api.anthropic.com", "content-length": "0",
+                     "anthropic-version": "2023-06-01", "user-agent": "DAHungarianTutor"}]
+    assert request.headers["x-stainless-os"] == "Linux"
+    assert request.headers["user-agent"] == "Anthropic/Python 9.9"
+
+
+def test_every_transport_the_client_may_use_is_wrapped(monkeypatch):
+    """Through a proxy the environment names, the SDK's client sends through another
+    transport (its mounts): that one is wrapped too."""
+    import anthropic
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:3128")
+    http = client._without_fingerprints(anthropic.DefaultHttpxClient(follow_redirects=False))
+    try:
+        mounted = [t for t in http._mounts.values() if t is not None]
+        assert mounted and all(isinstance(t, client._NoFingerprints) for t in mounted)
+        assert isinstance(http._transport, client._NoFingerprints)
+    finally:
+        http.close()
 
 
 def test_a_redirect_from_anthropic_is_not_followed(claude):

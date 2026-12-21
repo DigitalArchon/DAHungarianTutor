@@ -26,7 +26,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
 
-from .. import netpolicy
+from .. import netpolicy, no_telemetry
 from . import keys, models, usage
 
 log = logging.getLogger(__name__)
@@ -107,29 +107,55 @@ class Reply:
 # Claude models that accept server-side refusal fallbacks (see _anthropic).
 FALLBACK_MODELS = ("claude-fable-5", "claude-opus-5", "claude-sonnet-5-5")
 
-# What Anthropic's SDK puts on every request about this computer and itself: its
-# X-Stainless-* headers name the operating system, the processor, Python and their
-# versions, the SDK's version, its time limit and its retry count. And trace context,
-# which a tracer would add (none does: see _anthropic).
-DESCRIBING = ("x-stainless-",)
-TRACE_CONTEXT = ("traceparent", "tracestate", "baggage")
-
-
 # Anthropic's SDK traces each call through OpenTelemetry unless told not to (since
 # 1.14), and sends the trace context with the request ("propagation"). Neither, and
 # whatever ANTHROPIC_OPEN_TELEMETRY* in the environment say: an option given is the
 # whole option, and the SDK then reads none of them.
 TRACING_OFF = {"traces": {"enabled": False}, "propagation": False}
+# A trace's context, which a tracer would put on a request (none does: see TRACING_OFF).
+TRACE_CONTEXT = ("traceparent", "tracestate", "baggage")
 
 
-def _plain(request) -> None:
-    """A request hook on the SDK's HTTP client, run as each request goes out: it takes
-    off every header that describes this computer or the software sending it, and the
-    User-Agent is the app's (netpolicy.USER_AGENT), not the SDK's "Anthropic/Python x.y"."""
-    for name in list(request.headers):
-        if name.lower().startswith(DESCRIBING) or name.lower() in TRACE_CONTEXT:
-            del request.headers[name]
-    request.headers["User-Agent"] = netpolicy.USER_AGENT
+class _NoFingerprints:
+    """The SDK's HTTP transport, sending each request without the headers with which the
+    SDK describes this computer and itself (no_telemetry.strip_fingerprints: X-Stainless-*,
+    naming the operating system, the processor, Python and their versions, the SDK's, its
+    time limit and retry count) or a trace's context, and with the app's own User-Agent
+    (netpolicy.USER_AGENT), not the SDK's "Anthropic/Python x.y". On a copy of the request:
+    the SDK's own is left as it was, for what it reads back once the request is sent."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    def _wire(self, request):
+        headers = type(request.headers)(request.headers)
+        no_telemetry.strip_fingerprints(headers, netpolicy.USER_AGENT)
+        for name in TRACE_CONTEXT:
+            headers.pop(name, None)
+        return type(request)(request.method, request.url, headers=headers,
+                             stream=request.stream, extensions=request.extensions)
+
+    def handle_request(self, request):
+        return self.inner.handle_request(self._wire(request))
+
+    def close(self) -> None:
+        self.inner.close()
+
+    def __enter__(self):
+        self.inner.__enter__()
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.inner.__exit__(*exc)
+
+
+def _without_fingerprints(client):
+    """`client` (the SDK's httpx2 client), every transport it sends through wrapped in
+    _NoFingerprints: its own, and each one a proxy is reached by (its mounts)."""
+    client._transport = _NoFingerprints(client._transport)
+    client._mounts = {pattern: t if t is None else _NoFingerprints(t)
+                      for pattern, t in client._mounts.items()}
+    return client
 
 
 def key_for(provider: str, unlock: bool = False) -> str:
@@ -196,9 +222,8 @@ def _anthropic(model, key, system, user, schema, effort, timeout, max_tokens):
     # set to its own gateway, plain http even), and no redirect is followed: the key
     # and the prompt would go along. No automatic retries: a timed-out call may still
     # be billed, and every caller decides for itself when to try again. What goes out
-    # says nothing of this computer (_plain).
-    http = anthropic.DefaultHttpxClient(follow_redirects=False,
-                                        event_hooks={"request": [_plain]})
+    # says nothing of this computer (_NoFingerprints).
+    http = _without_fingerprints(anthropic.DefaultHttpxClient(follow_redirects=False))
     try:
         with anthropic.Anthropic(api_key=key, base_url=PROVIDERS["anthropic"].base_url,
                                  timeout=timeout, max_retries=0, http_client=http,
