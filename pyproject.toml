@@ -29,6 +29,11 @@ dependencies = [
     "pyyaml==6.0.3",
     "keyring==25.7.0",
     "pypdf==7.1.1",             # the course PDFs; pure Python, no dependencies
+    # Floors, not pins (uv.lock pins them): Anthropic's SDK sends through these, and
+    # releases before 2.18.0 have advisories (GHSA-9333-m6rv-gmq9, GHSA-5r6f-m46c-mphm,
+    # GHSA-3w8q-h8jv-vvhw).
+    "httpx2>=2.18.0",
+    "httpcore2>=2.18.0",
 ]
 
 [project.urls]
@@ -63,6 +68,8 @@ tools = [
 # pulled in by others included (idna, httpx2, cryptography and opentelemetry-api were
 # days old in the AppImage). Move it to two weeks before the day you lock.
 exclude-newer = "2026-11-22T00:00:00Z"
+# Advisory fixes newer than that, each two weeks old when taken.
+exclude-newer-package = { httpx2 = "2026-12-08T00:00:00Z", httpcore2 = "2026-12-08T00:00:00Z" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

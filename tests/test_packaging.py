@@ -115,3 +115,18 @@ def test_the_build_requirements_meet_the_build_systems_floor():
     for name, version in pinned.items():
         assert floors[name].contains(version), (name, version, floors[name])
     assert not floors["setuptools"].contains("84.0.0")       # GHSA-xmj3-9gf7-h52w
+
+
+def test_the_lock_meets_every_floor_pyproject_sets():
+    """A floor (>=) in pyproject is an advisory fixed in that release: what ships (the lock,
+    and requirements.txt from it) is never below it."""
+    from packaging.requirements import Requirement
+    deps = [Requirement(r) for r in tomllib.loads(
+        (ROOT / "pyproject.toml").read_text("utf-8"))["project"]["dependencies"]]
+    floors = {d.name: d.specifier for d in deps if any(s.operator == ">=" for s in d.specifier)}
+    assert {"httpx2", "httpcore2"} <= set(floors)
+    packages, pinned = lock(), requirements()
+    for name, specifier in floors.items():
+        assert specifier.contains(packages[name]["version"]), (name, specifier)
+        assert specifier.contains(pinned[name][0]), (name, specifier)
+    assert not floors["httpx2"].contains("2.16.2")       # GHSA-9333-m6rv-gmq9 and two more
