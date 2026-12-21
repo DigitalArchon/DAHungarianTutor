@@ -13,7 +13,8 @@ are the manual's.
 - **Your word list, progress, answers, corrections and the recordings you make in
   lessons stay on your computer.** What leaves it is only what a feature you set up needs,
   listed below. There
-  is no account, no usage statistics, no crash reports and no update check.
+  is no account, no usage statistics, no crash reports and no update check, and nothing on
+  your computer can switch telemetry on (see [No telemetry](#no-telemetry)).
 - **With a key, each AI feature sends its provider what that feature needs**: to write an
   exercise, the grammar point and the words you know; to grade, the exercise and your
   answer; to explain, the card. The full list is below.
@@ -158,7 +159,8 @@ in Settings › Learning. No key is involved.
 
 The add-ons list (Settings › Add-ons) links to where each add-on can be had (Catch
 Budapest, AnkiWeb, MagyarOK's publisher). A link opens in your browser only when you click
-it.
+it, and your browser starts with your own environment, not the one the app sets for itself
+(see [No telemetry](#no-telemetry)).
 
 ### What DAHungarianTutor never contacts
 
@@ -166,6 +168,40 @@ No analytics, telemetry, crash reporting, update checks, accounts or advertising
 Hungarian dictionary, the deck, the FSI course and its recordings come inside the AppImage
 or Windows installer and need no network. Without an AI key, a speech provider or an import,
 the app reaches the network only for the Piper download you agreed to.
+
+## No telemetry
+
+DAHungarianTutor sends nothing about itself, how you use it, your computer or its errors: no
+usage statistics, no crash or error reports, no tracing, no update check. Nothing on your
+computer can turn that on either:
+
+- **Its switches are turned off first.** As it starts, before anything else, the app takes
+  out of its environment every setting that would switch telemetry on in a library it uses
+  or a program it runs. These are OpenTelemetry's `OTEL_…`, Sentry's `SENTRY_…`, Logfire's,
+  Datadog's and New Relic's, and the tracing switches of Anthropic's library. It also takes
+  out `SSLKEYLOGFILE`, which would write the keys of its encrypted connections to a file.
+  It then sets the off switches those libraries and programs honour (`OTEL_SDK_DISABLED=true`,
+  `DO_NOT_TRACK=1` and others). Piper, the processes that import and back up, and its other
+  helpers start with that environment.
+- **Tracing does nothing.** OpenTelemetry, which Anthropic's library brings along, has its
+  tracing, metrics and logs fixed to do nothing, and Anthropic's library is told not to
+  trace its calls.
+- **It refuses to run with telemetry code in it.** Something on a computer can add
+  telemetry code to every Python program: a `sitecustomize` module, a `.pth` file or
+  `PYTHONPATH`. If any was loaded before the app's own code ran, the app doesn't start, and
+  it says what it found. A crash reporter that a Linux distribution installs into Python
+  (Ubuntu's apport) is replaced by Python's own.
+- **No telemetry package is inside.** The AppImage's build stops if one is installed in it,
+  and a test holds every locked dependency to the same list.
+- **Requests describe nothing:** the app's name and nothing more, as described above.
+- **What it opens for you is yours.** A link opened from the app starts your browser with
+  your own environment, not the app's: settings you made for your own tools stay as they
+  are.
+
+**To check it yourself**, run `DAHungarianTutor.AppImage --check-telemetry` (from the
+source, `dahungariantutor --check-telemetry`; on Windows, see the manual's
+[Command line](manual.md#command-line)). It says whether anything could send telemetry from
+the app as it starts, and what, and exits with status 1 if so.
 
 ## Network rules
 

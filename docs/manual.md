@@ -1044,11 +1044,11 @@ vocabulary works fully. **Grader checks** can limit the grader to translations.
 ## What leaves your computer
 
 Your word list, progress, corrections and recordings stay on your computer.
-DAHungarianTutor sends no usage statistics and doesn't check for updates. It
-reaches the network only for these, over https (AnkiConnect on your own
-computer or network aside). [Security and privacy](security-and-privacy.md)
-gives the details: every request, what it carries, the keys, and what is
-stored where.
+DAHungarianTutor sends no usage statistics, no crash reports or other telemetry,
+and doesn't check for updates. It reaches the network only for these, over
+https (AnkiConnect on your own computer or network aside).
+[Security and privacy](security-and-privacy.md) gives the details: every
+request, what it carries, the keys, and what is stored where.
 
 - **The AI providers whose keys you add** (Anthropic, NanoGPT, OpenRouter), for
   the features that use them:
@@ -1147,6 +1147,7 @@ On Windows, open PowerShell in the version folder under
 | `DAHungarianTutor.AppImage` | starts the tray app, or opens the word list if it's running |
 | `DAHungarianTutor.AppImage --lesson-now` | shows a lesson in the running app (or starts it); if the running app doesn't answer within 10 seconds, it says so and exits with status 1 |
 | `DAHungarianTutor.AppImage --version` | the version, and the commit it was built from |
+| `DAHungarianTutor.AppImage --check-telemetry` | says whether anything could send telemetry from the app, and what ([No telemetry](security-and-privacy.md#no-telemetry)); exits with status 1 if so |
 | `… import-folder FOLDER` | imports an add-ons folder, as Settings › Add-ons does |
 | `… export-corrections FILE` | writes all your corrections to a file |
 | `… apply-corrections FILE --yes` | brings corrections into another profile, even before its decks are imported: they apply as the words arrive |
