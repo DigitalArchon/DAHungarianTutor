@@ -115,6 +115,13 @@ DESCRIBING = ("x-stainless-",)
 TRACE_CONTEXT = ("traceparent", "tracestate", "baggage")
 
 
+# Anthropic's SDK traces each call through OpenTelemetry unless told not to (since
+# 1.14), and sends the trace context with the request ("propagation"). Neither, and
+# whatever ANTHROPIC_OPEN_TELEMETRY* in the environment say: an option given is the
+# whole option, and the SDK then reads none of them.
+TRACING_OFF = {"traces": {"enabled": False}, "propagation": False}
+
+
 def _plain(request) -> None:
     """A request hook on the SDK's HTTP client, run as each request goes out: it takes
     off every header that describes this computer or the software sending it, and the
@@ -194,7 +201,8 @@ def _anthropic(model, key, system, user, schema, effort, timeout, max_tokens):
                                         event_hooks={"request": [_plain]})
     try:
         with anthropic.Anthropic(api_key=key, base_url=PROVIDERS["anthropic"].base_url,
-                                 timeout=timeout, max_retries=0, http_client=http) as client:
+                                 timeout=timeout, max_retries=0, http_client=http,
+                                 open_telemetry=TRACING_OFF) as client:
             # Nor any header ANTHROPIC_CUSTOM_HEADERS holds for another tool.
             client._custom_headers = {}
             if model.startswith(FALLBACK_MODELS):
