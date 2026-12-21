@@ -32,8 +32,9 @@ are the manual's.
 ## Every service DAHungarianTutor contacts
 
 Each service you reach sees your computer's internet address and when you use it. Beyond
-what each section below lists, a request carries nothing about you: the app names itself
-(`DAHungarianTutor`), and that's all.
+what each section below lists, a request carries nothing about you or your computer: the
+app names itself (`DAHungarianTutor`), and that's all. No request names your operating
+system, your processor, or the version of Python or of a library the app uses.
 
 ### The AI providers whose keys you add
 
@@ -85,10 +86,12 @@ Nothing else of yours goes to a provider: not your name, your files, or your pro
 beyond what the table says. The tray menu and Settings say when grammar is waiting for a
 key, and the buttons that make a paid call say so.
 
-Anthropic's library adds its own headers to each request: its version, the Python
-version, the name of the operating system and the type of processor. It can also record
-traces of its calls, but only to a tracing setup (OpenTelemetry) in the same program; the
-app has none, so nothing is recorded or sent.
+Anthropic's library would add headers of its own to each request, naming its version,
+the version of Python, the operating system and the type of processor. The app takes them
+off before a request goes, and names itself in place of the library. The library would
+also record each call for a tracing setup (OpenTelemetry) and pass the trace on with the
+request: the app turns both off, whatever your environment says, so nothing is recorded or
+passed on.
 
 ### Speech from a provider, if you choose it
 
