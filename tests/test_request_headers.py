@@ -46,6 +46,11 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             if self.path.endswith("/audio/transcriptions"):
                 answer = {"text": "szia"}
+            elif self.path.endswith("/v1/messages"):
+                answer = {"id": "m", "type": "message", "role": "assistant",
+                          "model": "claude-opus-5-5", "stop_reason": "end_turn",
+                          "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
+                          "content": [{"type": "text", "text": '{"hu": "ház"}'}]}
             elif self.path.endswith("/chat/completions"):
                 answer = {"choices": [{"message": {"content": '{"hu": "ház"}'},
                                        "finish_reason": "stop"}],
@@ -126,6 +131,21 @@ def test_ai_answers_transcription_and_speech_say_nothing_of_this_computer(provid
     assert [path.rsplit("/", 1)[-1] for path, _ in providers.seen] == [
         "completions", "transcriptions", "speech", "v1"]
     _says_nothing_of_this_computer(providers)
+
+
+def test_claude_on_the_wire_says_nothing_of_this_computer(server, monkeypatch):
+    """Anthropic's SDK, with its own HTTP client and transport: what reaches the server."""
+    from dateacher.ai import client
+    monkeypatch.setitem(client.PROVIDERS, "anthropic", client.Provider(
+        "anthropic", "anthropic", server.url, "Anthropic (Claude)"))
+    monkeypatch.setenv("DATEACHER_ANTHROPIC_API_KEY", "sk-ant-test")
+    reply = client.complete_json("anthropic:claude-opus-5-5", "s", "u",
+                                 {"type": "object", "properties": {"hu": {"type": "string"}}})
+    assert reply.data == {"hu": "ház"}
+    assert [path for path, _ in server.seen] == ["/v1/messages"]
+    _says_nothing_of_this_computer(server)
+    names = {k.lower() for _, headers in server.seen for k, _v in headers}
+    assert not {"traceparent", "tracestate", "baggage"} & names
 
 
 def test_a_request_through_netpolicy_without_headers_gets_the_apps_user_agent(server):

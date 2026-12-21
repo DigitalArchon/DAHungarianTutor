@@ -80,6 +80,31 @@ def test_the_environment_neither_redirects_claude_nor_adds_headers(claude, monke
     assert reply.data == {"hu": "ház"}
 
 
+def test_claude_is_told_nothing_of_this_computer(claude):
+    """The SDK's X-Stainless-* headers (the system, the processor, Python, their versions,
+    the SDK's) come off, and the User-Agent is the app's name alone."""
+    from dateacher import netpolicy
+    client.complete_json("anthropic:claude-opus-5-5", "s", "u", SCHEMA)
+    headers = claude.requests[-1].headers
+    assert [k for k in headers if k.lower().startswith("x-stainless")] == []
+    assert headers["user-agent"] == netpolicy.USER_AGENT
+    assert not {"traceparent", "tracestate", "baggage"} & {k.lower() for k in headers}
+    assert headers["authorization"] == "Bearer sk-ant-test"
+    assert headers["anthropic-version"]
+
+
+def test_the_hook_takes_off_any_describing_header_the_sdk_may_add():
+    import httpx2
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages", headers={
+        "X-Stainless-OS": "Linux", "x-stainless-arch": "x64", "X-Stainless-New": "1",
+        "User-Agent": "Anthropic/Python 9.9", "traceparent": "00-1-2-01", "baggage": "a=b",
+        "anthropic-version": "2023-06-01"})
+    client._plain(request)
+    assert dict(request.headers) == {"host": "api.anthropic.com", "content-length": "0",
+                                     "anthropic-version": "2023-06-01",
+                                     "user-agent": "DAHungarianTutor"}
+
+
 def test_a_redirect_from_anthropic_is_not_followed(claude):
     import httpx2
     claude.answer = lambda request, body: httpx2.Response(

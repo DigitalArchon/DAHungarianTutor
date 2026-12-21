@@ -107,6 +107,23 @@ class Reply:
 # Claude models that accept server-side refusal fallbacks (see _anthropic).
 FALLBACK_MODELS = ("claude-fable-5", "claude-opus-5", "claude-sonnet-5-5")
 
+# What Anthropic's SDK puts on every request about this computer and itself: its
+# X-Stainless-* headers name the operating system, the processor, Python and their
+# versions, the SDK's version, its time limit and its retry count. And trace context,
+# which a tracer would add (none does: see _anthropic).
+DESCRIBING = ("x-stainless-",)
+TRACE_CONTEXT = ("traceparent", "tracestate", "baggage")
+
+
+def _plain(request) -> None:
+    """A request hook on the SDK's HTTP client, run as each request goes out: it takes
+    off every header that describes this computer or the software sending it, and the
+    User-Agent is the app's (netpolicy.USER_AGENT), not the SDK's "Anthropic/Python x.y"."""
+    for name in list(request.headers):
+        if name.lower().startswith(DESCRIBING) or name.lower() in TRACE_CONTEXT:
+            del request.headers[name]
+    request.headers["User-Agent"] = netpolicy.USER_AGENT
+
 
 def key_for(provider: str, unlock: bool = False) -> str:
     """The provider's key, checked that a header can carry it. Raises NoKey,
@@ -171,8 +188,10 @@ def _anthropic(model, key, system, user, schema, effort, timeout, max_tokens):
     # The address is given, not left to ANTHROPIC_BASE_URL (which another tool may have
     # set to its own gateway, plain http even), and no redirect is followed: the key
     # and the prompt would go along. No automatic retries: a timed-out call may still
-    # be billed, and every caller decides for itself when to try again.
-    http = anthropic.DefaultHttpxClient(follow_redirects=False)
+    # be billed, and every caller decides for itself when to try again. What goes out
+    # says nothing of this computer (_plain).
+    http = anthropic.DefaultHttpxClient(follow_redirects=False,
+                                        event_hooks={"request": [_plain]})
     try:
         with anthropic.Anthropic(api_key=key, base_url=PROVIDERS["anthropic"].base_url,
                                  timeout=timeout, max_retries=0, http_client=http) as client:
