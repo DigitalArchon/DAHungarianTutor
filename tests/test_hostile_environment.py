@@ -273,3 +273,83 @@ def test_nothing_turns_telemetry_on_and_the_app_works(tmp_path, isolated):
     assert browser is not None, "the link wasn't handed to the learner's opener"
     assert browser["OTEL_EXPORTER_OTLP_ENDPOINT"] == env["OTEL_EXPORTER_OTLP_ENDPOINT"]
     assert browser["OTEL_SERVICE_NAME"] == "spy" and browser["DO_NOT_TRACK"] == "0"
+
+
+# -- telemetry code loaded before the app ---------------------------------------------------
+
+def _source_run(tmp_path, sitecustomize: str, *args: str) -> subprocess.CompletedProcess:
+    """`python -m dateacher ARGS` as from source (not -I: PYTHONPATH and its sitecustomize are
+    read), with a sitecustomize of the test's own on PYTHONPATH, as something on the computer
+    could put one there (OpenTelemetry's auto-instrumentation is one)."""
+    hook = tmp_path / "hook"
+    hook.mkdir(exist_ok=True)
+    (hook / "sitecustomize.py").write_text(textwrap.dedent(sitecustomize))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("OTEL_", "SENTRY_", "PYTHON"))}
+    env.update(PYTHONPATH=str(hook), HOME=str(tmp_path),
+               PYTHON_KEYRING_BACKEND="keyring.backends.null.Keyring")
+    return subprocess.run([sys.executable, "-m", "dateacher", *args], env=env, cwd=tmp_path,
+                          capture_output=True, text=True, timeout=60)
+
+
+def test_with_telemetry_code_loaded_before_it_the_app_refuses_to_start(tmp_path):
+    """The app refuses plainly, saying what was loaded and where such code comes from."""
+    out = _source_run(tmp_path, """
+        import sys, types
+        for name in ("opentelemetry.instrumentation",
+                     "opentelemetry.instrumentation.auto_instrumentation",
+                     "opentelemetry.sdk", "opentelemetry.sdk.trace"):
+            sys.modules[name] = types.ModuleType(name)
+    """, "--check-telemetry")
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "This application doesn't start with telemetry code loaded into it" in out.stderr
+    assert "opentelemetry.instrumentation" in out.stderr and "opentelemetry.sdk" in out.stderr
+    assert "sitecustomize" in out.stderr and "Traceback" not in out.stderr
+
+
+def test_with_a_working_tracer_set_before_it_the_app_refuses_to_start(tmp_path):
+    out = _source_run(tmp_path, """
+        from opentelemetry import trace
+
+        class Exporting(trace.TracerProvider):
+            def get_tracer(self, *a, **k):
+                return trace.NoOpTracer()
+        trace.set_tracer_provider(Exporting())
+    """)
+    assert out.returncode == 1 and "tracer provider sitecustomize.Exporting" in out.stderr, (
+        out.stderr)
+    assert "Traceback" not in out.stderr
+
+
+@pytest.mark.parametrize("set_up", [True, False])
+def test_sentry_set_up_before_it_is_refused_and_sentry_merely_there_is_not(tmp_path, set_up):
+    """An operating system's own Python may carry Sentry's SDK for a program of its own:
+    there, unused, it is no reason to refuse. Set up, it is."""
+    out = _source_run(tmp_path, f"""
+        import sys, types
+        sentry = types.ModuleType("sentry_sdk")
+
+        class Client:
+            def is_active(self):
+                return {set_up}
+        sentry.get_client = Client
+        sys.modules["sentry_sdk"] = sentry
+    """, "--check-telemetry")
+    if set_up:
+        assert out.returncode == 1 and "sentry_sdk (set up)" in out.stderr, out.stderr
+    else:
+        assert out.returncode == 0 and "sends no telemetry" in out.stdout, out.stdout + out.stderr
+
+
+def test_a_distributions_crash_reporter_gives_way_to_pythons_own_hook(tmp_path):
+    """Ubuntu's apport installs itself as Python's exception hook through the system's
+    sitecustomize; whoopsie can upload what it writes. The app starts, with Python's own."""
+    out = _source_run(tmp_path, """
+        import sys, types
+        apport = types.ModuleType("apport_python_hook")
+
+        def apport_excepthook(*args):
+            pass
+        apport_excepthook.__module__ = "apport_python_hook"
+        sys.excepthook = apport_excepthook
+    """, "--check-telemetry")
+    assert out.returncode == 0 and "sends no telemetry" in out.stdout, out.stdout + out.stderr
