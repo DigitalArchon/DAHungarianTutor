@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Digital Archon
 # SPDX-License-Identifier: GPL-3.0-or-later
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=84.1.0"]   # GHSA-xmj3-9gf7-h52w
 build-backend = "setuptools.build_meta"
 
 [project]

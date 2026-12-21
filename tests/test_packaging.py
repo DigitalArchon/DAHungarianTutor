@@ -101,3 +101,17 @@ def test_requirements_are_what_lock_sh_writes():
     while lines and lines[0].startswith("#"):
         lines.pop(0)
     assert "".join(lines) == export
+
+
+def test_the_build_requirements_meet_the_build_systems_floor():
+    """build-requirements.txt pins what builds the AppImage's own package; pyproject's
+    build-system says the least it may be (a release with a known advisory fixed)."""
+    from packaging.requirements import Requirement
+    floors = {Requirement(r).name: Requirement(r).specifier for r in tomllib.loads(
+        (ROOT / "pyproject.toml").read_text("utf-8"))["build-system"]["requires"]}
+    pinned = dict(re.findall(r"^([A-Za-z0-9_.-]+)==(\S+)", (
+        REQUIREMENTS.parent / "build-requirements.txt").read_text("utf-8"), re.M))
+    assert set(pinned) == set(floors) == {"setuptools"}
+    for name, version in pinned.items():
+        assert floors[name].contains(version), (name, version, floors[name])
+    assert not floors["setuptools"].contains("84.0.0")       # GHSA-xmj3-9gf7-h52w
