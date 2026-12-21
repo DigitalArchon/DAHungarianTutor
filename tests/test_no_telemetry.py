@@ -2,26 +2,121 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """No telemetry, and nothing that can turn it on.
 
-Anthropic's SDK traces its calls through OpenTelemetry by default and sends the trace
-context with each request: the app's client does neither. Each check runs in a process of
-its own, as OpenTelemetry's global provider can be set only once."""
+The shared module (no_telemetry.py, SealedLore's copy byte for byte) seals the process first,
+before anything outside the standard library is imported. Anthropic's SDK traces its calls
+through OpenTelemetry by default and sends the trace context with each request: the app's
+client does neither. Checks of a whole process run in a process of their own, as
+OpenTelemetry's global provider can be set only once."""
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import textwrap
 import tomllib
 from pathlib import Path
 
 import pytest
 
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src" / "dateacher"
+MODULE = SRC / "no_telemetry.py"
+SEALEDLORE = ROOT.parent / "SealedLore" / "src" / "sealedlore" / "no_telemetry.py"
+
+
+# -- the module and where it runs ---------------------------------------------------------
+
+@pytest.mark.skipif(not SEALEDLORE.is_file(),
+                    reason="SealedLore's repository isn't beside this one")
+def test_the_module_is_sealedlores_copy_byte_for_byte():
+    """Every DA app carries the same copy: a change is made in SealedLore's first, then
+    copied here as it is."""
+    assert MODULE.read_bytes() == SEALEDLORE.read_bytes(), (
+        "no_telemetry.py differs from SealedLore's: change SealedLore's copy first, then copy "
+        "it here, byte for byte")
+
+
+def test_the_module_imports_only_the_standard_library_at_module_level():
+    tree = ast.parse(MODULE.read_text(encoding="utf-8"))
+    names = [a.name for node in tree.body if isinstance(node, ast.Import) for a in node.names]
+    names += [node.module for node in tree.body
+              if isinstance(node, ast.ImportFrom) and node.module != "__future__"]
+    assert names and all(n.split(".")[0] in sys.stdlib_module_names for n in names), names
+
+
+def test_the_package_seals_before_it_does_anything_else():
+    """Every entry point imports the package first: the console commands, `python -m
+    dateacher` (the AppImage, the Windows shortcut, the workers, the profile transfer and its
+    restart) and the helpers (`-m dateacher.gui.stalled`, `-m dateacher.gui.restart`)."""
+    tree = ast.parse((SRC / "__init__.py").read_text(encoding="utf-8"))
+    body = [node for node in tree.body
+            if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))]
+    assert [ast.unparse(node) for node in body[:2]] == ["from . import no_telemetry",
+                                                        "no_telemetry.seal()"]
+
+
+def test_the_entry_points_load_nothing_before_the_seal_and_start_sealed():
+    """Run as the AppImage runs them (-I), with switches in the environment: once the entry
+    modules are imported, the only code from outside the standard library is what the seal
+    itself loaded (OpenTelemetry's API, to pin its providers), and the switches are gone."""
+    code = textwrap.dedent("""
+        import json, os, sys
+        import dateacher
+        first = {m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names)
+        import dateacher.__main__, dateacher.gui.stalled
+        after = {m.split(".")[0] for m in sys.modules} - set(sys.stdlib_module_names)
+        print(json.dumps([sorted(first), sorted(after - first),
+                          sorted(k for k in os.environ if k.startswith(("OTEL_EXPORTER", "SENTRY")))
+                          , os.environ.get("OTEL_SDK_DISABLED"), os.environ.get("DO_NOT_TRACK")]))
+    """)
+    env = dict(os.environ, OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:9", SENTRY_DSN="x",
+               OTEL_SDK_DISABLED="false", DO_NOT_TRACK="0")
+    out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True,
+                         timeout=60, env=env)
+    assert out.returncode == 0, out.stderr
+    first, added, switches, disabled, dnt = json.loads(out.stdout.strip().splitlines()[-1])
+    # sitecustomize: the Python this runs on may have one (a distribution's crash reporter)
+    assert set(first) <= {"dateacher", "opentelemetry", "typing_extensions", "sitecustomize",
+                          "__main__"}, first
+    assert added == [] and switches == [] and (disabled, dnt) == ("true", "1")
+
+
+def test_the_apps_own_programs_get_the_sealed_environment(monkeypatch):
+    """Piper and the stall helper are part of the app's work: built by hand from this
+    process's environment, theirs go through child_environment() too."""
+    from dateacher import no_telemetry
+    from dateacher.gui import stall_guard
+    from dateacher.tts import piper
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:9")
+    monkeypatch.setenv("SENTRY_DSN", "http://key@127.0.0.1:9/1")
+    monkeypatch.setenv("DO_NOT_TRACK", "0")
+    for env in (piper._environment(), stall_guard._prompt_env()):
+        assert "OTEL_EXPORTER_OTLP_ENDPOINT" not in env and "SENTRY_DSN" not in env
+        assert {k: env[k] for k in no_telemetry.OFF} == {
+            k: v for k, (v, _why) in no_telemetry.OFF.items()}
+
+
+def test_check_telemetry_says_nothing_could_send_any(tmp_path):
+    env = dict(os.environ, OTEL_PYTHON_TRACER_PROVIDER="sdk_tracer_provider",
+               SENTRY_TRACES_SAMPLE_RATE="1.0", LOGFIRE_TOKEN="x", DD_TRACE_ENABLED="true",
+               ANTHROPIC_OPEN_TELEMETRY="true", SSLKEYLOGFILE=str(tmp_path / "keys"))
+    out = subprocess.run([sys.executable, "-I", "-m", "dateacher", "--check-telemetry"],
+                         capture_output=True, text=True, timeout=60, env=env, cwd=tmp_path)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert "DAHungarianTutor sends no telemetry" in out.stdout
+
+
+# -- Anthropic's tracing --------------------------------------------------------------------
+
 TRACED = r'''
-import json, threading
+import json, os, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import dateacher  # sealed: OpenTelemetry's providers pinned to no-ops, the SDK's switches off
 from opentelemetry import trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
@@ -42,7 +137,11 @@ class Provider(trace.NoOpTracerProvider):
         return Tracer()
 
 
-trace.set_tracer_provider(Provider())
+# As if a working provider had got in all the same, past the pin, and the SDK's switches were
+# set again: the client's own option must keep it from tracing.
+trace._TRACER_PROVIDER = Provider()
+os.environ.update(ANTHROPIC_OPEN_TELEMETRY="true", ANTHROPIC_OPEN_TELEMETRY_PROPAGATION="true",
+                  ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE="content")
 seen = []
 
 
@@ -90,14 +189,12 @@ print(json.dumps({"app": app, "sdk": {"asked": asked[len(app["asked"]):],
 
 
 def test_anthropic_traces_nothing_and_sends_no_trace_context(tmp_path):
-    """With a tracer provider in place that would see any span, and the SDK's switches in
-    the environment set to trace and record content, the app's client asks for no tracer,
-    makes no span and sends no trace context. The SDK as it comes does all three, here."""
-    env = dict(os.environ, ANTHROPIC_OPEN_TELEMETRY="true",
-               ANTHROPIC_OPEN_TELEMETRY_PROPAGATION="true",
-               ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE="content")
+    """With a tracer provider in place that would see any span (put there past the seal's
+    pin), and the SDK's switches in the environment set to trace and record content, the
+    app's client asks for no tracer, makes no span and sends no trace context. The SDK as it
+    comes does all three, there."""
     out = subprocess.run([sys.executable, "-c", TRACED], capture_output=True, text=True,
-                         timeout=60, env=env, cwd=tmp_path)
+                         timeout=60, cwd=tmp_path)
     assert out.returncode == 0, out.stderr
     seen = json.loads(out.stdout.strip().splitlines()[-1])
     assert seen["app"] == {"asked": [], "spans": [], "headers": seen["app"]["headers"]}
@@ -126,7 +223,6 @@ def test_the_sdk_takes_the_option_and_resolves_it_whole(monkeypatch):
 
 # -- packaging -------------------------------------------------------------------------
 
-ROOT = Path(__file__).resolve().parents[1]
 APPIMAGE = ROOT / "packaging" / "appimage"
 LOCKS = [ROOT / "uv.lock", APPIMAGE / "requirements.txt", APPIMAGE / "build-requirements.txt"]
 # Not the project's: what builds and checkouts leave, and the owner's material.

@@ -25,7 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import netpolicy, paths, proc
+from .. import netpolicy, no_telemetry, paths, proc
 
 PIPER_URL = ("https://github.com/rhasspy/piper/releases/download/2023.11.14-2/"
              "piper_linux_x86_64.tar.gz")
@@ -214,13 +214,16 @@ def install(voices: list[str], progress: Progress = lambda *_: None,
 # -- rendering ------------------------------------------------------------------------------
 
 def _environment() -> dict[str, str]:
+    """Piper's environment: the app's own, sealed (no_telemetry), with its libraries' folder."""
     if os.name != "nt":
-        return dict(os.environ, LD_LIBRARY_PATH=str(binary().parent))
+        return no_telemetry.child_environment(dict(os.environ,
+                                                   LD_LIBRARY_PATH=str(binary().parent)))
     # A clean Windows install may have no Visual C++ runtime. Reuse the
     # DLLs shipped with Python and Qt, only for this process.
     import PySide6
     dirs = (str(Path(sys.executable).parent), str(Path(PySide6.__file__).parent))
-    return dict(os.environ, PATH=os.pathsep.join((*dirs, os.environ.get("PATH", ""))))
+    return no_telemetry.child_environment(dict(
+        os.environ, PATH=os.pathsep.join((*dirs, os.environ.get("PATH", "")))))
 
 
 def render(text: str, voice: str, target: Path, limit: float = RENDER_LIMIT,

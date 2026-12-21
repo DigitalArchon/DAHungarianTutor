@@ -141,6 +141,15 @@ def qapp_cls():
 
 
 @pytest.fixture(autouse=True)
+def _users_environment_is_this_tests(monkeypatch):
+    """What the app opens for the learner gets the environment as it was before the package
+    sealed its own (no_telemetry.user_environment): in a test, the environment as the test
+    sets it. A test of the kept copy itself sets one of its own."""
+    from dateacher import no_telemetry
+    monkeypatch.setattr(no_telemetry, "_BEFORE", None)
+
+
+@pytest.fixture(autouse=True)
 def _isolated_home(tmp_path, monkeypatch):
     """No test ever reads or writes the real config or word list."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))

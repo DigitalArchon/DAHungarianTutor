@@ -95,3 +95,8 @@ known-first-party = ["dateacher", "conftest"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 ignore = ["SIM105"]  # try/except/pass reads plainer than contextlib.suppress
+
+[tool.ruff.lint.per-file-ignores]
+# The DA apps' shared module, a copy of SealedLore's byte for byte: its lines are as long, and its
+# imports laid out, as the canonical copy has them.
+"src/dateacher/no_telemetry.py" = ["E501", "I001"]

@@ -128,9 +128,11 @@ def _prompt_env() -> dict[str, str]:
     """The question's process gets a home of its own, on the local temporary folder: the
     learner's may be on the share that stopped answering, and Qt reads its settings and
     fonts from there."""
+    from .. import no_telemetry
     home = _prompt_home()
-    env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home,
-               XDG_DATA_HOME=home, XDG_STATE_HOME=home)
+    env = no_telemetry.child_environment(dict(
+        os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home, XDG_DATA_HOME=home,
+        XDG_STATE_HOME=home))
     if "XAUTHORITY" not in env and os.environ.get("HOME"):
         env["XAUTHORITY"] = os.path.join(os.environ["HOME"], ".Xauthority")
     return env

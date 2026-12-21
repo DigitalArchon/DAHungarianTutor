@@ -704,6 +704,23 @@ class _Version(argparse.Action):
         parser.exit()
 
 
+def check_telemetry() -> list[str]:
+    """--check-telemetry: what, if anything, could send telemetry from the app
+    (no_telemetry.problems), with Anthropic's library loaded as a Claude call loads it, and
+    OpenTelemetry's API with it. Said in words; [] for nothing."""
+    import anthropic  # noqa: F401 - loaded as a Claude call loads it
+
+    from . import no_telemetry
+    found = no_telemetry.problems()
+    if found:
+        print("DAHungarianTutor could send telemetry:", *(f"- {p}" for p in found), sep="\n")
+    else:
+        print("DAHungarianTutor sends no telemetry: no switch for it is set, every off switch "
+              "is, no telemetry code is loaded, and OpenTelemetry's providers are its no-op "
+              "ones.")
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     _no_core_dumps()
     parser = argparse.ArgumentParser(prog="dahungariantutor")
@@ -712,6 +729,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lesson-now", action="store_true",
                         help="show a lesson now (in the running app, or start it)")
     parser.add_argument("-v", "--verbose", action="store_true")
+    parser.add_argument("--check-telemetry", action="store_true",
+                        help="say whether anything here could send telemetry, then exit")
     sub = parser.add_subparsers(dest="command")
     imp = sub.add_parser("import-anki", help="import notes from Anki (used by the app)")
     src = imp.add_mutually_exclusive_group()
@@ -783,6 +802,8 @@ def main(argv: list[str] | None = None) -> int:
                         format="%(levelname)s %(name)s: %(message)s", stream=sys.stderr)
     for noisy in ("httpx", "httpx2", "anthropic"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+    if args.check_telemetry:
+        return 1 if check_telemetry() else 0
 
     from . import paths
     from .db import NewerDatabase
