@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import addons, db
-from . import icons, stop_process, theme, workers
+from . import icons, links, stop_process, theme, workers
 from .import_dialog import STAGES, pictures_summary, stage_text
 
 STAGES = {**STAGES, "scan": "Looking at the files in the folder"}
@@ -275,7 +275,7 @@ class AddonsPanel(QWidget):
                     f"{get}</span>")
             label = QLabel(text, wordWrap=True, objectName="addon")
             label.setTextFormat(Qt.TextFormat.RichText)
-            label.setOpenExternalLinks(True)
+            label.linkActivated.connect(links.open_link)   # the learner's browser
             status = QLabel("", objectName="addonStatus", wordWrap=True)
             status.setTextFormat(Qt.TextFormat.RichText)      # "In use" after a tick
             status.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
