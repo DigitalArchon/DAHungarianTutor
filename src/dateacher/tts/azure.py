@@ -46,7 +46,7 @@ def render(text: str, voice: str, region: str, target: Path) -> Path:
         "Ocp-Apim-Subscription-Key": key,
         "Content-Type": "application/ssml+xml",
         "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
-        "User-Agent": "DAHungarianTutor",
+        "User-Agent": netpolicy.USER_AGENT,
     })
     deadline = time.monotonic() + TIMEOUT
     try:

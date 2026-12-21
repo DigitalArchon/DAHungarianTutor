@@ -688,13 +688,13 @@ class _PictureRedirects(netpolicy.BodylessRedirects):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_pictures = urllib.request.build_opener(_PublicHTTPSHandler, _PictureRedirects)
+_pictures = netpolicy.plain(urllib.request.build_opener(_PublicHTTPSHandler, _PictureRedirects))
 
 
 def fetch_picture(url: str) -> bytes:
     """A deck's picture from the web (see above). Raises OSError or ValueError."""
     check_picture_url(url)
-    request = urllib.request.Request(url, headers={"User-Agent": "DAHungarianTutor"})
+    request = urllib.request.Request(url, headers={"User-Agent": netpolicy.USER_AGENT})
     deadline = time.monotonic() + PICTURE_TIMEOUT
     with _pictures.open(request, timeout=PICTURE_TIMEOUT) as response:
         try:

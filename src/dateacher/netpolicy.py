@@ -26,6 +26,11 @@ import time
 import urllib.request
 from urllib.parse import urlsplit
 
+# The User-Agent of every request the app makes: its name, and nothing about this
+# computer or the software in it. urllib's own ("Python-urllib/3.12") names the
+# version of Python; the openers below send this one instead, to every address.
+USER_AGENT = "DAHungarianTutor"
+
 
 class InsecureURL(ValueError):
     pass
@@ -163,7 +168,13 @@ def _build_opener(*handlers):
         context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.set_alpn_protocols(["http/1.1"])
         handlers += (urllib.request.HTTPSHandler(context=context),)
-    return urllib.request.build_opener(_SafeRedirects, *handlers)
+    return plain(urllib.request.build_opener(_SafeRedirects, *handlers))
+
+
+def plain(opener: urllib.request.OpenerDirector) -> urllib.request.OpenerDirector:
+    """`opener`, sending USER_AGENT with every request that doesn't name its own."""
+    opener.addheaders = [("User-agent", USER_AGENT)]
+    return opener
 
 
 _opener = _build_opener()

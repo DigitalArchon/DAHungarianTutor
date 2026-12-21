@@ -84,6 +84,9 @@ class _HttpsOnly(urllib.request.HTTPRedirectHandler):
 
 
 _opener = urllib.request.build_opener(_HttpsOnly)
+# A request that names no User-Agent of its own gets this one, not urllib's, which
+# names the version of Python.
+_opener.addheaders = [("User-agent", "DAHungarianTutor-build-tools")]
 
 
 def https_open(request: str | urllib.request.Request, timeout: float):

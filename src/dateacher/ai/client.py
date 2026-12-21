@@ -328,7 +328,7 @@ def _post(url: str, key: str, body: dict, deadline: float, label: str, model: st
     request = urllib.request.Request(
         url, data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}",
-                 "User-Agent": "DAHungarianTutor"})
+                 "User-Agent": netpolicy.USER_AGENT})
     timeout = deadline - time.monotonic()
     try:
         with netpolicy.urlopen(request, timeout=max(0.1, timeout)) as response:

@@ -57,7 +57,7 @@ def render(text: str, voice: str, target: Path, timeout: float = TIMEOUT) -> Pat
     request = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                      headers={"Authorization": f"Bearer {key}",
                                               "Content-Type": "application/json",
-                                              "User-Agent": "DAHungarianTutor"})
+                                              "User-Agent": netpolicy.USER_AGENT})
     deadline = time.monotonic() + timeout
     try:
         with netpolicy.urlopen(request, timeout=timeout) as response:

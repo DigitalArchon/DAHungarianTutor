@@ -889,7 +889,7 @@ def _test_azure(key: str | None, region: str) -> str:
         url = azure.endpoint(region).replace("/cognitiveservices/v1",
                                              "/cognitiveservices/voices/list")
         request = urllib.request.Request(url, headers={"Ocp-Apim-Subscription-Key": key,
-                                                       "User-Agent": "DAHungarianTutor"})
+                                                       "User-Agent": netpolicy.USER_AGENT})
         with netpolicy.urlopen(request, timeout=TEST_LIMIT - 5):
             pass  # The HTTP status alone tells whether Azure accepted the key.
     except TTSError as exc:

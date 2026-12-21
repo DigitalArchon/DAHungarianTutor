@@ -61,7 +61,7 @@ def transcribe(ref: ModelRef | str, wav: bytes, language: str = "", prompt: str 
         url = netpolicy.check_url(provider.base_url.rstrip("/") + "/audio/transcriptions")
         request = urllib.request.Request(url, data=body, method="POST", headers={
             "Content-Type": content_type, "Authorization": f"Bearer {key}",
-            "User-Agent": "DAHungarianTutor"})
+            "User-Agent": netpolicy.USER_AGENT})
         with netpolicy.urlopen(request, timeout=timeout) as response:
             data = json.loads(netpolicy.read_all(response, deadline, 1 << 20))
     except urllib.error.HTTPError as exc:

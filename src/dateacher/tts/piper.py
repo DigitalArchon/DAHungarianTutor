@@ -113,7 +113,7 @@ def _download(url: str, target: Path, sha256: str, progress: Progress, label: st
     fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".part")
     digest = hashlib.sha256()
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "DAHungarianTutor"})
+        request = urllib.request.Request(url, headers={"User-Agent": netpolicy.USER_AGENT})
         # The file first: it owns the descriptor even if the download can't start.
         with os.fdopen(fd, "wb") as out, \
                 netpolicy.urlopen(request, timeout=DOWNLOAD_TIMEOUT) as response:
