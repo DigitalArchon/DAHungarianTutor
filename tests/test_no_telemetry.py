@@ -7,9 +7,16 @@ context with each request: the app's client does neither. Each check runs in a p
 its own, as OpenTelemetry's global provider can be set only once."""
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
+import re
 import subprocess
 import sys
+import tomllib
+from pathlib import Path
+
+import pytest
 
 TRACED = r'''
 import json, threading
@@ -86,7 +93,6 @@ def test_anthropic_traces_nothing_and_sends_no_trace_context(tmp_path):
     """With a tracer provider in place that would see any span, and the SDK's switches in
     the environment set to trace and record content, the app's client asks for no tracer,
     makes no span and sends no trace context. The SDK as it comes does all three, here."""
-    import os
     env = dict(os.environ, ANTHROPIC_OPEN_TELEMETRY="true",
                ANTHROPIC_OPEN_TELEMETRY_PROPAGATION="true",
                ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE="content")
@@ -116,3 +122,104 @@ def test_the_sdk_takes_the_option_and_resolves_it_whole(monkeypatch):
         assert sdk.open_telemetry["traces"]["enabled"] is False
         assert sdk.open_telemetry["propagation"] is False
         assert sdk._tracer is None
+
+
+# -- packaging -------------------------------------------------------------------------
+
+ROOT = Path(__file__).resolve().parents[1]
+APPIMAGE = ROOT / "packaging" / "appimage"
+LOCKS = [ROOT / "uv.lock", APPIMAGE / "requirements.txt", APPIMAGE / "build-requirements.txt"]
+# Not the project's: what builds and checkouts leave, and the owner's material.
+SKIPPED = {"build", "dist", "reference", "resources", "__pycache__"}
+
+
+def _check():
+    spec = importlib.util.spec_from_file_location("no_telemetry_check",
+                                                  APPIMAGE / "no_telemetry_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _locked(path: Path) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".lock":
+        return [p["name"] for p in tomllib.loads(text)["package"]]
+    return re.findall(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)\s*==", text, re.M)
+
+
+def test_every_lock_is_read_and_nothing_else_locks_packages():
+    assert all(len(_locked(lock)) >= 1 for lock in LOCKS)
+    assert "anthropic" in _locked(ROOT / "uv.lock")
+    found = set()
+    for folder, subfolders, files in os.walk(ROOT):
+        subfolders[:] = [d for d in subfolders if d not in SKIPPED and not d.startswith(".")]
+        found |= {(Path(folder) / f).relative_to(ROOT) for f in files
+                  if f.endswith(".lock") or re.fullmatch(r".*requirements.*\.(txt|in)", f)}
+    assert found == {lock.relative_to(ROOT) for lock in LOCKS}
+
+
+def test_no_lock_holds_a_telemetry_package():
+    check = _check()
+    rules = check.denied()
+    found = {f"{lock.name}: {name}" for lock in LOCKS for name in _locked(lock)
+             if check.is_denied(name, rules)}
+    assert found == set()
+
+
+@pytest.mark.parametrize("name", [
+    "opentelemetry-sdk", "opentelemetry_exporter_otlp_proto_http",
+    "opentelemetry-instrumentation-httpx", "opentelemetry-distro", "sentry-sdk",
+    "Sentry_SDK", "ddtrace", "newrelic", "logfire", "posthog", "mixpanel",
+    "amplitude-analytics", "statsig", "segment-analytics-python", "analytics-python",
+    "rollbar", "bugsnag", "applicationinsights", "opencensus-ext-azure"])
+def test_the_list_names_each_kind_of_telemetry(name):
+    assert _check().is_denied(name)
+
+
+@pytest.mark.parametrize("name", ["opentelemetry-api", "anthropic", "httpx2", "pydantic",
+                                  "keyring", "segmentation"])
+def test_the_list_leaves_the_rest(name):
+    assert not _check().is_denied(name)
+
+
+def _dist(site: Path, name: str, version: str = "1.0") -> None:
+    info = site / f"{name.replace('-', '_')}-{version}.dist-info"
+    info.mkdir(parents=True)
+    (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n")
+
+
+def test_the_build_check_refuses_telemetry_by_name_or_by_module(tmp_path):
+    check = APPIMAGE / "no_telemetry_check.py"
+    clean = tmp_path / "clean"
+    _dist(clean, "anthropic")
+    _dist(clean, "opentelemetry-api")
+    (clean / "opentelemetry" / "trace").mkdir(parents=True)
+    run = [sys.executable, "-I", str(check)]
+    ok = subprocess.run([*run, str(clean)], capture_output=True, text=True, timeout=30)
+    assert ok.returncode == 0, ok.stderr
+
+    named = tmp_path / "named"
+    _dist(named, "anthropic")
+    _dist(named, "sentry-sdk", "2.1")
+    out = subprocess.run([*run, str(named)], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 1 and "sentry-sdk 2.1" in out.stderr
+
+    hidden = tmp_path / "hidden"
+    _dist(hidden, "anthropic")
+    (hidden / "opentelemetry" / "exporter" / "otlp").mkdir(parents=True)
+    out = subprocess.run([*run, str(hidden)], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 1 and "opentelemetry/exporter" in out.stderr
+
+
+def test_the_installed_packages_pass_the_build_check():
+    import sysconfig
+    site = Path(sysconfig.get_paths()["purelib"])
+    assert _check().found(site) == []
+
+
+def test_the_appimage_build_runs_the_check_on_what_it_installed():
+    script = (APPIMAGE / "build.sh").read_text(encoding="utf-8")
+    call = script.index('"$PKG/no_telemetry_check.py" "$SITE"')
+    assert script.rindex('"${PIP[@]}"') < call < script.index('log "Trimming')
+    assert "set -euo pipefail" in script
