@@ -192,8 +192,8 @@ rm -rf "$SRC/build" "$SRC"/src/*.egg-info
 anthropic, keyring, secretstorage, jeepney, yaml, dateacher.courses.catchbudapest, pypdf"
 SITE="$("${PY[@]}" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 STDLIB="$("${PY[@]}" -c 'import sysconfig; print(sysconfig.get_paths()["stdlib"])')"
-# No telemetry code goes in: none of the packages that send it (telemetry-packages.txt),
-# under its own name or inside another's.
+# No telemetry code goes in: none of the packages that send it (the app's no_telemetry
+# module names them), under its own name or inside another's.
 "${PY[@]}" "$PKG/no_telemetry_check.py" "$SITE"
 # One version, in the two places it is written (pyproject.toml and
 # dateacher/__init__.py), and the commit beside it: `--version` says what was built.

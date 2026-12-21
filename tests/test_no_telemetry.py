@@ -256,10 +256,10 @@ def test_every_lock_is_read_and_nothing_else_locks_packages():
 
 
 def test_no_lock_holds_a_telemetry_package():
-    check = _check()
-    rules = check.denied()
-    found = {f"{lock.name}: {name}" for lock in LOCKS for name in _locked(lock)
-             if check.is_denied(name, rules)}
+    """The shared module's list (no_telemetry.denied), over every lock."""
+    from dateacher import no_telemetry
+    found = {f"{lock.name}: {name}" for lock in LOCKS
+             for name in no_telemetry.denied(_locked(lock))}
     assert found == set()
 
 
@@ -268,15 +268,19 @@ def test_no_lock_holds_a_telemetry_package():
     "opentelemetry-instrumentation-httpx", "opentelemetry-distro", "sentry-sdk",
     "Sentry_SDK", "ddtrace", "newrelic", "logfire", "posthog", "mixpanel",
     "amplitude-analytics", "statsig", "segment-analytics-python", "analytics-python",
-    "rollbar", "bugsnag", "applicationinsights", "opencensus-ext-azure"])
+    "rollbar", "bugsnag", "applicationinsights", "opencensus-ext-azure",
+    "azure-monitor-opentelemetry-exporter", "opentelemetry-resourcedetector-gcp", "airbrake",
+    "raygun4py", "pyroscope-io", "honeycomb-beeline"])
 def test_the_list_names_each_kind_of_telemetry(name):
-    assert _check().is_denied(name)
+    from dateacher import no_telemetry
+    assert no_telemetry.denied([name]) == [name]
 
 
 @pytest.mark.parametrize("name", ["opentelemetry-api", "anthropic", "httpx2", "pydantic",
                                   "keyring", "segmentation"])
 def test_the_list_leaves_the_rest(name):
-    assert not _check().is_denied(name)
+    from dateacher import no_telemetry
+    assert no_telemetry.denied([name]) == []
 
 
 def _dist(site: Path, name: str, version: str = "1.0") -> None:
@@ -285,33 +289,46 @@ def _dist(site: Path, name: str, version: str = "1.0") -> None:
     (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n")
 
 
+def _site(tmp_path, name: str) -> Path:
+    """A site-packages with the app in it (its no_telemetry module) and anthropic."""
+    site = tmp_path / name
+    (site / "dateacher").mkdir(parents=True)
+    (site / "dateacher" / "no_telemetry.py").write_bytes(MODULE.read_bytes())
+    _dist(site, "DAHungarianTutor")
+    _dist(site, "anthropic")
+    return site
+
+
 def test_the_build_check_refuses_telemetry_by_name_or_by_module(tmp_path):
-    check = APPIMAGE / "no_telemetry_check.py"
-    clean = tmp_path / "clean"
-    _dist(clean, "anthropic")
+    run = [sys.executable, "-I", str(APPIMAGE / "no_telemetry_check.py")]
+    clean = _site(tmp_path, "clean")
     _dist(clean, "opentelemetry-api")
     (clean / "opentelemetry" / "trace").mkdir(parents=True)
-    run = [sys.executable, "-I", str(check)]
     ok = subprocess.run([*run, str(clean)], capture_output=True, text=True, timeout=30)
-    assert ok.returncode == 0, ok.stderr
+    assert ok.returncode == 0 and "no telemetry packages" in ok.stdout, ok.stderr
 
-    named = tmp_path / "named"
-    _dist(named, "anthropic")
+    named = _site(tmp_path, "named")
     _dist(named, "sentry-sdk", "2.1")
     out = subprocess.run([*run, str(named)], capture_output=True, text=True, timeout=30)
-    assert out.returncode == 1 and "sentry-sdk 2.1" in out.stderr
+    assert out.returncode == 1 and "sentry-sdk 2.1" in out.stderr, out.stderr
 
-    hidden = tmp_path / "hidden"
-    _dist(hidden, "anthropic")
+    hidden = _site(tmp_path, "hidden")
     (hidden / "opentelemetry" / "exporter" / "otlp").mkdir(parents=True)
+    (hidden / "posthog.py").write_text("")
     out = subprocess.run([*run, str(hidden)], capture_output=True, text=True, timeout=30)
-    assert out.returncode == 1 and "opentelemetry/exporter" in out.stderr
+    assert out.returncode == 1, out.stderr
+    assert "opentelemetry.exporter (a module)" in out.stderr and "posthog (a module)" in out.stderr
+
+    bare = tmp_path / "bare"                      # no app in it: nothing to check against
+    bare.mkdir()
+    out = subprocess.run([*run, str(bare)], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 2
 
 
 def test_the_installed_packages_pass_the_build_check():
     import sysconfig
-    site = Path(sysconfig.get_paths()["purelib"])
-    assert _check().found(site) == []
+    check = _check()
+    assert check.found(Path(sysconfig.get_paths()["purelib"]), MODULE) == []
 
 
 def test_the_appimage_build_runs_the_check_on_what_it_installed():
