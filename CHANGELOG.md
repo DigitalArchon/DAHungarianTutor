@@ -6,9 +6,10 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## 1.0.0b10 (tenth public beta)
 
-- **The libraries' telemetry is switched off.** The tutor has no usage
-  statistics, analytics or crash reporting of its own, but the libraries it
-  uses could have been switched to send telemetry: by a setting in your
+- **Safeguards so the libraries' reporting can't be switched on.** The
+  tutor has no usage statistics, analytics or crash reporting, and has never
+  sent any, but some of the libraries it uses could have been switched from
+  outside to send telemetry: by a setting in your
   environment (OpenTelemetry's `OTEL_…`, Sentry's `SENTRY_…` and the like) or
   by code that something on your computer adds to every Python program. As it
   starts, the tutor now turns off the settings it knows of, for itself and

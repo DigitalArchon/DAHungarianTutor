@@ -14,7 +14,7 @@ are the manual's.
   lessons stay on your computer.** What leaves it is only what a feature you set up needs,
   listed below. There
   is no account, no usage statistics, no crash reports and no update check, and the app
-  switches off the telemetry of the libraries it uses (see [No telemetry](#no-telemetry)).
+  keeps the reporting built into the libraries it uses off (see [No telemetry](#no-telemetry)).
 - **With a key, each AI feature sends its provider what that feature needs**: to write an
   exercise, the grammar point and the words you know; to grade, the exercise and your
   answer; to explain, the card. The full list is below.
@@ -173,8 +173,9 @@ to.
 ## No telemetry
 
 DAHungarianTutor contains no telemetry, analytics or crash reporting of its own, and it
-doesn't check for updates. It switches off the telemetry mechanisms of the libraries it
-uses, removes identifying headers from its requests, refuses to start when known telemetry
+doesn't check for updates; it has never sent any telemetry. Some of the libraries it uses
+have reporting built in, which stays off unless something outside the app switches it on,
+and the app never does. It closes the known ways to, removes identifying headers from its requests, refuses to start when known telemetry
 code was loaded into it first, and its build checks that no known reporting package ships:
 
 - **The switches it knows are turned off first.** As it starts, before anything else, the
