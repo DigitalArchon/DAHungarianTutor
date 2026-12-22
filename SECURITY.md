@@ -37,10 +37,10 @@ Anything that breaks one of DAHungarianTutor's promises, for example:
   [Security and privacy](docs/security-and-privacy.md) doesn't list, plain
   http to an address beyond your own network, a redirect followed away from
   https, or certificate checks turned off;
-- telemetry of any kind: the app sending anything about itself, its use, your
-  computer or its errors, a request naming your system, processor or Python, or
-  a setting on your computer that can make it do so
-  ([No telemetry](docs/security-and-privacy.md#no-telemetry));
+- telemetry: the app sending anything about itself, its use, your computer or
+  its errors, a request naming your system, processor or Python, or a way
+  around what [No telemetry](docs/security-and-privacy.md#no-telemetry)
+  describes (a switch it misses, known telemetry code it doesn't refuse);
 - a deck, collection, course or add-on folder (or a reply from a model or from
   AnkiConnect) making the app write outside its profile, run code, or read files
   it wasn't given;

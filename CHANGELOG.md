@@ -6,15 +6,17 @@ What each version of DAHungarianTutor brought, newest first.
 
 ## 1.0.0b10 (tenth public beta)
 
-- **No telemetry, and nothing on your computer can turn it on.** The tutor
-  never sent usage statistics or crash reports, but the libraries it uses
-  could have been made to: a setting in your environment (OpenTelemetry's
-  `OTEL_…`, Sentry's `SENTRY_…` and the like) or code that something on your
-  computer adds to every Python program. As it starts, the tutor now turns
-  every such setting off for itself and the programs it runs, and it refuses
-  to start, saying why, if telemetry code was loaded into it before.
-  `DAHungarianTutor.AppImage --check-telemetry` says whether anything could
-  send telemetry ([No telemetry](docs/security-and-privacy.md#no-telemetry)).
+- **The libraries' telemetry is switched off.** The tutor has no usage
+  statistics, analytics or crash reporting of its own, but the libraries it
+  uses could have been switched to send telemetry: by a setting in your
+  environment (OpenTelemetry's `OTEL_…`, Sentry's `SENTRY_…` and the like) or
+  by code that something on your computer adds to every Python program. As it
+  starts, the tutor now turns off the settings it knows of, for itself and
+  the programs it runs, and refuses to start, saying why, if known telemetry
+  code was loaded into it first. Its build checks that no known reporting
+  package ships. `DAHungarianTutor.AppImage --check-telemetry` reports what it
+  can see in a running copy; it can't prove that nothing else on your
+  computer reports ([No telemetry](docs/security-and-privacy.md#no-telemetry)).
 - **Requests no longer describe your computer.** Anthropic's library added
   headers to every request naming your operating system, your processor and
   the versions of Python and of itself, and requests to AnkiConnect named
