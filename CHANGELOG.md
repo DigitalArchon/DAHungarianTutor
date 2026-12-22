@@ -4,7 +4,7 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
-## Unreleased
+## 1.0.0b10 (tenth public beta)
 
 - **No telemetry, and nothing on your computer can turn it on.** The tutor
   never sent usage statistics or crash reports, but the libraries it uses

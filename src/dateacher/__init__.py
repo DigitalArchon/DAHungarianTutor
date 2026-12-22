@@ -10,4 +10,4 @@ from . import no_telemetry
 no_telemetry.seal()
 
 APP_NAME = "DAHungarianTutor"
-__version__ = "1.0.0b9"
+__version__ = "1.0.0b10"
