@@ -4,6 +4,30 @@
 
 What each version of DAHungarianTutor brought, newest first.
 
+## Unreleased
+
+- **No telemetry, and nothing on your computer can turn it on.** The tutor
+  never sent usage statistics or crash reports, but the libraries it uses
+  could have been made to: a setting in your environment (OpenTelemetry's
+  `OTEL_…`, Sentry's `SENTRY_…` and the like) or code that something on your
+  computer adds to every Python program. As it starts, the tutor now turns
+  every such setting off for itself and the programs it runs, and it refuses
+  to start, saying why, if telemetry code was loaded into it before.
+  `DAHungarianTutor.AppImage --check-telemetry` says whether anything could
+  send telemetry ([No telemetry](docs/security-and-privacy.md#no-telemetry)).
+- **Requests no longer describe your computer.** Anthropic's library added
+  headers to every request naming your operating system, your processor and
+  the versions of Python and of itself, and requests to AnkiConnect named
+  the version of Python. Every request now carries the tutor's name and
+  nothing more, and Anthropic's library no longer traces its calls.
+- **Links open with your own settings.** The links in Settings › Add-ons
+  start your browser with your own environment rather than the tutor's, and
+  from the AppImage without its private libraries.
+- **Security fixes in the libraries the tutor uses:** httpx2 and httpcore2
+  2.18.1, which carry the requests to Anthropic (three advisories, none of
+  which the tutor's requests could reach), and setuptools 84.1.0 for
+  building the AppImage.
+
 ## 1.0.0b9 (ninth public beta)
 
 - **Clearer voices by default with a NanoGPT key.** Speech has a new setting,
